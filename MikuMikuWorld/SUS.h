@@ -39,6 +39,12 @@ namespace MikuMikuWorld
 		float speed;
 	};
 
+	struct SEVolume
+	{
+		int tick;
+		float volume;
+	};
+
 	struct SUSMetadata
 	{
 		std::map<std::string, std::string> data;
@@ -63,5 +69,6 @@ namespace MikuMikuWorld
 		std::vector<BPM> bpms;
 		std::vector<BarLength> barlengths;
 		std::vector<HiSpeed> hiSpeeds;
+		std::vector<SEVolume> seVolumes;
 	};
 }

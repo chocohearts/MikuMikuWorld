@@ -410,6 +410,23 @@ namespace MikuMikuWorld
 		lines.push_back("#MEASUREHS 00");
 		lines.push_back("");
 
+		std::string volumeLine = "\"";
+		for (int i = 0; i < sus.seVolumes.size(); ++i)
+		{
+			int measure = getMeasureFromTicks(sus.seVolumes[i].tick);
+			int offsetTicks = sus.seVolumes[i].tick - getTicksFromMeasure(measure);
+			float volume = sus.seVolumes[i].volume;
+
+			volumeLine.append(formatString("%d'%d:%s", measure, offsetTicks, formatFixedFloatTrimmed(volume).c_str()));
+
+			if (i < sus.seVolumes.size() - 1)
+				volumeLine.append(", ");
+		}
+		volumeLine.append("\"");
+
+		lines.push_back(formatString("#VOLUME: %s", volumeLine.c_str()));
+		lines.push_back("");
+
 		// Write short notes
 		measuresMap.clear();
 		for (const auto& tap : taps)
@@ -442,7 +459,10 @@ namespace MikuMikuWorld
 
 		File susfile(filename, FileMode::Write);
 
-		susfile.writeAllLines(lines);
+		std::string output;
+		for (const auto& line : lines)
+			output.append(line).append("\r\n");
+		susfile.write(output);
 		susfile.flush();
 		susfile.close();
 	}

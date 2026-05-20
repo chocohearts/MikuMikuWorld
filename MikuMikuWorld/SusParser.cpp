@@ -248,6 +248,49 @@ namespace MikuMikuWorld
 		return hiSpeeds;
 	}
 
+	std::vector<SEVolume> SusParser::getSEVolumes(const std::vector<SusDataLine>& seVolumeLines)
+	{
+		std::vector<SEVolume> seVolumes;
+		for (const auto& line : seVolumeLines)
+		{
+			std::string lineData = line.data;
+			size_t firstQuote = lineData.find_first_of('"') + 1;
+			size_t lastQuote = lineData.find_last_of('"');
+
+			lineData = lineData.substr(firstQuote, lastQuote - firstQuote);
+			if (!lineData.size())
+				continue;
+
+			std::vector<std::string> volumeChanges = split(lineData, ",");
+			for (const auto& change : volumeChanges)
+			{
+				if (trim(change).empty())
+					continue;
+
+				int measure = 0;
+				int tick = 0;
+				float volume = 1.0f;
+
+				size_t i1 = 0, i2 = 0;
+
+				i2 = change.find_first_of("'", i1);
+				measure = atoi(change.substr(i1, i2 - i1).c_str());
+
+				i1 = ++i2;
+				i2 = change.find_first_of(":", i2);
+				tick = atoi(change.substr(i1, i2 - i1).c_str());
+
+				i1 = ++i2;
+				volume = atof(change.substr(i1).c_str());
+
+				int measureTicks = getTicks(measure, 0, 1);
+				seVolumes.push_back({ measureTicks + tick, volume });
+			}
+		}
+
+		return seVolumes;
+	}
+
 	void SusParser::processCommand(std::string& line)
 	{
 		size_t keyPos = line.find_first_of(' ');
@@ -292,6 +335,7 @@ namespace MikuMikuWorld
 		std::vector<SusDataLine> noteLines;
 		std::vector<SusDataLine> bpmLines;
 		std::vector<SusDataLine> hiSpeedLines;
+		std::vector<SusDataLine> seVolumeLines;
 		bpmDefinitions.clear();
 		measureOffset = 0;
 
@@ -329,6 +373,10 @@ namespace MikuMikuWorld
 				{
 					hiSpeedLines.push_back(susLine);
 				}
+				else if (startsWith(header, "VOLUME"))
+				{
+					seVolumeLines.push_back(susLine);
+				}
 				else
 				{
 					noteLines.push_back(susLine);
@@ -343,6 +391,7 @@ namespace MikuMikuWorld
 		bars = getBars(sus.barlengths);
 		sus.bpms = getBpms(bpmLines);
 		sus.hiSpeeds = getHiSpeeds(hiSpeedLines);
+		sus.seVolumes = getSEVolumes(seVolumeLines);
 
 		std::vector<SUSNote> taps;
 		std::vector<SUSNote> directionals;

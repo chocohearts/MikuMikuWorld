@@ -208,6 +208,9 @@ namespace MikuMikuWorld
 		{"hi_speed", "Hi-Speed"},
 		{"edit_hi_speed", "Edit Hi-Speed"},
 		{"hi_speed_speed", "Speed"},
+		{"se_volume", "SE Volume"},
+		{"edit_se_volume", "Edit SE Volume"},
+		{"se_volume_value", "Volume"},
 		{"edit_skill", "Edit Skill Trigger"},
 		{"edit_fever", "Edit FEVER Trigger"},
 		{"edit_none", "Edit"},
@@ -247,6 +250,7 @@ namespace MikuMikuWorld
 		{"timeline_bpm", "Timeline - Insert BPM"},
 		{"timeline_time_signature", "Timeline - Insert Time Signature"},
 		{"timeline_hi_speed", "Timeline - Insert Hi-Speed Change"},
+		{"timeline_se_volume", "Timeline - Insert SE Volume Change"},
 		{"zoom_in", "Zoom In"},
 		{"zoom_out", "Zoom Out"}
 	};

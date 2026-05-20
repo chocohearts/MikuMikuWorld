@@ -40,6 +40,7 @@ namespace MikuMikuWorld
 		std::vector<BPM> getBpms(const std::vector<SusDataLine>& bpmLines);
 		std::vector<Bar> getBars(const std::vector<BarLength>& barLengths);
 		std::vector<HiSpeed> getHiSpeeds(const std::vector<SusDataLine>& hiSpeeds);
+		std::vector<SEVolume> getSEVolumes(const std::vector<SusDataLine>& seVolumeLines);
 
 	public:
 		SusParser();

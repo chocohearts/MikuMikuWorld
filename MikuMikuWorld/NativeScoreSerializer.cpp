@@ -5,7 +5,7 @@ namespace MikuMikuWorld
 {
 	using namespace IO;
 
-	const int NativeScoreSerializer::SCORE_VERSION = 6;
+	const int NativeScoreSerializer::SCORE_VERSION = 7;
 
 	Note NativeScoreSerializer::readNote(NoteType type, int version, IO::BinaryReader* reader)
 	{
@@ -110,6 +110,19 @@ namespace MikuMikuWorld
 			}
 		}
 
+		// SE volume
+		if (version > 6)
+		{
+			int seVolumeCount = reader->readInt32();
+			for (int i = 0; i < seVolumeCount; ++i)
+			{
+				int tick = reader->readInt32();
+				float volume = reader->readSingle();
+
+				score.seVolumeChanges.push_back({ tick, volume });
+			}
+		}
+
 		// skills and fever
 		if (version > 1)
 		{
@@ -147,6 +160,13 @@ namespace MikuMikuWorld
 		{
 			writer->writeInt32(hiSpeed.tick);
 			writer->writeSingle(hiSpeed.speed);
+		}
+
+		writer->writeInt32(score.seVolumeChanges.size());
+		for (const auto& seVolume : score.seVolumeChanges)
+		{
+			writer->writeInt32(seVolume.tick);
+			writer->writeSingle(seVolume.volume);
 		}
 
 		writer->writeInt32(score.skills.size());

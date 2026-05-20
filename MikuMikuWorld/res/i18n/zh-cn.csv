@@ -203,6 +203,9 @@ decrease_note_size, 减小音符宽度
 hi_speed, 变速
 edit_hi_speed, 编辑变速
 hi_speed_speed, 变速倍率
+se_volume, SE 音量
+edit_se_volume, 编辑 SE 音量
+se_volume_value, SE 音量
 edit_skill, 编辑技能
 edit_fever, 编辑FEVER
 edit_none, 编辑
@@ -242,5 +245,6 @@ timeline_guide, 时间轴「辅助」
 timeline_bpm, 时间轴「BPM」
 timeline_time_signature, 时间轴「拍号」
 timeline_hi_speed, 时间轴「高速」
+timeline_se_volume, 时间轴「SE音量」
 zoom_in, 放大
 zoom_out, 缩小

@@ -27,6 +27,12 @@ namespace MikuMikuWorld
 		float speed;
 	};
 
+	struct SEVolumeChange
+	{
+		int tick;
+		float volume;
+	};
+
 	struct ScoreMetadata
 	{
 		std::string title;
@@ -46,6 +52,7 @@ namespace MikuMikuWorld
 		std::vector<Tempo> tempoChanges;
 		std::map<int, TimeSignature> timeSignatures;
 		std::vector<HiSpeedChange> hiSpeedChanges;
+		std::vector<SEVolumeChange> seVolumeChanges;
 		std::vector<SkillTrigger> skills;
 		Fever fever;
 

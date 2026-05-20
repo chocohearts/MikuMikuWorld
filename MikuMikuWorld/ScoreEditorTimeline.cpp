@@ -57,6 +57,44 @@ namespace MikuMikuWorld
 		return hiSpeeds;
 	}
 
+	static json seVolumeSelectionToJson(const std::vector<SEVolumeChange>& seVolumes)
+	{
+		json data;
+		data["seVolumeChanges"] = json::array();
+		if (seVolumes.empty())
+			return data;
+
+		const int baseTick = seVolumes.front().tick;
+		for (const SEVolumeChange& seVolume : seVolumes)
+			data["seVolumeChanges"].push_back({ {"tick", seVolume.tick - baseTick}, {"volume", seVolume.volume} });
+		return data;
+	}
+
+	static std::vector<SEVolumeChange> seVolumeSelectionFromJson(std::string_view content)
+	{
+		std::vector<SEVolumeChange> seVolumes;
+		if (content.empty())
+			return seVolumes;
+
+		const json data = json::parse(content, nullptr, false);
+		if (data.is_discarded() || !jsonIO::arrayHasData(data, "seVolumeChanges"))
+			return seVolumes;
+
+		for (const auto& entry : data["seVolumeChanges"])
+		{
+			if (!entry.is_object())
+				continue;
+
+			const float volume = jsonIO::tryGetValue<float>(entry, "volume", 1.0f);
+			if (!std::isfinite(volume))
+				continue;
+
+			seVolumes.push_back({ std::max(0, jsonIO::tryGetValue<int>(entry, "tick", 0)), volume });
+		}
+
+		return seVolumes;
+	}
+
 	static void drawEventControl(const EventControlDrawData& eventData)
 	{
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -382,37 +420,40 @@ namespace MikuMikuWorld
 				syncNoteSpeedRatioInput(context);
 
 			const bool hasHiSpeedSelection = this->hasSelectedHiSpeed(context);
+			const bool hasSEVolumeSelection = this->hasSelectedSEVolume(context);
 			const bool hasNoteSelection = !context.selectedNotes.empty();
-			const bool hasAnySelection = hasHiSpeedSelection || hasNoteSelection;
+			const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || hasNoteSelection;
 
 			if (ImGui::MenuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
 			{
-				if (!deleteSelectedHiSpeed(context))
+				const bool deletedHiSpeed = deleteSelectedHiSpeed(context);
+				const bool deletedSEVolume = deleteSelectedSEVolume(context);
+				if (!deletedHiSpeed && !deletedSEVolume)
 					context.deleteSelection();
 			}
 
 			ImGui::Separator();
 			if (ImGui::MenuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
 			{
-				if (!cutSelectedHiSpeed(context))
+				if (!cutSelectedHiSpeed(context) && !cutSelectedSEVolume(context))
 					context.cutSelection();
 			}
 
 			if (ImGui::MenuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
 			{
-				if (!copySelectedHiSpeed(context))
+				if (!copySelectedHiSpeed(context) && !copySelectedSEVolume(context))
 					context.copySelection();
 			}
 
 			if (ImGui::MenuItem(getString("paste"), ToShortcutString(config.input.paste)))
 			{
-				if (!pasteHiSpeed(context, false))
+				if (!pasteHiSpeed(context, false) && !pasteSEVolume(context, false))
 					context.paste(false);
 			}
 
 			if (ImGui::MenuItem(getString("flip_paste"), ToShortcutString(config.input.flipPaste)))
 			{
-				if (!pasteHiSpeed(context, true))
+				if (!pasteHiSpeed(context, true) && !pasteSEVolume(context, true))
 					context.paste(true);
 			}
 
@@ -559,6 +600,7 @@ namespace MikuMikuWorld
 						{
 							context.selectedNotes.clear();
 							selectedHiSpeedTicks.clear();
+							selectedSEVolumeTicks.clear();
 						}
 					}
 
@@ -597,6 +639,7 @@ namespace MikuMikuWorld
 				{
 					context.selectedNotes.clear();
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 				}
 
 				for (const auto& [id, note] : context.score.notes)
@@ -625,9 +668,23 @@ namespace MikuMikuWorld
 								selectedHiSpeedTicks.insert(hiSpeedRect.tick);
 						}
 					}
+
+					for (const HiSpeedControlDrawData& seVolumeRect : seVolumeControlRects)
+					{
+						if (right > seVolumeRect.minX && left < seVolumeRect.maxX && isWithinRange(seVolumeRect.tick, startTick, endTick))
+						{
+							if (io.KeyAlt)
+								selectedSEVolumeTicks.erase(seVolumeRect.tick);
+							else
+								selectedSEVolumeTicks.insert(seVolumeRect.tick);
+						}
+					}
 				}
 				else
+				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+				}
 
 				dragging = false;
 			}
@@ -737,6 +794,7 @@ namespace MikuMikuWorld
 
 			eventControlCursor.clear();
 			hiSpeedControlRects.clear();
+			seVolumeControlRects.clear();
 
 			// Update bpm changes
 			for (int index = 0; index < context.score.tempoChanges.size(); ++index)
@@ -745,6 +803,7 @@ namespace MikuMikuWorld
 				if (bpmControl(tempo))
 				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 					eventEdit.editIndex = index;
 					eventEdit.editBpm = tempo.bpm;
 					eventEdit.type = EventType::Bpm;
@@ -758,6 +817,7 @@ namespace MikuMikuWorld
 				if (timeSignatureControl(ts.numerator, ts.denominator, measureToTicks(ts.measure, TICKS_PER_BEAT, context.score.timeSignatures), !playing))
 				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 					eventEdit.editIndex = measure;
 					eventEdit.editTimeSignatureNumerator = ts.numerator;
 					eventEdit.editTimeSignatureDenominator = ts.denominator;
@@ -772,10 +832,26 @@ namespace MikuMikuWorld
 				HiSpeedChange& hiSpeed = context.score.hiSpeedChanges[index];
 				if (hiSpeedControl(context, hiSpeed))
 				{
+					selectedSEVolumeTicks.clear();
 					eventEdit.editIndex = index;
 					eventEdit.editTick = hiSpeed.tick;
 					eventEdit.setEditHispeed(hiSpeed.speed);
 					eventEdit.type = EventType::HiSpeed;
+					ImGui::OpenPopup("edit_event");
+				}
+			}
+
+			// Update SE volume changes
+			for (int index = 0; index < context.score.seVolumeChanges.size(); ++index)
+			{
+				SEVolumeChange& seVolume = context.score.seVolumeChanges[index];
+				if (seVolumeControl(context, seVolume))
+				{
+					selectedHiSpeedTicks.clear();
+					eventEdit.editIndex = index;
+					eventEdit.editTick = seVolume.tick;
+					eventEdit.setEditSEVolume(seVolume.volume);
+					eventEdit.type = EventType::SEVolume;
 					ImGui::OpenPopup("edit_event");
 				}
 			}
@@ -798,6 +874,7 @@ namespace MikuMikuWorld
 			if (feverControl(context.score.fever))
 			{
 				selectedHiSpeedTicks.clear();
+				selectedSEVolumeTicks.clear();
 				eventEdit.editIndex = -1;
 				eventEdit.type = EventType::Fever;
 				ImGui::OpenPopup("edit_event");
@@ -809,6 +886,7 @@ namespace MikuMikuWorld
 				if (skillControl(context.score.skills.at(index)))
 				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 					eventEdit.editIndex = index;
 					eventEdit.type = EventType::Skill;
 					ImGui::OpenPopup("edit_event");
@@ -830,7 +908,10 @@ namespace MikuMikuWorld
 				!UI::isAnyPopupOpen() && currentMode == TimelineMode::Select && ImGui::IsWindowFocused())
 			{
 				if (!ImGui::IsAnyItemHovered())
+				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+				}
 				context.currentTick = hoverTick;
 				lastSelectedTick = context.currentTick;
 			}
@@ -946,17 +1027,20 @@ namespace MikuMikuWorld
 
 			int hiSpeed = findHighSpeedChange(context.currentTick, context.score.hiSpeedChanges);
 			float speed = (hiSpeed == -1 ? 1.0f : context.score.hiSpeedChanges[hiSpeed].speed);
+			int seVolumeIndex = findSEVolumeChange(context.currentTick, context.score.seVolumeChanges);
+			float seVolume = (seVolumeIndex == -1 ? 1.0f : context.score.seVolumeChanges[seVolumeIndex].volume);
 
 			static char rhythmString[256];
-			snprintf(rhythmString, 256, "  %02d:%02d:%02d  |  %d/%d  |  %g BPM  |  %sx",
+			snprintf(rhythmString, 256, "  %02d:%02d:%02d  |  %d/%d  |  %g BPM  |  %sx  |  SE %s",
 				(int)time / 60, (int)time % 60, (int)((time - (int)time) * 100),
 				ts.numerator, ts.denominator,
 				tempo.bpm,
-				IO::formatFixedFloatTrimmed(speed).c_str()
+				IO::formatFixedFloatTrimmed(speed).c_str(),
+				IO::formatFixedFloatTrimmed(seVolume).c_str()
 			);
 
 			float _zoom = zoom;
-			int controlWidth = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("99:59:59  |  64/64  |  999 BPM  |  10000x").x - (UI::btnSmall.x * 3);
+			int controlWidth = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("99:59:59  |  64/64  |  999 BPM  |  10000x  |  SE 10000").x - (UI::btnSmall.x * 3);
 			if (UI::zoomControl("zoom", _zoom, minZoom, sliderMaxZoom, std::clamp(controlWidth, 120, 320)))
 				setZoom(_zoom);
 
@@ -1273,6 +1357,18 @@ namespace MikuMikuWorld
 				[](const auto& a, const auto& b) { return a.tick < b.tick; });
 			context.pushHistory("Insert hi-speed change", prev, context.score);
 		}
+		else if (currentMode == TimelineMode::InsertSEVolume)
+		{
+			for (const auto& seVolume : context.score.seVolumeChanges)
+				if (seVolume.tick == hoverTick)
+					return;
+
+			Score prev = context.score;
+			context.score.seVolumeChanges.push_back({ hoverTick, edit.seVolume });
+			std::sort(context.score.seVolumeChanges.begin(), context.score.seVolumeChanges.end(),
+				[](const auto& a, const auto& b) { return a.tick < b.tick; });
+			context.pushHistory("Insert SE volume change", prev, context.score);
+		}
 	}
 
 	void ScoreEditorTimeline::insertSkill(ScoreContext& context, int tick)
@@ -1387,6 +1483,9 @@ namespace MikuMikuWorld
 		case TimelineMode::InsertHiSpeed:
 			eventControl(hoverTick, speedColor, IO::formatString("%sx", IO::formatFixedFloatTrimmed(edit.hiSpeed)).c_str(), false, false);
 			break;
+		case TimelineMode::InsertSEVolume:
+			eventControl(hoverTick, seVolumeColor, IO::formatString("SE %s", IO::formatFixedFloatTrimmed(edit.seVolume).c_str()).c_str(), true, false);
+			break;
 		default:
 			drawNote(inputNotes.tap, renderer, hoverTint);
 			break;
@@ -1428,6 +1527,7 @@ namespace MikuMikuWorld
 		case TimelineMode::InsertBPM:
 		case TimelineMode::InsertTimeSign:
 		case TimelineMode::InsertHiSpeed:
+		case TimelineMode::InsertSEVolume:
 			insertEvent(context, edit);
 			break;
 
@@ -1592,6 +1692,7 @@ namespace MikuMikuWorld
 						context.selectedNotes.clear();
 
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 					context.selectedNotes.insert(note.ID);
 
 					if (io.KeyAlt && context.isNoteSelected(note))
@@ -2246,12 +2347,14 @@ namespace MikuMikuWorld
 				if (!context.selectedNotes.empty())
 				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 					return false;
 				}
 
 				if (!io.KeyCtrl && !io.KeyAlt)
 				{
 					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
 					selectedHiSpeedTicks.insert(tick);
 				}
 				else if (io.KeyAlt)
@@ -2261,6 +2364,61 @@ namespace MikuMikuWorld
 				else
 				{
 					selectedHiSpeedTicks.insert(tick);
+				}
+			}
+
+			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+				return true;
+		}
+
+		return false;
+	}
+
+	bool ScoreEditorTimeline::seVolumeControl(ScoreContext& context, const SEVolumeChange& seVolume)
+	{
+		return seVolumeControl(context, seVolume.tick, seVolume.volume, !playing);
+	}
+
+	bool ScoreEditorTimeline::seVolumeControl(ScoreContext& context, int tick, float volume, bool enabled)
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { 1, 0 });
+		const float frameHeight = ImGui::GetFrameHeightWithSpacing();
+		ImGui::PopStyleVar();
+		const float posY = floorf(position.y - tickToPosition(tick) + visualOffset - frameHeight);
+		if (posY + frameHeight < boundaries.Min.y || posY > boundaries.Max.y)
+			return false;
+
+		std::string txt = IO::formatString("SE %s", IO::formatFixedFloatTrimmed(volume).c_str());
+		eventControl(tick, seVolumeColor, txt.c_str(), true, enabled, selectedSEVolumeTicks.find(tick) != selectedSEVolumeTicks.end() && !playing);
+		const ImVec2 rectMin = ImGui::GetItemRectMin();
+		const ImVec2 rectMax = ImGui::GetItemRectMax();
+		seVolumeControlRects.push_back({ tick, rectMin.x - position.x, rectMax.x - position.x });
+
+		if (enabled && ImGui::IsItemHovered())
+		{
+			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			{
+				const ImGuiIO& io = ImGui::GetIO();
+				if (!context.selectedNotes.empty())
+				{
+					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+					return false;
+				}
+
+				if (!io.KeyCtrl && !io.KeyAlt)
+				{
+					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+					selectedSEVolumeTicks.insert(tick);
+				}
+				else if (io.KeyAlt)
+				{
+					selectedSEVolumeTicks.erase(tick);
+				}
+				else
+				{
+					selectedSEVolumeTicks.insert(tick);
 				}
 			}
 
@@ -2410,6 +2568,56 @@ namespace MikuMikuWorld
 					selectedHiSpeedTicks.erase(hiSpeed.tick);
 					context.score.hiSpeedChanges.erase(hiSpeedIt);
 					context.pushHistory("Remove hi-speed change", prev, context.score);
+				}
+			}
+			else if (eventEdit.type == EventType::SEVolume)
+			{
+				auto seVolumeIt = std::find_if(context.score.seVolumeChanges.begin(), context.score.seVolumeChanges.end(),
+					[this](const SEVolumeChange& seVolume)
+					{
+						return seVolume.tick == eventEdit.editTick;
+					});
+				if (seVolumeIt == context.score.seVolumeChanges.end())
+				{
+					ImGui::CloseCurrentPopup();
+					ImGui::EndPopup();
+					return;
+				}
+
+				UI::beginPropertyColumns();
+				label = getString("se_volume_value");
+				if (appearing)
+					ImGui::SetColumnWidth(0, ImGui::CalcTextSize(label).x + ImGui::GetCursorPosX() + style.ItemSpacing.x);
+				ImGui::PushID(eventEdit.editTick);
+				UI::addNumericStringProperty(label, eventEdit.editSEVolume);
+				SEVolumeChange& seVolume = *seVolumeIt;
+				if (ImGui::IsItemDeactivatedAfterEdit())
+				{
+					Score prev = context.score;
+					try
+					{
+						seVolume.volume = std::stof(eventEdit.editSEVolume);
+					}
+					catch (const std::out_of_range&)
+					{
+						seVolume.volume = 1;
+					}
+					catch (const std::invalid_argument&) { }
+					eventEdit.setEditSEVolume(seVolume.volume);
+
+					context.pushHistory("Change SE volume", prev, context.score);
+				}
+				ImGui::PopID();
+				UI::endPropertyColumns();
+
+				ImGui::Separator();
+				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				{
+					ImGui::CloseCurrentPopup();
+					Score prev = context.score;
+					selectedSEVolumeTicks.erase(seVolume.tick);
+					context.score.seVolumeChanges.erase(seVolumeIt);
+					context.pushHistory("Remove SE volume change", prev, context.score);
 				}
 			}
 			else if (eventEdit.type == EventType::Skill)
@@ -2659,10 +2867,13 @@ namespace MikuMikuWorld
 			context.audio.seekMusic(time);
 			context.audio.playMusic(time);
 			context.audio.setLastPlaybackTime(time);
+			int seVolumeIndex = findSEVolumeChange(context.currentTick, context.score.seVolumeChanges);
+			context.audio.setScoreSoundEffectsVolume(seVolumeIndex == -1 ? 1.0f : context.score.seVolumeChanges[seVolumeIndex].volume);
 			context.audio.syncAudioEngineTimer();
 		}
 		else
 		{
+			context.audio.setScoreSoundEffectsVolume(1.0f);
 			if (config.returnToLastSelectedTickOnPause)
 			{
 				context.currentTick = lastSelectedTick;
@@ -2683,12 +2894,18 @@ namespace MikuMikuWorld
 
 		context.audio.stopSoundEffects(false);
 		context.audio.stopMusic();
+		context.audio.setScoreSoundEffectsVolume(1.0f);
 	}
 
 	void ScoreEditorTimeline::updateNoteSE(ScoreContext& context)
 	{
 		if (!playing)
 			return;
+
+		int seVolumeIndex = findSEVolumeChange(context.currentTick, context.score.seVolumeChanges);
+		const float currentSEVolume = seVolumeIndex == -1 ? 1.0f : context.score.seVolumeChanges[seVolumeIndex].volume;
+		if (std::abs(context.audio.getScoreSoundEffectsVolume() - currentSEVolume) > 0.0001f)
+			context.audio.setScoreSoundEffectsVolume(currentSEVolume);
 
 		static auto singleNoteSEFunc = [&context, this](const Note& note, float notePlayTime)
 		{
@@ -2772,6 +2989,24 @@ namespace MikuMikuWorld
 		return !getSelectedHiSpeedIndices(context).empty();
 	}
 
+	std::vector<int> ScoreEditorTimeline::getSelectedSEVolumeIndices(const ScoreContext& context) const
+	{
+		std::vector<int> indices;
+		if (!context.selectedNotes.empty() || selectedSEVolumeTicks.empty())
+			return indices;
+
+		for (int index = 0; index < context.score.seVolumeChanges.size(); ++index)
+			if (selectedSEVolumeTicks.find(context.score.seVolumeChanges[index].tick) != selectedSEVolumeTicks.end())
+				indices.push_back(index);
+
+		return indices;
+	}
+
+	bool ScoreEditorTimeline::hasSelectedSEVolume(const ScoreContext& context) const
+	{
+		return !getSelectedSEVolumeIndices(context).empty();
+	}
+
 	bool ScoreEditorTimeline::copySelectedHiSpeed(const ScoreContext& context)
 	{
 		const std::vector<int> indices = getSelectedHiSpeedIndices(context);
@@ -2784,6 +3019,21 @@ namespace MikuMikuWorld
 			hiSpeeds.push_back(context.score.hiSpeedChanges[index]);
 
 		Clipboard::store(hiSpeedSelectionToJson(hiSpeeds).dump());
+		return true;
+	}
+
+	bool ScoreEditorTimeline::copySelectedSEVolume(const ScoreContext& context)
+	{
+		const std::vector<int> indices = getSelectedSEVolumeIndices(context);
+		if (indices.empty())
+			return false;
+
+		std::vector<SEVolumeChange> seVolumes;
+		seVolumes.reserve(indices.size());
+		for (int index : indices)
+			seVolumes.push_back(context.score.seVolumeChanges[index]);
+
+		Clipboard::store(seVolumeSelectionToJson(seVolumes).dump());
 		return true;
 	}
 
@@ -2806,12 +3056,39 @@ namespace MikuMikuWorld
 		return true;
 	}
 
+	bool ScoreEditorTimeline::deleteSelectedSEVolume(ScoreContext& context)
+	{
+		const std::vector<int> indices = getSelectedSEVolumeIndices(context);
+		if (indices.empty())
+			return false;
+
+		Score prev = context.score;
+		context.score.seVolumeChanges.erase(
+			std::remove_if(context.score.seVolumeChanges.begin(), context.score.seVolumeChanges.end(),
+				[this](const SEVolumeChange& seVolume)
+				{
+					return selectedSEVolumeTicks.find(seVolume.tick) != selectedSEVolumeTicks.end();
+				}),
+			context.score.seVolumeChanges.end());
+		selectedSEVolumeTicks.clear();
+		context.pushHistory("Remove SE volume change", prev, context.score);
+		return true;
+	}
+
 	bool ScoreEditorTimeline::cutSelectedHiSpeed(ScoreContext& context)
 	{
 		if (!copySelectedHiSpeed(context))
 			return false;
 
 		return deleteSelectedHiSpeed(context);
+	}
+
+	bool ScoreEditorTimeline::cutSelectedSEVolume(ScoreContext& context)
+	{
+		if (!copySelectedSEVolume(context))
+			return false;
+
+		return deleteSelectedSEVolume(context);
 	}
 
 	bool ScoreEditorTimeline::pasteHiSpeed(ScoreContext& context, bool flip)
@@ -2848,12 +3125,59 @@ namespace MikuMikuWorld
 
 		context.selectedNotes.clear();
 		selectedHiSpeedTicks = pastedTicks;
+		selectedSEVolumeTicks.clear();
 
 		if (changed)
 		{
 			std::sort(context.score.hiSpeedChanges.begin(), context.score.hiSpeedChanges.end(),
 				[](const HiSpeedChange& left, const HiSpeedChange& right) { return left.tick < right.tick; });
 			context.pushHistory("Paste hi-speed change", prev, context.score);
+		}
+
+		return true;
+	}
+
+	bool ScoreEditorTimeline::pasteSEVolume(ScoreContext& context, bool flip)
+	{
+		(void)flip;
+
+		const std::vector<SEVolumeChange> seVolumes = seVolumeSelectionFromJson(Clipboard::get());
+		if (seVolumes.empty())
+			return false;
+
+		Score prev = context.score;
+		bool changed = false;
+		std::unordered_set<int> pastedTicks;
+
+		for (const SEVolumeChange& seVolume : seVolumes)
+		{
+			const int targetTick = std::max(0, context.currentTick + seVolume.tick);
+			auto it = std::find_if(context.score.seVolumeChanges.begin(), context.score.seVolumeChanges.end(),
+				[targetTick](const SEVolumeChange& current) { return current.tick == targetTick; });
+
+			if (it == context.score.seVolumeChanges.end())
+			{
+				context.score.seVolumeChanges.push_back({ targetTick, seVolume.volume });
+				changed = true;
+			}
+			else if (std::abs(it->volume - seVolume.volume) > 0.0001f)
+			{
+				it->volume = seVolume.volume;
+				changed = true;
+			}
+
+			pastedTicks.insert(targetTick);
+		}
+
+		context.selectedNotes.clear();
+		selectedHiSpeedTicks.clear();
+		selectedSEVolumeTicks = pastedTicks;
+
+		if (changed)
+		{
+			std::sort(context.score.seVolumeChanges.begin(), context.score.seVolumeChanges.end(),
+				[](const SEVolumeChange& left, const SEVolumeChange& right) { return left.tick < right.tick; });
+			context.pushHistory("Paste SE volume change", prev, context.score);
 		}
 
 		return true;

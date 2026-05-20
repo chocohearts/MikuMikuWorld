@@ -198,6 +198,10 @@ namespace MikuMikuWorld
 			UI::addFloatProperty(getString("hi_speed_speed"), edit.hiSpeed, "%gx");
 			break;
 
+		case TimelineMode::InsertSEVolume:
+			UI::addFloatProperty(getString("se_volume_value"), edit.seVolume, "%g");
+			break;
+
 		default:
 			UI::addIntProperty(getString("note_width"), edit.noteWidth, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
 			UI::addSelectProperty(getString("step_type"), edit.stepType, stepTypes, arrayLength(stepTypes));

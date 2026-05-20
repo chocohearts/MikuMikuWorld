@@ -1038,19 +1038,22 @@ namespace MikuMikuWorld
 		const Tempo& tempo = getTempoAt(context.currentTick, context.score.tempoChanges);
 		int hiSpeedIdx = findHighSpeedChange(context.currentTick, context.score.hiSpeedChanges);
 		float speed = (hiSpeedIdx == -1 ? 1.0f : context.score.hiSpeedChanges[hiSpeedIdx].speed);
+		int seVolumeIdx = findSEVolumeChange(context.currentTick, context.score.seVolumeChanges);
+		float seVolume = (seVolumeIdx == -1 ? 1.0f : context.score.seVolumeChanges[seVolumeIdx].volume);
 
 		char rhythmString[256];
-		snprintf(rhythmString, sizeof(rhythmString), "%02d:%02d:%02d|%.2fs|%d/%d|%g BPM|%sx",
+		snprintf(rhythmString, sizeof(rhythmString), "%02d:%02d:%02d|%.2fs|%d/%d|%g BPM|%sx|SE %s",
 			static_cast<int>(currentTm / 60), static_cast<int>(std::fmod(currentTm, 60.f)), static_cast<int>(std::fmod(currentTm * 100, 100.f)),
 			currentScaledTm,
 			ts.numerator, ts.denominator,
 			tempo.bpm,
-			IO::formatFixedFloatTrimmed(speed).c_str()
+			IO::formatFixedFloatTrimmed(speed).c_str(),
+			IO::formatFixedFloatTrimmed(seVolume).c_str()
 		);
 		char* str = strtok(rhythmString, "|");
 		ImGui::SetCursorPosX(toolBarWidth / 2 - ImGui::CalcTextSize(str).x / 2);
 		ImGui::Text(str);
-		for (auto&& col : {feverColor, timeColor, tempoColor, speedColor})
+		for (auto&& col : {feverColor, timeColor, tempoColor, speedColor, seVolumeColor})
 		{
 			str = strtok(NULL, "|");
 			ImGui::SetCursorPosX(toolBarWidth / 2 - ImGui::CalcTextSize(str).x / 2);

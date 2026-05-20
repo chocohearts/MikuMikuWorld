@@ -182,9 +182,11 @@ namespace MikuMikuWorld
 		std::vector<StepDrawData> drawSteps;
 		std::vector<SpeedRatioLabelDrawData> drawSpeedRatioLabels;
 		std::vector<HiSpeedControlDrawData> hiSpeedControlRects;
+		std::vector<HiSpeedControlDrawData> seVolumeControlRects;
 		std::unordered_set<std::string> playingNoteSounds;
 		std::array<char, 32> noteSpeedRatioInput{};
 		std::unordered_set<int> selectedHiSpeedTicks;
+		std::unordered_set<int> selectedSEVolumeTicks;
 		static constexpr float audioLookAhead = 0.05f;
 
 		Debug::DebugRenderStats renderStats;
@@ -215,6 +217,8 @@ namespace MikuMikuWorld
 		bool feverControl(int tick, bool start, bool enabled);
 		bool hiSpeedControl(ScoreContext& context, const HiSpeedChange& hiSpeed);
 		bool hiSpeedControl(ScoreContext& context, int tick, float speed, bool enabled);
+		bool seVolumeControl(ScoreContext& context, const SEVolumeChange& seVolume);
+		bool seVolumeControl(ScoreContext& context, int tick, float volume, bool enabled);
 
 		void drawInputNote(Renderer* renderer);
 		void previewInput(EditArgs& edit, Renderer* renderer);
@@ -233,6 +237,7 @@ namespace MikuMikuWorld
 
 		void contextMenu(ScoreContext& context);
 		std::vector<int> getSelectedHiSpeedIndices(const ScoreContext& context) const;
+		std::vector<int> getSelectedSEVolumeIndices(const ScoreContext& context) const;
 
 		int getStopTick(const Score& score) const;
 		float getStopTime(const ScoreContext& context);
@@ -253,8 +258,10 @@ namespace MikuMikuWorld
 			int editTimeSignatureNumerator = 4;
 			int editTimeSignatureDenominator = 4;
 			std::string editHiSpeed = "1.00";
+			std::string editSEVolume = "1.00";
 
 			inline void setEditHispeed(float value) { editHiSpeed = IO::formatFixedFloatTrimmed(value); }
+			inline void setEditSEVolume(float value) { editSEVolume = IO::formatFixedFloatTrimmed(value); }
 		} eventEdit {};
 
 		int snapTickFromPos(float posY) const;
@@ -309,10 +316,15 @@ namespace MikuMikuWorld
 		void beginInsertFever(ScoreContext& context, int tick);
 		void endInsertFever(ScoreContext& context, int tick);
 		bool hasSelectedHiSpeed(const ScoreContext& context) const;
+		bool hasSelectedSEVolume(const ScoreContext& context) const;
 		bool copySelectedHiSpeed(const ScoreContext& context);
+		bool copySelectedSEVolume(const ScoreContext& context);
 		bool deleteSelectedHiSpeed(ScoreContext& context);
+		bool deleteSelectedSEVolume(ScoreContext& context);
 		bool cutSelectedHiSpeed(ScoreContext& context);
+		bool cutSelectedSEVolume(ScoreContext& context);
 		bool pasteHiSpeed(ScoreContext& context, bool flip);
+		bool pasteSEVolume(ScoreContext& context, bool flip);
 
 		ScoreEditorTimeline();
 	};

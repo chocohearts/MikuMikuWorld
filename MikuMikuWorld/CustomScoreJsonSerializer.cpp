@@ -640,6 +640,7 @@ namespace MikuMikuWorld
 			score.metadata.musicId = toInt(root, "MusicId");
 			score.tempoChanges.clear();
 			score.hiSpeedChanges.clear();
+			score.seVolumeChanges.clear();
 
 			const auto eventList = root.find("MusicScoreEventDataList");
 			if (eventList != root.end() && eventList->is_array())
@@ -652,6 +653,8 @@ namespace MikuMikuWorld
 						score.tempoChanges.push_back({ tick, toFloat(event, "changeValue", 120.0f) });
 					else if (type == 1)
 						score.hiSpeedChanges.push_back({ tick, toFloat(event, "changeValue", 1.0f) });
+					else if (type == 2)
+						score.seVolumeChanges.push_back({ tick, toFloat(event, "changeValue", 1.0f) });
 				}
 			}
 
@@ -662,6 +665,8 @@ namespace MikuMikuWorld
 				[](const Tempo& left, const Tempo& right) { return left.tick < right.tick; });
 			std::stable_sort(score.hiSpeedChanges.begin(), score.hiSpeedChanges.end(),
 				[](const HiSpeedChange& left, const HiSpeedChange& right) { return left.tick < right.tick; });
+			std::stable_sort(score.seVolumeChanges.begin(), score.seVolumeChanges.end(),
+				[](const SEVolumeChange& left, const SEVolumeChange& right) { return left.tick < right.tick; });
 
 			std::vector<RawNote> notes;
 			const auto noteList = root.find("NoteList");
@@ -709,7 +714,7 @@ namespace MikuMikuWorld
 		using namespace custom_score_json;
 
 		std::vector<ExportEvent> events;
-		events.reserve(1 + score.timeSignatures.size() + score.tempoChanges.size() + score.hiSpeedChanges.size());
+		events.reserve(2 + score.timeSignatures.size() + score.tempoChanges.size() + score.hiSpeedChanges.size() + score.seVolumeChanges.size());
 
 		int nextEventId = 1;
 		if (score.hiSpeedChanges.empty() || score.hiSpeedChanges.front().tick != 0)
@@ -750,7 +755,15 @@ namespace MikuMikuWorld
 				events.push_back({ nextEventId++, 0, tempo.tick, roundFloatForJson(tempo.bpm) });
 		}
 
-		events.push_back({ nextEventId++, 2, 0, 1.0f });
+		if (score.seVolumeChanges.empty() || score.seVolumeChanges.front().tick != 0)
+		{
+			events.push_back({ nextEventId++, 2, 0, 1.0f });
+		}
+
+		for (const auto& seVolume : score.seVolumeChanges)
+		{
+			events.push_back({ nextEventId++, 2, seVolume.tick, roundFloatForJson(seVolume.volume) });
+		}
 
 		std::vector<ExportNote> notes;
 		notes.reserve(score.notes.size());

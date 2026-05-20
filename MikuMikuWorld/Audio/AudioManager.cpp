@@ -258,7 +258,18 @@ namespace Audio
 	void AudioManager::setSoundEffectsVolume(float volume)
 	{
 		soundEffectsVolume = volume;
-		ma_sound_group_set_volume(&soundEffectsGroup, volume);
+		ma_sound_group_set_volume(&soundEffectsGroup, soundEffectsVolume * scoreSoundEffectsVolume);
+	}
+
+	float AudioManager::getScoreSoundEffectsVolume() const
+	{
+		return scoreSoundEffectsVolume;
+	}
+
+	void AudioManager::setScoreSoundEffectsVolume(float volume)
+	{
+		scoreSoundEffectsVolume = volume;
+		ma_sound_group_set_volume(&soundEffectsGroup, soundEffectsVolume * scoreSoundEffectsVolume);
 	}
 
 	float AudioManager::getPlaybackSpeed() const

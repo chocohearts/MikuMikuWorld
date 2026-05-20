@@ -16,6 +16,7 @@ namespace MikuMikuWorld
 		InsertBPM,
 		InsertTimeSign,
 		InsertHiSpeed,
+		InsertSEVolume,
 		TimelineModeMax
 	};
 
@@ -31,7 +32,8 @@ namespace MikuMikuWorld
 		"guide",
 		"bpm",
 		"time_signature",
-		"hi_speed"
+		"hi_speed",
+		"se_volume"
 	};
 
 	constexpr int divisions[]
@@ -50,6 +52,7 @@ namespace MikuMikuWorld
 		Bpm,
 		TimeSignature,
 		HiSpeed,
+		SEVolume,
 		Skill,
 		Fever,
 		EventTypeMax
@@ -61,6 +64,7 @@ namespace MikuMikuWorld
 		"bpm",
 		"time_signature",
 		"hi_speed",
+		"se_volume",
 		"skill",
 		"fever",
 		"event"

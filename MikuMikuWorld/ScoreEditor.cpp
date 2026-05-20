@@ -27,7 +27,8 @@ namespace MikuMikuWorld
 		&config.input.timelineGuide,
 		&config.input.timelineBpm,
 		&config.input.timelineTimeSignature,
-		&config.input.timelineHiSpeed
+		&config.input.timelineHiSpeed,
+		&config.input.timelineSEVolume
 	};
 
 	ScoreEditor::ScoreEditor() : presetManager(Application::getUserDataDir() + "library")
@@ -97,11 +98,16 @@ namespace MikuMikuWorld
 			if (!preview.isFullWindow())
 			{
 				if (ImGui::IsAnyPressed(config.input.selectAll)) context.selectAll();
-				if (ImGui::IsAnyPressed(config.input.deleteSelection) && !timeline.deleteSelectedHiSpeed(context)) context.deleteSelection();
-				if (ImGui::IsAnyPressed(config.input.cutSelection) && !timeline.cutSelectedHiSpeed(context)) context.cutSelection();
-				if (ImGui::IsAnyPressed(config.input.copySelection) && !timeline.copySelectedHiSpeed(context)) context.copySelection();
-				if (ImGui::IsAnyPressed(config.input.paste) && !timeline.pasteHiSpeed(context, false)) context.paste(false);
-				if (ImGui::IsAnyPressed(config.input.flipPaste) && !timeline.pasteHiSpeed(context, true)) context.paste(true);
+				if (ImGui::IsAnyPressed(config.input.deleteSelection))
+				{
+					const bool deletedHiSpeed = timeline.deleteSelectedHiSpeed(context);
+					const bool deletedSEVolume = timeline.deleteSelectedSEVolume(context);
+					if (!deletedHiSpeed && !deletedSEVolume) context.deleteSelection();
+				}
+				if (ImGui::IsAnyPressed(config.input.cutSelection) && !timeline.cutSelectedHiSpeed(context) && !timeline.cutSelectedSEVolume(context)) context.cutSelection();
+				if (ImGui::IsAnyPressed(config.input.copySelection) && !timeline.copySelectedHiSpeed(context) && !timeline.copySelectedSEVolume(context)) context.copySelection();
+				if (ImGui::IsAnyPressed(config.input.paste) && !timeline.pasteHiSpeed(context, false) && !timeline.pasteSEVolume(context, false)) context.paste(false);
+				if (ImGui::IsAnyPressed(config.input.flipPaste) && !timeline.pasteHiSpeed(context, true) && !timeline.pasteSEVolume(context, true)) context.paste(true);
 				if (ImGui::IsAnyPressed(config.input.cancelPaste)) context.cancelPaste();
 				if (ImGui::IsAnyPressed(config.input.flip)) context.flipSelection();
 				if (ImGui::IsAnyPressed(config.input.undo)) context.undo();
@@ -484,28 +490,31 @@ namespace MikuMikuWorld
 
 			ImGui::Separator();
 			const bool hasHiSpeedSelection = timeline.hasSelectedHiSpeed(context);
-			const bool hasAnySelection = hasHiSpeedSelection || context.selectedNotes.size();
+			const bool hasSEVolumeSelection = timeline.hasSelectedSEVolume(context);
+			const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || context.selectedNotes.size();
 			if (ImGui::MenuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
 			{
-				if (!timeline.deleteSelectedHiSpeed(context))
+				const bool deletedHiSpeed = timeline.deleteSelectedHiSpeed(context);
+				const bool deletedSEVolume = timeline.deleteSelectedSEVolume(context);
+				if (!deletedHiSpeed && !deletedSEVolume)
 					context.deleteSelection();
 			}
 
 			if (ImGui::MenuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
 			{
-				if (!timeline.cutSelectedHiSpeed(context))
+				if (!timeline.cutSelectedHiSpeed(context) && !timeline.cutSelectedSEVolume(context))
 					context.cutSelection();
 			}
 
 			if (ImGui::MenuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
 			{
-				if (!timeline.copySelectedHiSpeed(context))
+				if (!timeline.copySelectedHiSpeed(context) && !timeline.copySelectedSEVolume(context))
 					context.copySelection();
 			}
 
 			if (ImGui::MenuItem(getString("paste"), ToShortcutString(config.input.paste)))
 			{
-				if (!timeline.pasteHiSpeed(context, false))
+				if (!timeline.pasteHiSpeed(context, false) && !timeline.pasteSEVolume(context, false))
 					context.paste(false);
 			}
 
@@ -675,22 +684,23 @@ namespace MikuMikuWorld
 		UI::toolbarSeparator();
 
 		const bool hasHiSpeedSelection = timeline.hasSelectedHiSpeed(context);
-		const bool hasAnySelection = hasHiSpeedSelection || context.selectedNotes.size() > 0;
+		const bool hasSEVolumeSelection = timeline.hasSelectedSEVolume(context);
+		const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || context.selectedNotes.size() > 0;
 		if (UI::toolbarButton(ICON_FA_CUT, getString("cut"), ToShortcutString(config.input.cutSelection), hasAnySelection))
 		{
-			if (!timeline.cutSelectedHiSpeed(context))
+			if (!timeline.cutSelectedHiSpeed(context) && !timeline.cutSelectedSEVolume(context))
 				context.cutSelection();
 		}
 
 		if (UI::toolbarButton(ICON_FA_COPY, getString("copy"), ToShortcutString(config.input.copySelection), hasAnySelection))
 		{
-			if (!timeline.copySelectedHiSpeed(context))
+			if (!timeline.copySelectedHiSpeed(context) && !timeline.copySelectedSEVolume(context))
 				context.copySelection();
 		}
 
 		if (UI::toolbarButton(ICON_FA_PASTE, getString("paste"), ToShortcutString(config.input.paste)))
 		{
-			if (!timeline.pasteHiSpeed(context, false))
+			if (!timeline.pasteHiSpeed(context, false) && !timeline.pasteSEVolume(context, false))
 				context.paste(false);
 		}
 
@@ -706,6 +716,13 @@ namespace MikuMikuWorld
 
 		for (int i = 0; i < (int)TimelineMode::TimelineModeMax; ++i)
 		{
+			if (i == (int)TimelineMode::InsertSEVolume)
+			{
+				if (UI::toolbarButton(ICON_FA_VOLUME_UP, getString(timelineModes[i]), ToShortcutString(*timelineModeBindings[i]), true, (int)timeline.getMode() == i))
+					timeline.changeMode((TimelineMode)i, edit);
+				continue;
+			}
+
 			std::string img{ IO::concat("timeline_tools", timelineModes[i], "_") };
 			int sprIndex = (int)timelineSprites[i];
 			if (i == (int)TimelineMode::InsertFlick)

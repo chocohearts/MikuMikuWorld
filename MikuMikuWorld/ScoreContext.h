@@ -24,6 +24,7 @@ namespace MikuMikuWorld
 		int timeSignatureNumerator{ 4 };
 		int timeSignatureDenominator{ 4 };
 		float hiSpeed{ 1.0f };
+		float seVolume{ 1.0f };
 	};
 
 	class EditorScoreData

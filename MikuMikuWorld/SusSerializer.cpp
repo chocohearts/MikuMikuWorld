@@ -344,6 +344,14 @@ namespace MikuMikuWorld
 		std::sort(hiSpeedChanges.begin(), hiSpeedChanges.end(),
 			[](const auto& a, const auto& b) { return a.tick < b.tick; });
 
+		std::vector<SEVolumeChange> seVolumeChanges;
+		seVolumeChanges.reserve(sus.seVolumes.size());
+		for (const auto& volume : sus.seVolumes)
+			seVolumeChanges.push_back({ volume.tick, volume.volume });
+
+		std::sort(seVolumeChanges.begin(), seVolumeChanges.end(),
+			[](const auto& a, const auto& b) { return a.tick < b.tick; });
+
 		Score score;
 		score.metadata = metadata;
 		score.notes = notes;
@@ -351,6 +359,7 @@ namespace MikuMikuWorld
 		score.tempoChanges = tempos;
 		score.timeSignatures = timeSignatures;
 		score.hiSpeedChanges = hiSpeedChanges;
+		score.seVolumeChanges = seVolumeChanges;
 		score.skills = skills;
 		score.fever = fever;
 
@@ -367,6 +376,7 @@ namespace MikuMikuWorld
 		std::vector<BPM> bpms;
 		std::vector<BarLength> barlengths;
 		std::vector<HiSpeed> hiSpeeds;
+		std::vector<SEVolume> seVolumes;
 
 		std::unordered_set<std::string> criticalKeys;
 		for (const auto& [id, note] : score.notes)
@@ -508,6 +518,10 @@ namespace MikuMikuWorld
 		for (const auto& hiSpeed : score.hiSpeedChanges)
 			hiSpeeds.push_back(HiSpeed{ hiSpeed.tick, hiSpeed.speed });
 
+		seVolumes.reserve(score.seVolumeChanges.size());
+		for (const auto& seVolume : score.seVolumeChanges)
+			seVolumes.push_back(SEVolume{ seVolume.tick, seVolume.volume });
+
 		SUSMetadata metadata;
 		metadata.data["title"] = score.metadata.title;
 		metadata.data["artist"] = score.metadata.artist;
@@ -517,6 +531,6 @@ namespace MikuMikuWorld
 		// milliseconds -> seconds
 		metadata.waveOffset = score.metadata.musicOffset / 1000.0f;
 
-		return SUS{ metadata, taps, directionals, slides, guides, bpms, barlengths, hiSpeeds };
+		return SUS{ metadata, taps, directionals, slides, guides, bpms, barlengths, hiSpeeds, seVolumes };
 	}
 }

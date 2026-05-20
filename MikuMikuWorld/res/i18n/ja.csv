@@ -199,6 +199,9 @@ decrease_note_size, ノーツの幅を狭める
 hi_speed, ハイスピード
 edit_hi_speed, ハイスピードを編集
 hi_speed_speed, ハイスピード速度
+se_volume, SE音量
+edit_se_volume, SE音量を編集
+se_volume_value, SE音量
 edit_skill, スキル発動を編集
 edit_fever, FEVER発動を編集
 edit_none, 編集
@@ -238,5 +241,6 @@ timeline_guide, タイムライン「ガイド」
 timeline_bpm, タイムライン「BPM」
 timeline_time_signature, タイムライン「拍子」
 timeline_hi_speed, タイムライン「ハイスピード」
+timeline_se_volume, タイムライン「SE音量」
 zoom_in, ズームイン
 zoom_out, ズームアウト

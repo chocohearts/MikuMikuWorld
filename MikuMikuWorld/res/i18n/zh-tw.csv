@@ -203,6 +203,9 @@ decrease_note_size, 減小音符
 hi_speed, 高速
 edit_hi_speed, 編輯高速
 hi_speed_speed, 高速倍率
+se_volume, SE 音量
+edit_se_volume, 編輯 SE 音量
+se_volume_value, SE 音量
 edit_skill, 編輯技能
 edit_fever, 編輯FEVER
 edit_none, 編輯
@@ -242,5 +245,6 @@ timeline_guide, 時間軸「輔助」
 timeline_bpm, 時間軸「BPM」
 timeline_time_signature, 時間軸「拍子」
 timeline_hi_speed, 時間軸「高速」
+timeline_se_volume, 時間軸「SE音量」
 zoom_in, 縮小
 zoom_out, 放大

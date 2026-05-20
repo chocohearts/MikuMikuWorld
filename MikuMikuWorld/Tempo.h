@@ -5,6 +5,7 @@
 namespace MikuMikuWorld
 {
 	struct HiSpeedChange;
+	struct SEVolumeChange;
 
 	struct TimeSignature
 	{
@@ -39,4 +40,5 @@ namespace MikuMikuWorld
 	const Tempo& getTempoAt(int tick, const std::vector<Tempo>& tempos);
 	int findTimeSignature(int measure, const std::map<int, TimeSignature>& ts);
 	int findHighSpeedChange(int tick, const std::vector<HiSpeedChange>& hiSpeeds);
+	int findSEVolumeChange(int tick, const std::vector<SEVolumeChange>& seVolumes);
 }

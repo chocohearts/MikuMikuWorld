@@ -176,6 +176,17 @@ namespace MikuMikuWorld
 		return -1;
 	}
 
+	int findSEVolumeChange(int tick, const std::vector<SEVolumeChange>& seVolumes)
+	{
+		for (int i = seVolumes.size() - 1; i >= 0; --i)
+		{
+			if (seVolumes[i].tick <= tick)
+				return i;
+		}
+
+		return -1;
+	}
+
 	const Tempo& getTempoAt(int tick, const std::vector<Tempo>& tempos)
 	{
 		for (auto it = tempos.rbegin(); it != tempos.rend(); ++it)
