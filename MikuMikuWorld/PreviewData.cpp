@@ -1,4 +1,6 @@
+#include <cmath>
 #include <queue>
+#include <set>
 #include <stdexcept>
 #include "PreviewData.h"
 #include "ApplicationConfiguration.h"
@@ -27,6 +29,8 @@ namespace MikuMikuWorld::Engine
 			this->noteSpeed = config.pvNoteSpeed;
 			std::map<int, Range> simBuilder;
 			std::map<int, float> simDurationBuilder;
+			std::map<int, float> simSpeedRatioBuilder;
+			std::set<int> speedMismatchedSimTicks;
 			for (auto rit = score.notes.rbegin(), rend = score.notes.rend(); rit != rend; rit++)
 			{
 				auto& [id, note] = *rit;
@@ -44,10 +48,15 @@ namespace MikuMikuWorld::Engine
 
 				// Find the max and min lane within the same height (visual_tm.max)
 				float center = getNoteCenter(note);
+				float speedRatio = getEffectiveSpeedRatio(note, score);
+				float visibleDuration = getNoteVisibleDuration(note, score, noteSpeed);
 				auto&& [it, has_emplaced] = simBuilder.try_emplace(note.tick, Range{center, center});
-				auto&& [dit, has_dur] = simDurationBuilder.try_emplace(note.tick, getNoteVisibleDuration(note, score, noteSpeed));
+				auto&& [dit, has_dur] = simDurationBuilder.try_emplace(note.tick, visibleDuration);
 				if (!has_dur)
-					dit->second = std::max(dit->second, getNoteVisibleDuration(note, score, noteSpeed));
+					dit->second = std::max(dit->second, visibleDuration);
+				auto&& [sit, has_speed] = simSpeedRatioBuilder.try_emplace(note.tick, speedRatio);
+				if (!has_speed && std::abs(sit->second - speedRatio) > 0.0001f)
+					speedMismatchedSimTicks.insert(note.tick);
 				auto& x_range = it->second;
 				if (has_emplaced)
 					continue;
@@ -60,7 +69,7 @@ namespace MikuMikuWorld::Engine
 
 			for (const auto& [line_tick, x_range] : simBuilder)
 			{
-				if (x_range.min != x_range.max)
+				if (x_range.min != x_range.max && speedMismatchedSimTicks.find(line_tick) == speedMismatchedSimTicks.end())
 				{
 					double targetTime = accumulateScaledDuration(line_tick, TICKS_PER_BEAT, score.tempoChanges, score.hiSpeedChanges);
 					drawingLines.push_back(DrawingLine{ x_range, Range{ targetTime - simDurationBuilder.at(line_tick), targetTime }, simDurationBuilder.at(line_tick) });
