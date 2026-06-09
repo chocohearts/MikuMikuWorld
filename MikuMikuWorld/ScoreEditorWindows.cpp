@@ -513,6 +513,9 @@ namespace MikuMikuWorld
 
 	DialogResult AboutDialog::update()
 	{
+		constexpr const char* PROJECT_URL = "https://github.com/watagashi-uni/External-Unofficial-ChartMaker";
+		constexpr const char* PROJECT_LABEL = "watagashi-uni/External-Unofficial-ChartMaker";
+
 		if (open)
 		{
 			ImGui::OpenPopup(MODAL_TITLE("about"));
@@ -530,6 +533,10 @@ namespace MikuMikuWorld
 			float okButtonHeight = ImGui::GetFrameHeight();
 
 			ImGui::Text("Version %s", Application::getAppVersion().c_str());
+			ImGui::Text("Project");
+			ImGui::SameLine();
+			ImGui::TextLinkOpenURL(PROJECT_LABEL, PROJECT_URL);
+
 			ImGui::SetCursorPos({
 				ImGui::GetStyle().WindowPadding.x,
 				ImGui::GetWindowSize().y - okButtonHeight - ImGui::GetStyle().WindowPadding.y
