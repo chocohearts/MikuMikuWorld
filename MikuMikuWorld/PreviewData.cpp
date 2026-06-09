@@ -1,15 +1,65 @@
+#include <algorithm>
 #include <cmath>
 #include <queue>
 #include <set>
 #include <stdexcept>
+#include <utility>
 #include "PreviewData.h"
 #include "ApplicationConfiguration.h"
 #include "Constants.h"
 #include "ResourceManager.h"
 #include "ScoreContext.h"
+#include "ScoreStats.h"
 
 namespace MikuMikuWorld::Engine
 {
+	namespace
+	{
+		constexpr float SCORE_TEAM_POWER = 300000.0f;
+		constexpr float SCORE_RATING = 26.0f;
+
+		float clamp01(float value)
+		{
+			return std::max(0.0f, std::min(1.0f, value));
+		}
+
+		float lerpScore(float value, float start, float end, float startPos, float endPos)
+		{
+			if (end <= start)
+				return endPos;
+
+			return ((value - start) / (end - start)) * (endPos - startPos) + startPos;
+		}
+
+		std::pair<char, float> scoreRankAndBar(float score)
+		{
+			const float rankBorder = 1200000.0f + (SCORE_RATING - 5.0f) * 4100.0f;
+			const float rankS = 1040000.0f + (SCORE_RATING - 5.0f) * 5200.0f;
+			const float rankA = 840000.0f + (SCORE_RATING - 5.0f) * 4200.0f;
+			const float rankB = 400000.0f + (SCORE_RATING - 5.0f) * 2000.0f;
+			const float rankC = 20000.0f + (SCORE_RATING - 5.0f) * 100.0f;
+
+			constexpr float rankBorderPos = 1650.0f / 1650.0f;
+			constexpr float rankSPos = 1478.0f / 1650.0f;
+			constexpr float rankAPos = 1234.0f / 1650.0f;
+			constexpr float rankBPos = 990.0f / 1650.0f;
+			constexpr float rankCPos = 746.0f / 1650.0f;
+
+			if (score >= rankBorder)
+				return { 's', rankBorderPos };
+			if (score >= rankS)
+				return { 's', clamp01(lerpScore(score, rankS, rankBorder, rankSPos, rankBorderPos)) };
+			if (score >= rankA)
+				return { 'a', clamp01(lerpScore(score, rankA, rankS, rankAPos, rankSPos)) };
+			if (score >= rankB)
+				return { 'b', clamp01(lerpScore(score, rankB, rankA, rankBPos, rankAPos)) };
+			if (score >= rankC)
+				return { 'c', clamp01(lerpScore(score, rankC, rankB, rankCPos, rankBPos)) };
+
+			return { 'd', clamp01((score / std::max(rankC, 1.0f)) * rankCPos) };
+		}
+	}
+
 	struct DrawingHoldStep
 	{
 		int tick;
@@ -27,6 +77,44 @@ namespace MikuMikuWorld::Engine
 		try
 		{
 			this->noteSpeed = config.pvNoteSpeed;
+			if (score.tempoChanges.empty())
+				return;
+
+			const std::vector<ComboEvent> comboEvents = calculateComboEvents(score);
+			comboTimes.reserve(comboEvents.size());
+			hudScores.reserve(comboEvents.size());
+			hudRanks.reserve(comboEvents.size());
+			hudScoreBars.reserve(comboEvents.size());
+			hudJudgeTimes.reserve(comboEvents.size());
+
+			float weightedCount = 0.0f;
+			for (const ComboEvent& event : comboEvents)
+				weightedCount += std::max(0.0f, event.weight);
+			weightedCount = std::max(weightedCount, 1.0f);
+
+			const float levelFactor = (SCORE_RATING - 5.0f) * 0.005f + 1.0f;
+			int combo = 0;
+			float comboFactor = 1.0f;
+			float hudScore = 0.0f;
+			for (const ComboEvent& event : comboEvents)
+			{
+				const float timeSec = accumulateDuration(event.tick, TICKS_PER_BEAT, score.tempoChanges);
+				const float weight = std::max(0.0f, event.weight);
+				combo++;
+				if (combo % 100 == 1 && combo > 1)
+					comboFactor = std::min(comboFactor + 0.01f, 1.1f);
+
+				hudScore += (SCORE_TEAM_POWER / weightedCount) * 4.0f * weight * levelFactor * comboFactor;
+				const auto [rank, scoreBar] = scoreRankAndBar(hudScore);
+
+				comboTimes.push_back(timeSec);
+				hudScores.push_back(std::max(0, static_cast<int>(std::lround(hudScore))));
+				hudRanks.push_back(rank);
+				hudScoreBars.push_back(scoreBar);
+				if (event.showJudge)
+					hudJudgeTimes.push_back(timeSec);
+			}
+
 			std::map<int, Range> simBuilder;
 			std::map<int, float> simDurationBuilder;
 			std::map<int, float> simSpeedRatioBuilder;
@@ -93,6 +181,11 @@ namespace MikuMikuWorld::Engine
 		drawingNotes.clear();
 		drawingHoldTicks.clear();
 		drawingHoldSegments.clear();
+		comboTimes.clear();
+		hudScores.clear();
+		hudRanks.clear();
+		hudScoreBars.clear();
+		hudJudgeTimes.clear();
 		effectView.reset();
 
 		maxTicks = 1;

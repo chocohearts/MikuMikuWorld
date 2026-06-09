@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <string>
 
 namespace MikuMikuWorld
 {
@@ -475,6 +476,33 @@ namespace MikuMikuWorld
 		ResourceManager::loadTexture(editorAssetsDir + "timeline_tools.png");
 		ResourceManager::loadTexture(editorAssetsDir + "note_stats.png");
 		ResourceManager::loadTexture(editorAssetsDir + "stage.png");
+		const std::string comboAssetsDir = editorAssetsDir + "combo/";
+		ResourceManager::loadTexture(comboAssetsDir + "pt.png");
+		ResourceManager::loadTexture(comboAssetsDir + "pe.png");
+		for (char digit = '0'; digit <= '9'; ++digit)
+		{
+			ResourceManager::loadTexture(comboAssetsDir + std::string("p") + digit + ".png");
+			ResourceManager::loadTexture(comboAssetsDir + std::string("b") + digit + ".png");
+		}
+		const std::string hudAssetsDir = editorAssetsDir + "hud/";
+		ResourceManager::loadTexture(hudAssetsDir + "score/bg.png");
+		ResourceManager::loadTexture(hudAssetsDir + "score/bar.png");
+		ResourceManager::loadTexture(hudAssetsDir + "score/fg.png");
+		for (char rank : std::string("dcbas"))
+		{
+			ResourceManager::loadTexture(hudAssetsDir + std::string("score/rank/chr/") + rank + ".png");
+			ResourceManager::loadTexture(hudAssetsDir + std::string("score/rank/txt/en/") + rank + ".png");
+		}
+		for (char digit : std::string("0123456789n"))
+		{
+			ResourceManager::loadTexture(hudAssetsDir + std::string("score/digit/") + digit + ".png");
+			ResourceManager::loadTexture(hudAssetsDir + std::string("score/digit/s") + digit + ".png");
+			ResourceManager::loadTexture(hudAssetsDir + std::string("life/digit/") + digit + ".png");
+			ResourceManager::loadTexture(hudAssetsDir + std::string("life/digit/s") + digit + ".png");
+		}
+		ResourceManager::loadTexture(hudAssetsDir + "life/bg.png");
+		ResourceManager::loadTexture(hudAssetsDir + "life/normal.png");
+		ResourceManager::loadTexture(hudAssetsDir + "judge/perfect.png");
 
 		const std::string startupWarningImage = appDir + "res/warning.jpg";
 		ResourceManager::loadTexture(startupWarningImage);

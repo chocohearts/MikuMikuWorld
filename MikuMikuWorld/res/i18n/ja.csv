@@ -105,6 +105,10 @@ vsync_enable, VSync（垂直同期）
 notes_se, ノーツのSE
 visuals, ビジュアル
 preview_draw_toolbar, プレビューツールバーを描く
+preview_draw_score_hud, スコアバーを描く
+preview_draw_life_hud, Lifeを描く
+preview_draw_combo, Comboを描く
+preview_draw_perfect, Perfect判定を描く
 notes_speed, ノーツの速さ
 mirror_score, ミラー譜面
 flicks_animation, マーカーのアニメーション

@@ -120,6 +120,10 @@ namespace MikuMikuWorld
 		int pvEffectsProfile;
 		int notesSkin;
 		bool pvDrawToolbar;
+		bool pvDrawScoreHud;
+		bool pvDrawLifeHud;
+		bool pvDrawCombo;
+		bool pvDrawPerfect;
 
 		InputConfiguration input;
 

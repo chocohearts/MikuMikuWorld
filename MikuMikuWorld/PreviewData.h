@@ -56,6 +56,11 @@ namespace MikuMikuWorld::Engine
 		std::vector<DrawingLine> drawingLines;
 		std::vector<DrawingHoldTick> drawingHoldTicks;
 		std::vector<DrawingHoldSegment> drawingHoldSegments;
+		std::vector<float> comboTimes;
+		std::vector<int> hudScores;
+		std::vector<char> hudRanks;
+		std::vector<float> hudScoreBars;
+		std::vector<float> hudJudgeTimes;
 		Effect::EffectView effectView;
 
 		void clear();

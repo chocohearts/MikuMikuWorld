@@ -545,6 +545,10 @@ namespace MikuMikuWorld
 			ImGui::MenuItem(getString("draw_waveform"), NULL, &config.drawWaveform);
 			ImGui::MenuItem(getString("stop_at_end"), NULL, &config.stopAtEnd);
 			ImGui::MenuItem(getString("preview_draw_toolbar"), NULL, &config.pvDrawToolbar);
+			ImGui::MenuItem(getString("preview_draw_score_hud"), NULL, &config.pvDrawScoreHud);
+			ImGui::MenuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
+			ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
+			ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
 			
 			bool isPreviewFullScreen = isFullScreenPreview();
 			if (ImGui::MenuItem(getString("fullscreen_preview"), ToShortcutString(config.input.togglePreviewFullWindow), &isPreviewFullScreen))

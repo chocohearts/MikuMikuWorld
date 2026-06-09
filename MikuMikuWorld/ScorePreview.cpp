@@ -7,6 +7,11 @@
 #include "ImageCrop.h"
 #include "NoteSkin.h"
 #include "ApplicationConfiguration.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <iterator>
+#include <string>
 
 namespace MikuMikuWorld
 {
@@ -46,6 +51,144 @@ namespace MikuMikuWorld
 	static const int GUIDE_Y_TOP_CUTOFF = -41;
 	static const int GUIDE_Y_BOTTOM_CUTOFF = -12;
 	static Color defaultTint { 1.f, 1.f, 1.f, 1.f };
+
+	namespace
+	{
+		constexpr float COMBO_BASE_SCALE = 0.85f;
+		constexpr float COMBO_DIGIT_STEP = 92.0f;
+		constexpr float COMBO_GROUP_SCALE = 1.25f;
+		constexpr float COMBO_GROUP_OFFSET_Y = -12.0f;
+		constexpr float COMBO_GROUP_CENTER_X = 1634.0f;
+		constexpr float COMBO_GROUP_CENTER_Y = 478.0f;
+		constexpr float SCORE_BAR_FULL_WIDTH = 354.0f;
+		constexpr float SCORE_ROOT_SCALE = 1.5f;
+		constexpr float JUDGE_VISIBLE_WINDOW_SEC = 0.24f;
+		constexpr float NARROW_PREVIEW_SHIFT_MAX = 72.0f;
+		constexpr float NARROW_PREVIEW_SHIFT_RATIO = 0.35f;
+		constexpr float HUD_LIFE_Y = 11.0f;
+		constexpr float HUD_LIFE_HEIGHT = 104.0f;
+		constexpr float PREVIEW_TOOLBAR_HUD_PADDING = 16.0f;
+		constexpr float HUD_PAUSE_BUTTON_CENTER_X = 1834.56f;
+		constexpr float HUD_PAUSE_BUTTON_CENTER_Y = 67.71f;
+		constexpr float HUD_PAUSE_BUTTON_RADIUS = 39.55f;
+
+		float clamp01(float value)
+		{
+			return std::max(0.0f, std::min(1.0f, value));
+		}
+
+		float calculateNarrowPreviewShift(float width, float height)
+		{
+			if (width <= 1.0f || height <= 1.0f)
+				return 0.0f;
+
+			const float uiScale = std::min(width / 1920.0f, height / 1080.0f);
+			const float verticalLetterbox = std::max(0.0f, (height - 1080.0f * uiScale) * 0.5f);
+			return std::min(verticalLetterbox * NARROW_PREVIEW_SHIFT_RATIO, NARROW_PREVIEW_SHIFT_MAX * uiScale);
+		}
+
+		ImTextureID toImTextureID(const Texture& texture)
+		{
+			return static_cast<ImTextureID>(texture.getID());
+		}
+
+		void drawComboImage(ImDrawList* drawList, const Texture& texture, float x, float y, float width, float height, float alpha)
+		{
+			if (!drawList || texture.getID() == 0 || width <= 0.1f || height <= 0.1f)
+				return;
+
+			const int value = static_cast<int>(std::lround(clamp01(alpha) * 255.0f));
+			if (value <= 0)
+				return;
+
+			drawList->AddImage(
+				toImTextureID(texture),
+				ImVec2(x, y),
+				ImVec2(x + width, y + height),
+				ImVec2(0.0f, 0.0f),
+				ImVec2(1.0f, 1.0f),
+				IM_COL32(255, 255, 255, value)
+			);
+		}
+
+		void drawHudImageClipX(ImDrawList* drawList, const Texture& texture, float x, float y, float width, float height, float ratio, float alpha)
+		{
+			if (!drawList || texture.getID() == 0 || width <= 0.1f || height <= 0.1f)
+				return;
+
+			const float clippedRatio = clamp01(ratio);
+			if (clippedRatio <= 0.001f)
+				return;
+
+			const int value = static_cast<int>(std::lround(clamp01(alpha) * 255.0f));
+			if (value <= 0)
+				return;
+
+			drawList->AddImage(
+				toImTextureID(texture),
+				ImVec2(x, y),
+				ImVec2(x + width * clippedRatio, y + height),
+				ImVec2(0.0f, 0.0f),
+				ImVec2(clippedRatio, 1.0f),
+				IM_COL32(255, 255, 255, value)
+			);
+		}
+
+		const Texture* getEditorTexture(const std::string& filename)
+		{
+			const int textureIndex = ResourceManager::getTextureByFilename(Application::getAppDir() + "res/editor/" + filename);
+			return textureIndex >= 0 ? &ResourceManager::textures[textureIndex] : nullptr;
+		}
+
+		const Texture* getComboTexture(const std::string& filename)
+		{
+			return getEditorTexture("combo/" + filename);
+		}
+
+		const Texture* getHudTexture(const std::string& filename)
+		{
+			return getEditorTexture("hud/" + filename);
+		}
+
+		std::string scoreDigitsText(int score)
+		{
+			std::string text = std::to_string(std::max(0, score));
+			while (text.size() < 8)
+				text.insert(text.begin(), 'n');
+
+			return text;
+		}
+
+		float scoreDigitOpticalOffsetPx(char ch, bool shadow)
+		{
+			switch (ch)
+			{
+			case '0':
+			case 'n':
+				return shadow ? -0.024f : -0.036f;
+			case '1':
+				return shadow ? 3.089f : 3.166f;
+			case '2':
+				return shadow ? 0.498f : 0.472f;
+			case '3':
+				return shadow ? 1.294f : 2.255f;
+			case '4':
+				return shadow ? 0.436f : 0.966f;
+			case '5':
+				return shadow ? -0.421f : 0.086f;
+			case '6':
+				return shadow ? -0.071f : -0.876f;
+			case '7':
+				return shadow ? -0.891f : -0.689f;
+			case '8':
+				return shadow ? 0.216f : 0.203f;
+			case '9':
+				return shadow ? 0.067f : 0.868f;
+			default:
+				return 0.0f;
+			}
+		}
+	}
 
 	ScorePreviewBackground::ScorePreviewBackground() : backgroundFile(), jacketFile{}, brightness(0.5f), frameBuffer{2048, 2048}, init{false}
 	{
@@ -325,14 +468,18 @@ namespace MikuMikuWorld
 		float aspectRatio = width / height;
 		scaledAspectRatio = scaledWidth / scaledHeight;
 
+		const float previewShiftY = calculateNarrowPreviewShift(size.x, size.y);
 		auto view = DirectX::XMMatrixScaling(scaledWidth, scaledHeight, 1.f) * DirectX::XMMatrixTranslation(0.f, -scrTop, 0.f);
+		auto shiftedView = view * DirectX::XMMatrixTranslation(0.f, previewShiftY, 0.f);
 		auto projection = Camera::getOffCenterOrthographicProjection(-width / 2, width / 2, height / 2, -height / 2);
 		auto viewProjection = view * projection;
+		auto shiftedViewProjection = shiftedView * projection;
 
 		const auto pView = noteEffectsCamera.getViewMatrix();
 		auto pProjection = noteEffectsCamera.getProjectionMatrix(aspectRatio, 0.3, 1000);
 		float projectionScale = std::min(aspectRatio / EFFECTS_TARGET_ASPECT, 1.f);
 		pProjection = DirectX::XMMatrixScaling(projectionScale, projectionScale, 1.f) * pProjection;
+		auto shiftedPProjection = pProjection * DirectX::XMMatrixTranslation(0.f, -2.0f * previewShiftY / std::max(size.y, 1.0f), 0.f);
 		
 		shader->setMatrix4("projection", viewProjection);
 		float currentTime = context.getTimeAtCurrentTick();
@@ -348,13 +495,17 @@ namespace MikuMikuWorld
 			background.setBrightness(config.pvBackgroundBrightness);
 			background.draw(renderer, width, height);
 		}
+		renderer->endBatch();
+
+		shader->setMatrix4("projection", shiftedViewProjection);
+		renderer->beginBatch();
 		drawStage(renderer);
 		renderer->endBatch();
 
 		context.scorePreviewDrawData.effectView.updateEffects(context, noteEffectsCamera, currentTime);
 
 		shader->use();
-		shader->setMatrix4("projection", viewProjection);
+		shader->setMatrix4("projection", shiftedViewProjection);
 		renderer->beginBatch();
 		drawLines(context, renderer);
 		drawHoldCurves(context, renderer);
@@ -366,14 +517,14 @@ namespace MikuMikuWorld
 			renderer->endBatch();
 
 		pteShader->use();
-		pteShader->setMatrix4("projection", pProjection);
+		pteShader->setMatrix4("projection", shiftedPProjection);
 		pteShader->setMatrix4("view", pView);
 		renderer->beginBatch();
 		context.scorePreviewDrawData.effectView.drawUnderNoteEffects(renderer, currentTime);
 		renderer->endBatchWithBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
 		shader->use();
-		shader->setMatrix4("projection", viewProjection);
+		shader->setMatrix4("projection", shiftedViewProjection);
 		renderer->beginBatch();
 
 		drawHoldTicks(context, renderer);
@@ -388,7 +539,7 @@ namespace MikuMikuWorld
 			renderer->endBatch();
 
 		pteShader->use();
-		pteShader->setMatrix4("projection", pProjection);
+		pteShader->setMatrix4("projection", shiftedPProjection);
 		pteShader->setMatrix4("view", pView);
 		renderer->beginBatch();
 		context.scorePreviewDrawData.effectView.drawEffects(renderer, currentTime);
@@ -396,10 +547,12 @@ namespace MikuMikuWorld
 
 		previewBuffer.unblind();
 		drawList->AddImage((ImTextureID)(size_t)previewBuffer.getTexture(), position, position + size, {0, 1}, {1, 0});
+		drawHudOverlay(context, drawList, position, size);
 	}
 
 	void ScorePreviewWindow::updateUI(ScoreEditorTimeline& timeline, ScoreContext& context)
 	{
+		updateHudControls(timeline, context);
 		updateToolbar(timeline, context);
 		ImGuiIO io = ImGui::GetIO();
 		float mouseWheel = io.MouseWheel * 1;
@@ -422,10 +575,44 @@ namespace MikuMikuWorld
 					setFullWindow(_fullWindow);
 
 				ImGui::MenuItem(getString("preview_draw_toolbar"), NULL, &config.pvDrawToolbar);
+				ImGui::MenuItem(getString("preview_draw_score_hud"), NULL, &config.pvDrawScoreHud);
+				ImGui::MenuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
+				ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
+				ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
 				ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
 				ImGui::EndPopup();
 			}
 		}
+	}
+
+	void ScorePreviewWindow::updateHudControls(ScoreEditorTimeline& timeline, ScoreContext& context) const
+	{
+		if (!config.pvDrawLifeHud)
+			return;
+
+		ImGuiIO& io = ImGui::GetIO();
+		const ImVec2 previewPosition = ImGui::GetCursorScreenPos();
+		const ImVec2 previewSize = ImGui::GetContentRegionAvail() - ImVec2{ this->getScrollbarWidth(), 0.0f };
+		if (previewSize.x <= 1.0f || previewSize.y <= 1.0f)
+			return;
+
+		const float uiScale = std::min(previewSize.x / 1920.0f, previewSize.y / 1080.0f);
+		const float offsetX = (previewSize.x - 1920.0f * uiScale) * 0.5f;
+		const ImVec2 buttonCenter{
+			previewPosition.x + offsetX + HUD_PAUSE_BUTTON_CENTER_X * uiScale,
+			previewPosition.y + HUD_PAUSE_BUTTON_CENTER_Y * uiScale
+		};
+		const float radius = HUD_PAUSE_BUTTON_RADIUS * uiScale;
+		const ImVec2 delta = io.MousePos - buttonCenter;
+		const bool hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+			delta.x * delta.x + delta.y * delta.y <= radius * radius;
+
+		if (!hovered)
+			return;
+
+		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			timeline.setPlaying(context, !timeline.isPlaying());
 	}
 
 	void ScorePreviewWindow::setFullWindow(bool _fullWindow)
@@ -475,6 +662,268 @@ namespace MikuMikuWorld
 
 		effectView.reset();
 		effectView.init();
+	}
+
+	void ScorePreviewWindow::drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size)
+	{
+		if (!drawList || size.x <= 1.0f || size.y <= 1.0f)
+			return;
+
+		if (context.score.tempoChanges.empty())
+			return;
+
+		const auto& drawData = context.scorePreviewDrawData;
+		const auto& comboTimes = drawData.comboTimes;
+		const float chartTimeSec = static_cast<float>(context.getTimeAtCurrentTick());
+		int latestComboIndex = -1;
+		if (!comboTimes.empty())
+		{
+			const auto comboIt = std::upper_bound(comboTimes.begin(), comboTimes.end(), chartTimeSec + 0.0001f);
+			latestComboIndex = static_cast<int>(std::distance(comboTimes.begin(), comboIt)) - 1;
+		}
+
+		const int combo = latestComboIndex + 1;
+		const int hudScore = latestComboIndex >= 0 && latestComboIndex < static_cast<int>(drawData.hudScores.size()) ? drawData.hudScores[latestComboIndex] : 0;
+		const char hudRank = latestComboIndex >= 0 && latestComboIndex < static_cast<int>(drawData.hudRanks.size()) ? drawData.hudRanks[latestComboIndex] : 'd';
+		const float hudScoreBar = latestComboIndex >= 0 && latestComboIndex < static_cast<int>(drawData.hudScoreBars.size()) ? drawData.hudScoreBars[latestComboIndex] : 0.0f;
+		const float uiScale = std::min(size.x / 1920.0f, size.y / 1080.0f);
+		const float offsetX = (size.x - 1920.0f * uiScale) * 0.5f;
+		const float offsetY = (size.y - 1080.0f * uiScale) * 0.5f;
+
+		auto px = [&](float x) { return position.x + offsetX + x * uiScale; };
+		auto py = [&](float y) { return position.y + offsetY + y * uiScale; };
+		auto topPy = [&](float y) { return position.y + y * uiScale; };
+		auto ps = [&](float v) { return v * uiScale; };
+		auto comboGroupX = [&](float x) {
+			return COMBO_GROUP_CENTER_X + (x - COMBO_GROUP_CENTER_X) * COMBO_GROUP_SCALE;
+		};
+		auto comboGroupY = [&](float y) {
+			return COMBO_GROUP_CENTER_Y + (y - COMBO_GROUP_CENTER_Y) * COMBO_GROUP_SCALE + COMBO_GROUP_OFFSET_Y;
+		};
+		auto comboGroupS = [&](float v) { return v * COMBO_GROUP_SCALE; };
+
+		auto drawImage = [&](const Texture* texture, float x, float y, float width, float height, float alpha = 1.0f)
+		{
+			if (texture)
+				drawComboImage(drawList, *texture, px(x), py(y), ps(width), ps(height), alpha);
+		};
+		auto drawTopImage = [&](const Texture* texture, float x, float y, float width, float height, float alpha = 1.0f)
+		{
+			if (texture)
+				drawComboImage(drawList, *texture, px(x), topPy(y), ps(width), ps(height), alpha);
+		};
+		auto drawTopImageClipX = [&](const Texture* texture, float x, float y, float width, float height, float ratio, float alpha = 1.0f)
+		{
+			if (texture)
+				drawHudImageClipX(drawList, *texture, px(x), topPy(y), ps(width), ps(height), ratio, alpha);
+		};
+
+		auto scoreX = [&](float v) { return 36.0f + v * SCORE_ROOT_SCALE; };
+		auto scoreY = [&](float v) { return -3.0f + v * SCORE_ROOT_SCALE; };
+		auto scoreS = [&](float v) { return v * SCORE_ROOT_SCALE; };
+
+		if (config.pvDrawScoreHud)
+		{
+			drawTopImage(getHudTexture("score/bg.png"), scoreX(0.0f), scoreY(0.0f), scoreS(444.0f), scoreS(96.0f));
+			drawTopImageClipX(
+				getHudTexture("score/bar.png"),
+				scoreX(79.0f),
+				scoreY(37.0f),
+				scoreS(SCORE_BAR_FULL_WIDTH),
+				scoreS(16.0f),
+				hudScoreBar
+			);
+			drawTopImage(getHudTexture("score/fg.png"), scoreX(0.0f), scoreY(0.0f), scoreS(444.0f), scoreS(96.0f));
+			drawTopImage(
+				getHudTexture(std::string("score/rank/chr/") + hudRank + ".png"),
+				scoreX(10.0f),
+				scoreY(13.0f),
+				scoreS(49.0f),
+				scoreS(58.0f)
+			);
+			drawTopImage(
+				getHudTexture(std::string("score/rank/txt/en/") + hudRank + ".png"),
+				scoreX(6.0f),
+				scoreY(77.0f),
+				scoreS(60.0f),
+				scoreS(8.0f)
+			);
+
+			const std::string scoreText = scoreDigitsText(hudScore);
+			for (size_t i = 0; i < scoreText.size(); ++i)
+			{
+				const char ch = scoreText[i];
+				const Texture* shadow = getHudTexture(std::string("score/digit/s") + ch + ".png");
+				const Texture* main = getHudTexture(std::string("score/digit/") + ch + ".png");
+				if (!shadow || !main)
+					continue;
+
+				const float slotX = scoreX(82.0f + static_cast<float>(i) * 22.0f);
+				const float slotY = scoreY(60.0f);
+				const float shadowHeight = ps(scoreS(36.0f));
+				const float mainHeight = ps(scoreS(29.0f));
+				const float shadowWidth = shadowHeight * (static_cast<float>(shadow->getWidth()) / static_cast<float>(shadow->getHeight()));
+				const float mainWidth = mainHeight * (static_cast<float>(main->getWidth()) / static_cast<float>(main->getHeight()));
+				const float slotCenterX = px(slotX + scoreS(11.0f));
+				const float shadowScaleX = shadowWidth / static_cast<float>(shadow->getWidth());
+				const float mainScaleX = mainWidth / static_cast<float>(main->getWidth());
+				const float shadowCenterX = slotCenterX - scoreDigitOpticalOffsetPx(ch, true) * shadowScaleX;
+				const float mainCenterX = slotCenterX - scoreDigitOpticalOffsetPx(ch, false) * mainScaleX;
+				drawComboImage(drawList, *shadow, shadowCenterX - shadowWidth * 0.5f, topPy(slotY - scoreS(4.0f)), shadowWidth, shadowHeight, 1.0f);
+				drawComboImage(drawList, *main, mainCenterX - mainWidth * 0.5f, topPy(slotY), mainWidth, mainHeight, 1.0f);
+			}
+		}
+
+		if (config.pvDrawLifeHud)
+		{
+			constexpr float lifeRatio = 1.0f;
+			drawTopImage(getHudTexture("life/bg.png"), 1442.0f, HUD_LIFE_Y, 444.0f, HUD_LIFE_HEIGHT);
+			drawTopImageClipX(getHudTexture("life/normal.png"), 1442.0f, HUD_LIFE_Y, 444.0f, HUD_LIFE_HEIGHT, lifeRatio);
+
+			const std::string lifeText = std::to_string(static_cast<int>(std::lround(1000.0f * lifeRatio)));
+			for (size_t i = 0; i < lifeText.size(); ++i)
+			{
+				const char ch = lifeText[lifeText.size() - 1 - i];
+				const Texture* shadow = getHudTexture(std::string("life/digit/s") + ch + ".png");
+				const Texture* main = getHudTexture(std::string("life/digit/") + ch + ".png");
+				if (!shadow || !main)
+					continue;
+
+				const float slotX = 1442.0f + 319.0f - static_cast<float>(i) * 22.0f;
+				const float slotY = 21.0f;
+				const float shadowHeight = ps(37.0f);
+				const float mainHeight = ps(34.0f);
+				const float shadowWidth = shadowHeight * (static_cast<float>(shadow->getWidth()) / static_cast<float>(shadow->getHeight()));
+				const float mainWidth = mainHeight * (static_cast<float>(main->getWidth()) / static_cast<float>(main->getHeight()));
+				const float centerX = px(slotX + 13.0f);
+				drawComboImage(drawList, *shadow, centerX - shadowWidth * 0.5f, topPy(slotY - 2.0f), shadowWidth, shadowHeight, 1.0f);
+				drawComboImage(drawList, *main, centerX - mainWidth * 0.5f, topPy(slotY), mainWidth, mainHeight, 1.0f);
+			}
+		}
+
+		if (config.pvDrawCombo && combo > 0)
+		{
+			const float comboElapsedSec = std::max(0.0f, chartTimeSec - comboTimes[latestComboIndex]);
+			constexpr float AP_PULSE_ANGULAR = 3.14159265359f * (4.0f / 3.0f);
+			const float pulseAlpha = clamp01((std::sin(chartTimeSec * AP_PULSE_ANGULAR) + 1.0f) * 0.5f);
+			const Texture* comboTag = getComboTexture("pt.png");
+			const Texture* comboTagGlow = getComboTexture("pe.png");
+			if (comboTag && comboTagGlow)
+			{
+				constexpr float comboTagWidth = 127.0f;
+				constexpr float comboTagHeight = 42.0f;
+				const float comboTagGlowWidth = comboTagWidth * (static_cast<float>(comboTagGlow->getWidth()) / static_cast<float>(comboTag->getWidth()));
+				const float comboTagGlowHeight = comboTagHeight * (static_cast<float>(comboTagGlow->getHeight()) / static_cast<float>(comboTag->getHeight()));
+				drawComboImage(
+					drawList,
+					*comboTagGlow,
+					px(comboGroupX(1634.0f - comboTagGlowWidth * 0.5f)),
+					py(comboGroupY((478.0f - 70.0f) - comboTagGlowHeight * 0.5f)),
+					ps(comboGroupS(comboTagGlowWidth)),
+					ps(comboGroupS(comboTagGlowHeight)),
+					pulseAlpha
+				);
+				drawComboImage(
+					drawList,
+					*comboTag,
+					px(comboGroupX(1634.0f - comboTagWidth * 0.5f)),
+					py(comboGroupY(478.0f - 67.0f - comboTagHeight * 0.5f)),
+					ps(comboGroupS(comboTagWidth)),
+					ps(comboGroupS(comboTagHeight)),
+					1.0f
+				);
+			}
+
+			const float numberRate = clamp01(comboElapsedSec / 0.1f);
+			const float numberScale = COMBO_BASE_SCALE * (numberRate * 0.4f + 0.6f);
+			const float effectRate = clamp01((comboElapsedSec - 0.08f) / 0.16f);
+			const float effectScale = comboElapsedSec >= 0.08f ? COMBO_BASE_SCALE * (effectRate * 0.45f + 1.0f) : 0.0f;
+			const float effectAlpha = comboElapsedSec >= 0.08f ? (1.0f - effectRate) * 0.8f : 0.0f;
+			const std::string comboText = std::to_string(combo);
+			const float mid = static_cast<float>(comboText.size()) / 2.0f;
+			constexpr float comboCenterYOffset = 18.0f;
+
+			for (size_t i = 0; i < comboText.size(); ++i)
+			{
+				const char ch = comboText[i];
+				const Texture* glow = getComboTexture(std::string("b") + ch + ".png");
+				const Texture* main = getComboTexture(std::string("p") + ch + ".png");
+				if (!main)
+					continue;
+
+				auto digitCenter = [&](float layerScale)
+				{
+					const float left = (static_cast<float>(i) - mid + 0.5f) * COMBO_DIGIT_STEP * layerScale;
+					const float centerX = comboGroupX(1634.0f + left);
+					const float centerY = comboGroupY(478.0f + comboCenterYOffset * layerScale);
+					return ImVec2(px(centerX), py(centerY));
+				};
+
+				auto drawDigitLayer = [&](const Texture& texture, float layerScale, float alpha)
+				{
+					if (layerScale <= 0.001f || alpha <= 0.001f)
+						return;
+
+					const ImVec2 center = digitCenter(layerScale);
+					const float height = ps(comboGroupS(134.0f * layerScale));
+					const float width = height * (static_cast<float>(texture.getWidth()) / static_cast<float>(texture.getHeight()));
+					drawComboImage(drawList, texture, center.x - width * 0.5f, center.y - height * 0.5f, width, height, alpha);
+				};
+
+				if (glow && effectAlpha > 0.001f)
+				{
+					const ImVec2 center = digitCenter(effectScale);
+					const float glowBaseHeight = 134.0f * (static_cast<float>(glow->getHeight()) / static_cast<float>(main->getHeight()));
+					const float glowHeight = ps(comboGroupS(glowBaseHeight * effectScale));
+					const float glowWidth = glowHeight * (static_cast<float>(glow->getWidth()) / static_cast<float>(glow->getHeight()));
+					drawComboImage(drawList, *glow, center.x - glowWidth * 0.5f, center.y - glowHeight * 0.5f, glowWidth, glowHeight, effectAlpha);
+				}
+				drawDigitLayer(*main, effectScale, effectAlpha * 0.7f);
+
+				if (glow && pulseAlpha > 0.001f)
+				{
+					const ImVec2 center = digitCenter(numberScale);
+					const float glowBaseHeight = 134.0f * (static_cast<float>(glow->getHeight()) / static_cast<float>(main->getHeight()));
+					const float glowHeight = ps(comboGroupS(glowBaseHeight * numberScale));
+					const float glowWidth = glowHeight * (static_cast<float>(glow->getWidth()) / static_cast<float>(glow->getHeight()));
+					drawComboImage(drawList, *glow, center.x - glowWidth * 0.5f, center.y - glowHeight * 0.5f, glowWidth, glowHeight, pulseAlpha);
+				}
+				drawDigitLayer(*main, numberScale, 1.0f);
+			}
+		}
+
+		const auto& judgeTimes = drawData.hudJudgeTimes;
+		if (config.pvDrawPerfect && !judgeTimes.empty())
+		{
+			const auto judgeIt = std::upper_bound(judgeTimes.begin(), judgeTimes.end(), chartTimeSec + 0.0001f);
+			const int latestJudgeIndex = static_cast<int>(std::distance(judgeTimes.begin(), judgeIt)) - 1;
+			if (latestJudgeIndex >= 0)
+			{
+				const float judgeElapsedSec = chartTimeSec - judgeTimes[latestJudgeIndex];
+				if (judgeElapsedSec >= 0.0f && judgeElapsedSec <= JUDGE_VISIBLE_WINDOW_SEC)
+				{
+					const float progressFrames = judgeElapsedSec * 60.0f;
+					float alpha = 1.0f;
+					float rawScale = 2.0f / 3.0f;
+					if (progressFrames < 2.0f)
+						alpha = 0.0f;
+					else if (progressFrames < 5.0f)
+						rawScale = (2.0f / 3.0f) - std::pow(-1.45f + progressFrames / 4.0f, 4.0f) * (2.0f / 3.0f);
+
+					const float scale = std::max(0.01f, rawScale * 1.5f);
+					const float judgeWidth = 310.0f * scale;
+					const float judgeHeight = 81.0f * scale;
+					drawImage(
+						getHudTexture("judge/perfect.png"),
+						960.0f - judgeWidth * 0.5f,
+						667.5f - judgeHeight * 0.5f,
+						judgeWidth,
+						judgeHeight,
+						alpha
+					);
+				}
+			}
+		}
 	}
 
 	const Texture &ScorePreviewWindow::getNoteTexture()
@@ -956,9 +1405,13 @@ namespace MikuMikuWorld
 		if (!config.pvDrawToolbar)
 			return;
 		ImGuiIO io = ImGui::GetIO();
+		ImGuiStyle& style = ImGui::GetStyle();
+		const ImVec2 previewSize = ImGui::GetContentRegionAvail() - ImVec2{ this->getScrollbarWidth(), 0.0f };
+		const float previewUiScale = std::max(0.0f, std::min(previewSize.x / 1920.0f, previewSize.y / 1080.0f));
+		const float toolbarHudAvoidanceY = config.pvDrawLifeHud ? (HUD_LIFE_Y + HUD_LIFE_HEIGHT + PREVIEW_TOOLBAR_HUD_PADDING) * previewUiScale : 0.0f;
 		ImGui::SetNextWindowPos(ImGui::GetWindowPos() + ImVec2{
-			ImGui::GetContentRegionAvail().x - ImGui::GetStyle().WindowPadding.x * 4 - toolBarWidth,
-			ImGui::GetStyle().WindowPadding.y * 5
+			ImGui::GetContentRegionAvail().x - style.WindowPadding.x * 4 - toolBarWidth,
+			style.WindowPadding.y * 5 + toolbarHudAvoidanceY
 		});
 		ImGui::SetNextWindowSizeConstraints({48, 0}, {120, FLT_MAX}, NULL);
 		float childBgAlpha = std::clamp(easeInCubic(unlerp(MAX_NO_HOVER_TIME, 0, lastHoveredTime)), 0.25f, 1.f);

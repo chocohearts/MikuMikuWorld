@@ -5,6 +5,9 @@
 #include "Rendering/Renderer.h"
 #include "Rendering/Camera.h"
 
+struct ImDrawList;
+struct ImVec2;
+
 namespace MikuMikuWorld
 {
 	class ScorePreviewBackground
@@ -51,7 +54,9 @@ namespace MikuMikuWorld
 		void drawFlickArrow(Renderer* renderer, const Note& note, float y, double cur_time);
 
 		void drawStageCoverMask(Renderer* renderer);
-		
+		void drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size);
+
+		void updateHudControls(ScoreEditorTimeline& timeline, ScoreContext& context) const;
 		void updateToolbar(ScoreEditorTimeline& timeline, ScoreContext& context) const;
 		float getScrollbarWidth() const;
 		void updateScrollbar(ScoreEditorTimeline& timeline, ScoreContext& context) const;

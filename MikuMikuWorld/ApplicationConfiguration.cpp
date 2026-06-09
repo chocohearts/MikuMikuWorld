@@ -104,6 +104,11 @@ namespace MikuMikuWorld
 			pvBackgroundBrightness = jsonIO::tryGetValue<float>(previewObj, "background_brightness", 1.f);
 			pvEffectsProfile = jsonIO::tryGetValue<int>(previewObj, "effects_profile", 0);
 			pvDrawToolbar = jsonIO::tryGetValue<bool>(previewObj, "draw_toolbar", true);
+			const bool drawHud = jsonIO::tryGetValue<bool>(previewObj, "draw_hud", true);
+			pvDrawScoreHud = jsonIO::tryGetValue<bool>(previewObj, "draw_score_hud", drawHud);
+			pvDrawLifeHud = jsonIO::tryGetValue<bool>(previewObj, "draw_life_hud", drawHud);
+			pvDrawCombo = jsonIO::tryGetValue<bool>(previewObj, "draw_combo", true);
+			pvDrawPerfect = jsonIO::tryGetValue<bool>(previewObj, "draw_perfect", true);
 		}
 
 		if (jsonIO::keyExists(config, "theme"))
@@ -213,7 +218,11 @@ namespace MikuMikuWorld
 			{"stage_opacity", pvStageOpacity},
 			{"background_brightness", pvBackgroundBrightness},
 			{"effects_profile", pvEffectsProfile},
-			{"draw_toolbar", pvDrawToolbar}
+			{"draw_toolbar", pvDrawToolbar},
+			{"draw_score_hud", pvDrawScoreHud},
+			{"draw_life_hud", pvDrawLifeHud},
+			{"draw_combo", pvDrawCombo},
+			{"draw_perfect", pvDrawPerfect}
 		};
 
 		config["theme"] = {
@@ -318,6 +327,10 @@ namespace MikuMikuWorld
 		pvEffectsProfile = 0;
 		notesSkin = 0;
 		pvDrawToolbar = true;
+		pvDrawScoreHud = true;
+		pvDrawLifeHud = true;
+		pvDrawCombo = true;
+		pvDrawPerfect = true;
 
 		autoSaveEnabled = true;
 		autoSaveInterval = 5;
