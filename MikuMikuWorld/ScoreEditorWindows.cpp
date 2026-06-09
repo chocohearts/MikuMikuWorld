@@ -515,6 +515,28 @@ namespace MikuMikuWorld
 	{
 		constexpr const char* PROJECT_URL = "https://github.com/watagashi-uni/External-Unofficial-ChartMaker";
 		constexpr const char* PROJECT_LABEL = "watagashi-uni/External-Unofficial-ChartMaker";
+		constexpr const char* MIKUMIKUWORLD_LICENSE =
+			"MIT License\n"
+			"\n"
+			"Copyright (c) 2022 Crash5b\n"
+			"\n"
+			"Permission is hereby granted, free of charge, to any person obtaining a copy\n"
+			"of this software and associated documentation files (the \"Software\"), to deal\n"
+			"in the Software without restriction, including without limitation the rights\n"
+			"to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n"
+			"copies of the Software, and to permit persons to whom the Software is\n"
+			"furnished to do so, subject to the following conditions:\n"
+			"\n"
+			"The above copyright notice and this permission notice shall be included in all\n"
+			"copies or substantial portions of the Software.\n"
+			"\n"
+			"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n"
+			"IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n"
+			"FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n"
+			"AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n"
+			"LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n"
+			"OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\n"
+			"SOFTWARE.";
 
 		if (open)
 		{
@@ -523,7 +545,7 @@ namespace MikuMikuWorld
 		}
 
 		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-		ImGui::SetNextWindowSize(ImVec2(450, 250), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(650, 520), ImGuiCond_Always);
 		ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
 		if (ImGui::BeginPopupModal(MODAL_TITLE("about"), NULL, ImGuiWindowFlags_NoResize))
 		{
@@ -537,10 +559,20 @@ namespace MikuMikuWorld
 			ImGui::SameLine();
 			ImGui::TextLinkOpenURL(PROJECT_LABEL, PROJECT_URL);
 
-			ImGui::SetCursorPos({
-				ImGui::GetStyle().WindowPadding.x,
-				ImGui::GetWindowSize().y - okButtonHeight - ImGui::GetStyle().WindowPadding.y
-			});
+			ImGui::Separator();
+			ImGui::Text("Original MikuMikuWorld License");
+
+			const ImGuiStyle& style = ImGui::GetStyle();
+			const float okButtonY = ImGui::GetWindowSize().y - okButtonHeight - style.WindowPadding.y;
+			const float licenseHeight = okButtonY - ImGui::GetCursorPosY() - style.ItemSpacing.y;
+			if (licenseHeight > 0.0f)
+			{
+				ImGui::BeginChild("##mikumiku_world_license", ImVec2(-1.0f, licenseHeight), ImGuiChildFlags_Borders);
+				ImGui::TextWrapped("%s", MIKUMIKUWORLD_LICENSE);
+				ImGui::EndChild();
+			}
+
+			ImGui::SetCursorPos({ style.WindowPadding.x, okButtonY });
 
 			if (ImGui::Button("OK", { ImGui::GetContentRegionAvail().x, okButtonHeight }))
 			{
