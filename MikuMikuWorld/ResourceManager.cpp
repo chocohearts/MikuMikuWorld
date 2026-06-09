@@ -379,7 +379,11 @@ namespace MikuMikuWorld
 	int ResourceManager::loadParticleEffect(const std::string& filename)
 	{
 		std::string effectName = IO::File::getFilenameWithoutExtension(filename);
+#ifdef _WIN32
 		std::wstring wFilename = IO::mbToWideStr(filename);
+#else
+		const std::string& wFilename = filename;
+#endif
 				
 		try
 		{

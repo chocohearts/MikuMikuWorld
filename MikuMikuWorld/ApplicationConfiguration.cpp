@@ -20,11 +20,18 @@ namespace MikuMikuWorld
 
 	void ApplicationConfiguration::read(const std::string& filename)
 	{
+#ifdef _WIN32
 		std::wstring wFilename = IO::mbToWideStr(filename);
 		if (!std::filesystem::exists(wFilename))
 			return;
 
 		std::ifstream configFile(wFilename);
+#else
+		if (!std::filesystem::exists(filename))
+			return;
+
+		std::ifstream configFile(filename);
+#endif
 		json config;
 		configFile >> config;
 		configFile.close();
@@ -254,8 +261,12 @@ namespace MikuMikuWorld
 
 		config["recent_files"] = recentFiles;
 
+#ifdef _WIN32
 		std::wstring wFilename = IO::mbToWideStr(filename);
 		std::ofstream configFile(wFilename);
+#else
+		std::ofstream configFile(filename);
+#endif
 		configFile << std::setw(4) << config;
 		configFile.flush();
 		configFile.close();
