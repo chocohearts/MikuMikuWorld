@@ -63,8 +63,6 @@ namespace MikuMikuWorld
 		constexpr float SCORE_BAR_FULL_WIDTH = 354.0f;
 		constexpr float SCORE_ROOT_SCALE = 1.5f;
 		constexpr float JUDGE_VISIBLE_WINDOW_SEC = 0.24f;
-		constexpr float NARROW_PREVIEW_SHIFT_MAX = 72.0f;
-		constexpr float NARROW_PREVIEW_SHIFT_RATIO = 0.35f;
 		constexpr float HUD_LIFE_Y = 11.0f;
 		constexpr float HUD_LIFE_HEIGHT = 104.0f;
 		constexpr float PREVIEW_TOOLBAR_HUD_PADDING = 16.0f;
@@ -75,16 +73,6 @@ namespace MikuMikuWorld
 		float clamp01(float value)
 		{
 			return std::max(0.0f, std::min(1.0f, value));
-		}
-
-		float calculateNarrowPreviewShift(float width, float height)
-		{
-			if (width <= 1.0f || height <= 1.0f)
-				return 0.0f;
-
-			const float uiScale = std::min(width / 1920.0f, height / 1080.0f);
-			const float verticalLetterbox = std::max(0.0f, (height - 1080.0f * uiScale) * 0.5f);
-			return std::min(verticalLetterbox * NARROW_PREVIEW_SHIFT_RATIO, NARROW_PREVIEW_SHIFT_MAX * uiScale);
 		}
 
 		ImTextureID toImTextureID(const Texture& texture)
@@ -468,18 +456,14 @@ namespace MikuMikuWorld
 		float aspectRatio = width / height;
 		scaledAspectRatio = scaledWidth / scaledHeight;
 
-		const float previewShiftY = calculateNarrowPreviewShift(size.x, size.y);
 		auto view = DirectX::XMMatrixScaling(scaledWidth, scaledHeight, 1.f) * DirectX::XMMatrixTranslation(0.f, -scrTop, 0.f);
-		auto shiftedView = view * DirectX::XMMatrixTranslation(0.f, previewShiftY, 0.f);
 		auto projection = Camera::getOffCenterOrthographicProjection(-width / 2, width / 2, height / 2, -height / 2);
 		auto viewProjection = view * projection;
-		auto shiftedViewProjection = shiftedView * projection;
 
 		const auto pView = noteEffectsCamera.getViewMatrix();
 		auto pProjection = noteEffectsCamera.getProjectionMatrix(aspectRatio, 0.3, 1000);
 		float projectionScale = std::min(aspectRatio / EFFECTS_TARGET_ASPECT, 1.f);
 		pProjection = DirectX::XMMatrixScaling(projectionScale, projectionScale, 1.f) * pProjection;
-		auto shiftedPProjection = pProjection * DirectX::XMMatrixTranslation(0.f, -2.0f * previewShiftY / std::max(height, 1.0f), 0.f);
 		
 		shader->setMatrix4("projection", viewProjection);
 		float currentTime = context.getTimeAtCurrentTick();
@@ -497,7 +481,7 @@ namespace MikuMikuWorld
 		}
 		renderer->endBatch();
 
-		shader->setMatrix4("projection", shiftedViewProjection);
+		shader->setMatrix4("projection", viewProjection);
 		renderer->beginBatch();
 		drawStage(renderer);
 		renderer->endBatch();
@@ -505,7 +489,7 @@ namespace MikuMikuWorld
 		context.scorePreviewDrawData.effectView.updateEffects(context, noteEffectsCamera, currentTime);
 
 		shader->use();
-		shader->setMatrix4("projection", shiftedViewProjection);
+		shader->setMatrix4("projection", viewProjection);
 		renderer->beginBatch();
 		drawLines(context, renderer);
 		drawHoldCurves(context, renderer);
@@ -517,14 +501,14 @@ namespace MikuMikuWorld
 			renderer->endBatch();
 
 		pteShader->use();
-		pteShader->setMatrix4("projection", shiftedPProjection);
+		pteShader->setMatrix4("projection", pProjection);
 		pteShader->setMatrix4("view", pView);
 		renderer->beginBatch();
 		context.scorePreviewDrawData.effectView.drawUnderNoteEffects(renderer, currentTime);
 		renderer->endBatchWithBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
 		shader->use();
-		shader->setMatrix4("projection", shiftedViewProjection);
+		shader->setMatrix4("projection", viewProjection);
 		renderer->beginBatch();
 
 		drawHoldTicks(context, renderer);
@@ -539,7 +523,7 @@ namespace MikuMikuWorld
 			renderer->endBatch();
 
 		pteShader->use();
-		pteShader->setMatrix4("projection", shiftedPProjection);
+		pteShader->setMatrix4("projection", pProjection);
 		pteShader->setMatrix4("view", pView);
 		renderer->beginBatch();
 		context.scorePreviewDrawData.effectView.drawEffects(renderer, currentTime);
