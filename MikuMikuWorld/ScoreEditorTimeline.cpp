@@ -243,8 +243,8 @@ namespace MikuMikuWorld
 
 	bool ScoreEditorTimeline::isNoteVisible(const Note& note, int offsetTicks) const
 	{
-		const float y = getNoteYPosFromTick(note.tick + offsetTicks);
-		return y >= 0 && y <= size.y + position.y + 100;
+		const float y = tickToPosition(note.tick + offsetTicks) - visualOffset + size.y;
+		return y >= -100 && y <= size.y + 100;
 	}
 
 	void ScoreEditorTimeline::setZoom(float value)
