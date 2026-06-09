@@ -479,7 +479,7 @@ namespace MikuMikuWorld
 		auto pProjection = noteEffectsCamera.getProjectionMatrix(aspectRatio, 0.3, 1000);
 		float projectionScale = std::min(aspectRatio / EFFECTS_TARGET_ASPECT, 1.f);
 		pProjection = DirectX::XMMatrixScaling(projectionScale, projectionScale, 1.f) * pProjection;
-		auto shiftedPProjection = pProjection * DirectX::XMMatrixTranslation(0.f, -2.0f * previewShiftY / std::max(size.y, 1.0f), 0.f);
+		auto shiftedPProjection = pProjection * DirectX::XMMatrixTranslation(0.f, -2.0f * previewShiftY / std::max(height, 1.0f), 0.f);
 		
 		shader->setMatrix4("projection", viewProjection);
 		float currentTime = context.getTimeAtCurrentTick();
