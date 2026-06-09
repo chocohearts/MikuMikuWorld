@@ -22,6 +22,7 @@ namespace MikuMikuWorld
 	{
 		NativeFormat,
 		SusFormat,
+		SusWithoutNoteSpeedFormat,
 		CustomScoreJsonFormat,
 		LvlDataFormat,
 		FormatCount
