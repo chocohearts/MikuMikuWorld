@@ -541,21 +541,33 @@ namespace MikuMikuWorld
 					return false;
 			}
 
-			// Optional song credits stored after the MV data, up to the events section.
+			// Optional song credits and difficulty stored after the MV data, up to the events section.
 			if (layout.hasOffsets && reader.pos < header.eventsAddress)
 			{
 				const size_t creditsStart = reader.pos;
-				std::string composer, arranger, lyricist;
+				std::string composer, arranger, lyricist, difficulty;
 				if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
-					reader.pos == header.eventsAddress)
+					reader.readString(difficulty) && reader.pos == header.eventsAddress)
 				{
 					metadata.composer = std::move(composer);
 					metadata.arranger = std::move(arranger);
 					metadata.lyricist = std::move(lyricist);
+					metadata.difficulty = normalizeDifficulty(difficulty);
 				}
 				else
 				{
 					reader.seek(creditsStart);
+					if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
+						reader.pos == header.eventsAddress)
+					{
+						metadata.composer = std::move(composer);
+						metadata.arranger = std::move(arranger);
+						metadata.lyricist = std::move(lyricist);
+					}
+					else
+					{
+						reader.seek(creditsStart);
+					}
 				}
 			}
 
@@ -918,6 +930,7 @@ namespace MikuMikuWorld
 		writer->writeString(metadata.composer);
 		writer->writeString(metadata.arranger);
 		writer->writeString(metadata.lyricist);
+		writer->writeString(metadata.difficulty);
 	}
 
 	void NativeScoreSerializer::writeScoreEvents(const Score& score, IO::BinaryWriter* writer)

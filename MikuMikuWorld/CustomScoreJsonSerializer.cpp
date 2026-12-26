@@ -105,6 +105,15 @@ namespace MikuMikuWorld
 			return fallback;
 		}
 
+		std::string toString(const json& js, const char* key, const std::string& fallback = "")
+		{
+			const auto it = js.find(key);
+			if (it == js.end() || it->is_null() || !it->is_string())
+				return fallback;
+
+			return it->get<std::string>();
+		}
+
 		bool toBool(const json& js, const char* key, bool fallback = false)
 		{
 			const auto it = js.find(key);
@@ -638,6 +647,7 @@ namespace MikuMikuWorld
 			Score score{};
 			score.metadata.musicOffset = normalizedOffsetMs;
 			score.metadata.musicId = toInt(root, "MusicId");
+			score.metadata.difficulty = normalizeDifficulty(toString(root, "Difficulty"));
 			score.tempoChanges.clear();
 			score.hiSpeedChanges.clear();
 			score.seVolumeChanges.clear();
@@ -851,6 +861,7 @@ namespace MikuMikuWorld
 			{ "NoteList", ordered_json::array() },
 			{ "MusicScoreTicksMax", maxTick },
 			{ "MusicId", score.metadata.musicId },
+			{ "Difficulty", score.metadata.difficulty },
 			{ "FullComboDataHash", nullptr }
 		};
 

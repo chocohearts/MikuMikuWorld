@@ -145,6 +145,32 @@ namespace MikuMikuWorld
 		ImGui::NextColumn();
 	}
 
+	void UI::addSelectStringProperty(const char* label, std::string& val, const char* const* items, int count)
+	{
+		propertyLabel(label);
+
+		std::string id("##");
+		id.append(label);
+
+		const char* curr = val.empty() ? getString("none") : val.c_str();
+		if (ImGui::BeginCombo(id.c_str(), curr))
+		{
+			for (int i = 0; i < count; ++i)
+			{
+				const bool selected = val == items[i];
+				if (ImGui::Selectable(items[i], selected))
+					val = items[i];
+
+				if (selected)
+					ImGui::SetItemDefaultFocus();
+			}
+
+			ImGui::EndCombo();
+		}
+
+		ImGui::NextColumn();
+	}
+
 	void UI::addIntProperty(const char* label, int& val, int lowerBound, int higherBound)
 	{
 		addIntProperty(label, val, "%d", lowerBound, higherBound);

@@ -318,6 +318,8 @@ namespace MikuMikuWorld
 			arranger = value;
 		else if (key == "LYRICIST")
 			lyricist = value;
+		else if (key == "DIFFICULTY")
+			difficulty = value;
 		else if (key == "WAVEOFFSET")
 			waveOffset = atof(value.c_str());
 		else if (key == "MEASUREBS")
@@ -450,6 +452,7 @@ namespace MikuMikuWorld
 		sus.metadata.data["composer"] = composer;
 		sus.metadata.data["arranger"] = arranger;
 		sus.metadata.data["lyricist"] = lyricist;
+		sus.metadata.data["difficulty"] = difficulty;
 		sus.metadata.waveOffset = waveOffset;
 
 		return sus;

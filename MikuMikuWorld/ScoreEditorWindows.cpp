@@ -50,6 +50,7 @@ namespace MikuMikuWorld
 			UI::addStringProperty(getString("composer"), context.workingData.composer);
 			UI::addStringProperty(getString("arranger"), context.workingData.arranger);
 			UI::addStringProperty(getString("lyricist"), context.workingData.lyricist);
+			UI::addSelectStringProperty(getString("difficulty"), context.workingData.difficulty, difficultyNames, arrayLength(difficultyNames));
 			UI::addIntProperty(getString("music_id"), context.workingData.musicId);
 
 			std::string jacketFile = context.workingData.jacket.getFilename();

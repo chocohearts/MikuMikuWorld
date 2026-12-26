@@ -170,6 +170,7 @@ namespace MikuMikuWorld
 		{"composer", "Composer"},
 		{"arranger", "Arranger"},
 		{"lyricist", "Lyricist"},
+		{"difficulty", "Difficulty"},
 		{"music_id", "Music ID"},
 		{"jacket", "Jacket"},
 		{"music_video", "2DMV"},

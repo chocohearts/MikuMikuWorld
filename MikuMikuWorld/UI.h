@@ -83,6 +83,7 @@ namespace MikuMikuWorld
 		static void addFloatProperty(const char* label, float& val, const char* format);
 		static void addNumericStringProperty(const char* label, std::string& val, bool button = true);
 		static void addStringProperty(const char* label, std::string& val);
+		static void addSelectStringProperty(const char* label, std::string& val, const char* const* items, int count);
 		static void addSliderProperty(const char* label, int& val, int min, int max, const char* format);
 		static void addSliderProperty(const char* label, float& val, float min, float max, const char* format, float step = 0.1f, float fastStep = 1.0f);
 		static void addDragFloatProperty(const char* label, float& val, const char* format);

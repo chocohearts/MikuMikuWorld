@@ -41,6 +41,7 @@ namespace MikuMikuWorld
 		std::string composer;
 		std::string arranger;
 		std::string lyricist;
+		std::string difficulty;
 		std::string musicFile;
 		std::string jacketFile;
 		float musicOffset;
@@ -48,6 +49,18 @@ namespace MikuMikuWorld
 		std::string musicVideoFile;
 		float musicVideoOffset{};
 	};
+
+	constexpr const char* difficultyNames[]
+	{
+		"EASY",
+		"NORMAL",
+		"HARD",
+		"EXPERT",
+		"MASTER",
+		"APPEND"
+	};
+
+	std::string normalizeDifficulty(const std::string& value);
 
 	struct Score
 	{

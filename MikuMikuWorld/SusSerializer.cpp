@@ -58,6 +58,7 @@ namespace MikuMikuWorld
 		metadata.composer = susValue("composer");
 		metadata.arranger = susValue("arranger");
 		metadata.lyricist = susValue("lyricist");
+		metadata.difficulty = normalizeDifficulty(susValue("difficulty"));
 		metadata.musicOffset = sus.metadata.waveOffset * 1000.0f; // seconds -> milliseconds
 
 		std::unordered_map<std::string, FlickType> flicks;
@@ -536,6 +537,8 @@ namespace MikuMikuWorld
 			metadata.data["arranger"] = score.metadata.arranger;
 		if (!score.metadata.lyricist.empty())
 			metadata.data["lyricist"] = score.metadata.lyricist;
+		if (!score.metadata.difficulty.empty())
+			metadata.data["difficulty"] = score.metadata.difficulty;
 		metadata.requests.push_back("ticks_per_beat 480");
 
 		// milliseconds -> seconds
