@@ -28,6 +28,9 @@ namespace MikuMikuWorld
 		std::string title;
 		std::string artist;
 		std::string designer;
+		std::string composer;
+		std::string arranger;
+		std::string lyricist;
 		std::map<std::string, float> bpmDefinitions;
 		std::vector<Bar> bars;
 

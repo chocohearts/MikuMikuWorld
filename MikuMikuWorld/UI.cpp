@@ -7,6 +7,8 @@
 #include "TimelineMode.h"
 #include <string>
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -148,12 +150,224 @@ namespace MikuMikuWorld
 		addIntProperty(label, val, "%d", lowerBound, higherBound);
 	}
 
+	namespace
+	{
+		constexpr float floatPropertyStep = 0.1f;
+		constexpr float floatPropertyFastStep = 1.0f;
+		constexpr int intPropertyFastStep = 10;
+
+		float applyFloatStep(float value, float delta)
+		{
+			const double scaled = (static_cast<double>(value) + static_cast<double>(delta)) * 1000000.0;
+			return static_cast<float>(std::round(scaled) / 1000000.0);
+		}
+
+		float getStepDelta(float step, float fastStep)
+		{
+			return ImGui::GetIO().KeyCtrl ? fastStep : step;
+		}
+
+		float getStepperButtonSize()
+		{
+			return ImGui::GetFrameHeight();
+		}
+
+		float getStepperInputWidth(float buttonSize)
+		{
+			const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+			return std::max(ImGui::CalcItemWidth() - ((buttonSize + spacing) * 2.0f), 1.0f);
+		}
+
+		bool stepperButton(const char* icon, float buttonSize)
+		{
+			const bool pressed = UI::transparentButton(icon, ImVec2{ buttonSize, buttonSize }, true);
+			if (pressed)
+				ImGui::MarkItemEdited(ImGui::GetItemID());
+
+			return pressed;
+		}
+
+		bool stepNumericString(std::string& val, float delta)
+		{
+			char* end = nullptr;
+			const float value = std::strtof(val.c_str(), &end);
+			if (end == val.c_str() || *end != '\0' || !std::isfinite(value))
+				return false;
+
+			val = IO::formatFixedFloatTrimmed(applyFloatStep(value, delta));
+			return true;
+		}
+
+		bool floatPropertyStepper(const char* label, float& val, const char* format)
+		{
+			const float buttonSize = getStepperButtonSize();
+			const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+			const float inputWidth = getStepperInputWidth(buttonSize);
+			bool changed = false;
+
+			ImGui::PushID(label);
+			ImGui::BeginGroup();
+
+			if (stepperButton(ICON_FA_MINUS, buttonSize))
+			{
+				val = applyFloatStep(val, -getStepDelta(floatPropertyStep, floatPropertyFastStep));
+				changed = true;
+			}
+
+			ImGui::SameLine(0.0f, spacing);
+			ImGui::SetNextItemWidth(inputWidth);
+			changed |= ImGui::InputFloat("##value", &val, 0.0f, 0.0f, format);
+
+			ImGui::SameLine(0.0f, spacing);
+			if (stepperButton(ICON_FA_PLUS, buttonSize))
+			{
+				val = applyFloatStep(val, getStepDelta(floatPropertyStep, floatPropertyFastStep));
+				changed = true;
+			}
+
+			ImGui::EndGroup();
+			ImGui::PopID();
+
+			return changed;
+		}
+
+		bool intPropertyStepper(const char* label, int& val, const char* format)
+		{
+			const float buttonSize = getStepperButtonSize();
+			const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+			const float inputWidth = getStepperInputWidth(buttonSize);
+			const int fastStep = ImGui::GetIO().KeyCtrl ? intPropertyFastStep : 1;
+			bool changed = false;
+
+			ImGui::PushID(label);
+			ImGui::BeginGroup();
+
+			if (stepperButton(ICON_FA_MINUS, buttonSize))
+			{
+				val -= fastStep;
+				changed = true;
+			}
+
+			ImGui::SameLine(0.0f, spacing);
+			ImGui::SetNextItemWidth(inputWidth);
+			changed |= ImGui::InputScalar("##value", ImGuiDataType_S32, &val, NULL, NULL, format);
+
+			ImGui::SameLine(0.0f, spacing);
+			if (stepperButton(ICON_FA_PLUS, buttonSize))
+			{
+				val += fastStep;
+				changed = true;
+			}
+
+			ImGui::EndGroup();
+			ImGui::PopID();
+
+			return changed;
+		}
+
+		bool intRangeStepper(const char* label, int& val, int min, int max, const char* format)
+		{
+			const float buttonSize = getStepperButtonSize();
+			const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+			const float inputWidth = getStepperInputWidth(buttonSize);
+			const int fastStep = ImGui::GetIO().KeyCtrl ? intPropertyFastStep : 1;
+			bool changed = false;
+
+			ImGui::PushID(label);
+			ImGui::BeginGroup();
+
+			if (stepperButton(ICON_FA_MINUS, buttonSize))
+			{
+				val = std::max(val - fastStep, min);
+				changed = true;
+			}
+
+			ImGui::SameLine(0.0f, spacing);
+			ImGui::SetNextItemWidth(inputWidth);
+			changed |= ImGui::InputScalar("##value", ImGuiDataType_S32, &val, NULL, NULL, format);
+			val = std::clamp(val, min, max);
+
+			ImGui::SameLine(0.0f, spacing);
+			if (stepperButton(ICON_FA_PLUS, buttonSize))
+			{
+				val = std::min(val + fastStep, max);
+				changed = true;
+			}
+
+			ImGui::EndGroup();
+			ImGui::PopID();
+
+			return changed;
+		}
+
+		bool floatRangeStepper(const char* label, float& val, float min, float max, float step, float fastStep, const char* format)
+		{
+			const float buttonSize = getStepperButtonSize();
+			const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+			const float inputWidth = getStepperInputWidth(buttonSize);
+			bool changed = false;
+
+			ImGui::PushID(label);
+			ImGui::BeginGroup();
+
+			if (stepperButton(ICON_FA_MINUS, buttonSize))
+			{
+				val = std::clamp(applyFloatStep(val, -getStepDelta(step, fastStep)), min, max);
+				changed = true;
+			}
+
+			ImGui::SameLine(0.0f, spacing);
+			ImGui::SetNextItemWidth(inputWidth);
+			changed |= ImGui::InputFloat("##value", &val, 0.0f, 0.0f, format);
+			val = std::clamp(val, min, max);
+
+			ImGui::SameLine(0.0f, spacing);
+			if (stepperButton(ICON_FA_PLUS, buttonSize))
+			{
+				val = std::clamp(applyFloatStep(val, getStepDelta(step, fastStep)), min, max);
+				changed = true;
+			}
+
+			ImGui::EndGroup();
+			ImGui::PopID();
+
+			return changed;
+		}
+
+		bool numericStringPropertyStepper(const char* label, std::string& val)
+		{
+			const float buttonSize = getStepperButtonSize();
+			const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+			const float inputWidth = getStepperInputWidth(buttonSize);
+			const float delta = getStepDelta(floatPropertyStep, floatPropertyFastStep);
+			bool changed = false;
+
+			ImGui::PushID(label);
+			ImGui::BeginGroup();
+
+			if (stepperButton(ICON_FA_MINUS, buttonSize))
+				changed |= stepNumericString(val, -delta);
+
+			ImGui::SameLine(0.0f, spacing);
+			ImGui::SetNextItemWidth(inputWidth);
+			changed |= ImGui::InputText("##value", &val, ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_CharsNoBlank);
+
+			ImGui::SameLine(0.0f, spacing);
+			if (stepperButton(ICON_FA_PLUS, buttonSize))
+				changed |= stepNumericString(val, delta);
+
+			ImGui::EndGroup();
+			ImGui::PopID();
+
+			return changed;
+		}
+	}
+
 	void UI::addIntProperty(const char* label, int& val, const char* format, int lowerBound, int higherBound)
 	{
 		propertyLabel(label);
 
-		int step = 1;
-		ImGui::InputScalar(labelID(label), ImGuiDataType_S32, &val, &step, &step, format);
+		intPropertyStepper(label, val, format);
 		if (lowerBound != higherBound)
 			val = std::clamp(val, lowerBound, higherBound);
 		ImGui::NextColumn();
@@ -163,7 +377,7 @@ namespace MikuMikuWorld
 	{
 		propertyLabel(label);
 
-		ImGui::InputFloat(labelID(label), &val, 1.0f, 10.f, format);
+		floatPropertyStepper(label, val, format);
 		ImGui::NextColumn();
 	}
 
@@ -171,7 +385,7 @@ namespace MikuMikuWorld
 	{
 		propertyLabel(label);
 
-		ImGui::InputText(labelID(label), &val, ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_CharsNoBlank);
+		numericStringPropertyStepper(label, val);
 		ImGui::NextColumn();
 	}
 
@@ -179,7 +393,7 @@ namespace MikuMikuWorld
 	{
 		propertyLabel(label);
 
-		ImGui::DragFloat(labelID(label), &val, 1.0f, 0.0f, 0.0f, format, ImGuiSliderFlags_NoRoundToFormat);
+		floatPropertyStepper(label, val, format);
 		ImGui::NextColumn();
 	}
 
@@ -187,15 +401,15 @@ namespace MikuMikuWorld
 	{
 		propertyLabel(label);
 
-		ImGui::SliderInt(labelID(label), &val, min, max, format, ImGuiSliderFlags_AlwaysClamp);
+		intRangeStepper(label, val, min, max, format);
 		ImGui::NextColumn();
 	}
 
-	void UI::addSliderProperty(const char* label, float& val, float min, float max, const char* format)
+	void UI::addSliderProperty(const char* label, float& val, float min, float max, const char* format, float step, float fastStep)
 	{
 		propertyLabel(label);
 
-		ImGui::SliderFloat(labelID(label), &val, min, max, format, ImGuiSliderFlags_AlwaysClamp);
+		floatRangeStepper(label, val, min, max, step, fastStep, format);
 		ImGui::NextColumn();
 	}
 
@@ -203,8 +417,8 @@ namespace MikuMikuWorld
 	{
 		propertyLabel(label);
 
-		float scaled = val * 100;
-		ImGui::SliderFloat(labelID(label), &scaled, 0, 100, "%.0f%%", ImGuiSliderFlags_AlwaysClamp);
+		float scaled = val * 100.0f;
+		floatRangeStepper(label, scaled, 0.0f, 100.0f, 1.0f, 10.0f, "%g%%");
 		ImGui::NextColumn();
 
 		val = scaled / 100.0f;

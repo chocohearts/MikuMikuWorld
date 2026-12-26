@@ -557,18 +557,25 @@ namespace MikuMikuWorld
 		if (isWindowActive)
 		{
 			const MusicVideo& musicVideo = context.workingData.musicVideo;
-			if (musicVideo.isVisible())
+			if (musicVideo.hasVideo())
 			{
-				ImVec2 videoSize{};
-				getMusicVideoSize(size.x, size.y, musicVideo.getDisplayAspect(), config.pvMusicVideoSpanFullWidth, videoSize.x, videoSize.y);
-				const ImVec2 videoPos{ position.x + (size.x - videoSize.x) / 2.0f, position.y + (size.y - videoSize.y) / 2.0f };
-				const float brightness = config.backgroundBrightness;
-				const ImU32 tint = ImGui::ColorConvertFloat4ToU32({ brightness, brightness, brightness, 1.0f });
+				if (musicVideo.isVisible())
+				{
+					ImVec2 videoSize{};
+					getMusicVideoSize(size.x, size.y, musicVideo.getDisplayAspect(), config.pvMusicVideoSpanFullWidth, videoSize.x, videoSize.y);
+					const ImVec2 videoPos{ position.x + (size.x - videoSize.x) / 2.0f, position.y + (size.y - videoSize.y) / 2.0f };
+					const float brightness = config.backgroundBrightness;
+					const ImU32 tint = ImGui::ColorConvertFloat4ToU32({ brightness, brightness, brightness, 1.0f });
 
-				if (!config.pvMusicVideoSpanFullWidth)
+					if (!config.pvMusicVideoSpanFullWidth)
+						drawList->AddRectFilled(boundaries.Min, boundaries.Max, IM_COL32_BLACK);
+
+					drawList->AddImage((ImTextureID)(size_t)musicVideo.getTexture(), videoPos, videoPos + videoSize, { 0, 0 }, { 1, 1 }, tint);
+				}
+				else
+				{
 					drawList->AddRectFilled(boundaries.Min, boundaries.Max, IM_COL32_BLACK);
-
-				drawList->AddImage((ImTextureID)(size_t)musicVideo.getTexture(), videoPos, videoPos + videoSize, { 0, 0 }, { 1, 1 }, tint);
+				}
 			}
 			else if (config.drawBackground && background.isLoaded())
 			{

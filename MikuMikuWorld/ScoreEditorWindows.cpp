@@ -47,6 +47,9 @@ namespace MikuMikuWorld
 			UI::addStringProperty(getString("title"), context.workingData.title);
 			UI::addStringProperty(getString("designer"), context.workingData.designer);
 			UI::addStringProperty(getString("artist"), context.workingData.artist);
+			UI::addStringProperty(getString("composer"), context.workingData.composer);
+			UI::addStringProperty(getString("arranger"), context.workingData.arranger);
+			UI::addStringProperty(getString("lyricist"), context.workingData.lyricist);
 			UI::addIntProperty(getString("music_id"), context.workingData.musicId);
 
 			std::string jacketFile = context.workingData.jacket.getFilename();
@@ -1084,7 +1087,7 @@ namespace MikuMikuWorld
 						ImGui::Separator();
 
 						UI::addCheckboxProperty(getString("use_smooth_scroll"), config.useSmoothScrolling);
-						UI::addSliderProperty(getString("smooth_scroll_time"), config.smoothScrollingTime, 10.0f, 150.0f, "%.2fms");
+						UI::addSliderProperty(getString("smooth_scroll_time"), config.smoothScrollingTime, 10.0f, 150.0f, "%.2fms", 1.0f, 10.0f);
 						UI::endPropertyColumns();
 					}
 
@@ -1234,11 +1237,11 @@ namespace MikuMikuWorld
 						ImGui::Separator();
 
 						float hold_alpha = config.pvHoldAlpha * 100.f;
-						UI::addSliderProperty(getString("holds_alpha"), hold_alpha, 10, 100, "%.0f%%");
+						UI::addSliderProperty(getString("holds_alpha"), hold_alpha, 10, 100, "%g%%", 1.0f, 10.0f);
 						config.pvHoldAlpha = hold_alpha / 100.f;
 
 						float guide_alpha = config.pvGuideAlpha * 100.f;
-						UI::addSliderProperty(getString("guides_alpha"), guide_alpha, 10, 100, "%.0f%%");
+						UI::addSliderProperty(getString("guides_alpha"), guide_alpha, 10, 100, "%g%%", 1.0f, 10.0f);
 						config.pvGuideAlpha = guide_alpha / 100.f;
 						
 						UI::endPropertyColumns();

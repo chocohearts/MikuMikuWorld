@@ -541,6 +541,24 @@ namespace MikuMikuWorld
 					return false;
 			}
 
+			// Optional song credits stored after the MV data, up to the events section.
+			if (layout.hasOffsets && reader.pos < header.eventsAddress)
+			{
+				const size_t creditsStart = reader.pos;
+				std::string composer, arranger, lyricist;
+				if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
+					reader.pos == header.eventsAddress)
+				{
+					metadata.composer = std::move(composer);
+					metadata.arranger = std::move(arranger);
+					metadata.lyricist = std::move(lyricist);
+				}
+				else
+				{
+					reader.seek(creditsStart);
+				}
+			}
+
 			if (layout.hasOffsets && reader.pos > header.eventsAddress)
 				return false;
 
@@ -897,6 +915,9 @@ namespace MikuMikuWorld
 		writer->writeInt32(metadata.musicId);
 		writer->writeString(metadata.musicVideoFile);
 		writer->writeSingle(metadata.musicVideoOffset);
+		writer->writeString(metadata.composer);
+		writer->writeString(metadata.arranger);
+		writer->writeString(metadata.lyricist);
 	}
 
 	void NativeScoreSerializer::writeScoreEvents(const Score& score, IO::BinaryWriter* writer)

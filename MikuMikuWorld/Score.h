@@ -38,6 +38,9 @@ namespace MikuMikuWorld
 		std::string title;
 		std::string artist;
 		std::string author;
+		std::string composer;
+		std::string arranger;
+		std::string lyricist;
 		std::string musicFile;
 		std::string jacketFile;
 		float musicOffset;

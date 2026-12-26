@@ -62,6 +62,13 @@ namespace MikuMikuWorld
 		constexpr float COMBO_GROUP_CENTER_Y = 478.0f;
 		constexpr float SCORE_BAR_FULL_WIDTH = 354.0f;
 		constexpr float SCORE_ROOT_SCALE = 1.5f;
+		// Score delta popup, based on SekaiSL's ScoreView add-score animation.
+		constexpr float SCORE_DELTA_DIGIT_SCALE = 0.6f;
+		constexpr float SCORE_DELTA_SLIDE_IN_SEC = 0.2f;
+		constexpr float SCORE_DELTA_VISIBLE_SEC = 0.5f;
+		constexpr float SCORE_DELTA_SLIDE_DISTANCE = 54.0f;
+		constexpr float SCORE_DELTA_ROOT_OFFSET_X = 46.0f;
+		constexpr float SCORE_DELTA_SLOT_STEP = 20.3f;
 		constexpr float JUDGE_VISIBLE_WINDOW_SEC = 0.24f;
 		constexpr float HUD_LIFE_Y = 11.0f;
 		constexpr float HUD_LIFE_HEIGHT = 104.0f;
@@ -441,7 +448,8 @@ namespace MikuMikuWorld
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
 		drawList->AddRectFilled(boundaries.Min, boundaries.Max, 0xff202020);
 		
-		if (config.drawBackground && background.shouldUpdate(context.workingData.jacket))
+		const MusicVideo& musicVideo = context.workingData.musicVideo;
+		if (config.drawBackground && !musicVideo.hasVideo() && background.shouldUpdate(context.workingData.jacket))
 			background.update(renderer, context.workingData.jacket);
 
 		if (!context.scorePreviewDrawData.effectView.isInitialized())
@@ -493,9 +501,10 @@ namespace MikuMikuWorld
 		previewBuffer.clear();
 
 		renderer->beginBatch();
-		if (context.workingData.musicVideo.isVisible())
+		if (musicVideo.hasVideo())
 		{
-			drawMusicVideo(renderer, context.workingData.musicVideo, width, height);
+			if (musicVideo.isVisible())
+				drawMusicVideo(renderer, musicVideo, width, height);
 		}
 		else if (config.drawBackground)
 		{
@@ -778,6 +787,70 @@ namespace MikuMikuWorld
 				const float mainCenterX = slotCenterX - scoreDigitOpticalOffsetPx(ch, false) * mainScaleX;
 				drawComboImage(drawList, *shadow, shadowCenterX - shadowWidth * 0.5f, topPy(slotY - scoreS(4.0f)), shadowWidth, shadowHeight, 1.0f);
 				drawComboImage(drawList, *main, mainCenterX - mainWidth * 0.5f, topPy(slotY), mainWidth, mainHeight, 1.0f);
+			}
+
+			const int hudScoreDelta = latestComboIndex >= 0 && latestComboIndex < static_cast<int>(drawData.hudScoreDeltas.size())
+				? drawData.hudScoreDeltas[latestComboIndex] : 0;
+			if (hudScoreDelta > 0 && latestComboIndex >= 0 && latestComboIndex < static_cast<int>(comboTimes.size()))
+			{
+				const float deltaElapsedSec = chartTimeSec - comboTimes[latestComboIndex];
+				if (deltaElapsedSec >= 0.0f && deltaElapsedSec < SCORE_DELTA_VISIBLE_SEC)
+				{
+					// Quad ease out, same as SekaiSL: slide in from the left while fading in, then hide at 0.5 s.
+					const float slideProgress = clamp01(deltaElapsedSec / SCORE_DELTA_SLIDE_IN_SEC);
+					const float slideEase = 1.0f - (1.0f - slideProgress) * (1.0f - slideProgress);
+					const float deltaAlpha = slideEase;
+					const float slideOffsetX = -SCORE_DELTA_SLIDE_DISTANCE * (1.0f - slideEase);
+					const int alphaByte = static_cast<int>(std::lround(clamp01(deltaAlpha) * 255.0f));
+
+					const float deltaMainHeightRaw = scoreS(29.0f) * SCORE_DELTA_DIGIT_SCALE;
+					const float deltaShadowHeightRaw = scoreS(36.0f) * SCORE_DELTA_DIGIT_SCALE;
+					const float deltaShadowOffsetYRaw = scoreS(4.0f) * SCORE_DELTA_DIGIT_SCALE;
+					const float deltaBottomY = scoreY(60.0f) + scoreS(29.0f);
+					const float deltaTopY = deltaBottomY - deltaMainHeightRaw;
+					const float plusCenterX = scoreX(82.0f + 7.0f * 22.0f + 11.0f) + SCORE_DELTA_ROOT_OFFSET_X + slideOffsetX;
+					const float plusCenterY = (deltaTopY + deltaBottomY) * 0.5f;
+
+					const float plusArm = deltaMainHeightRaw * 0.68f;
+					const float plusThickness = deltaMainHeightRaw * 0.16f;
+					constexpr float plusOutline = 1.8f;
+					const ImU32 plusShadowColor = IM_COL32(0, 0, 0, static_cast<int>(std::lround(alphaByte * 0.6f)));
+					const ImU32 plusColor = IM_COL32(255, 255, 255, alphaByte);
+					auto drawPlusBars = [&](float centerX, float centerY, float arm, float thickness, ImU32 color)
+					{
+						const float cx = px(centerX);
+						const float cy = topPy(centerY);
+						const float halfArm = ps(arm * 0.5f);
+						const float halfThickness = ps(thickness * 0.5f);
+						drawList->AddRectFilled(ImVec2(cx - halfArm, cy - halfThickness), ImVec2(cx + halfArm, cy + halfThickness), color);
+						drawList->AddRectFilled(ImVec2(cx - halfThickness, cy - halfArm), ImVec2(cx + halfThickness, cy + halfArm), color);
+					};
+					drawPlusBars(plusCenterX, plusCenterY, plusArm + plusOutline * 2.0f, plusThickness + plusOutline * 2.0f, plusShadowColor);
+					drawPlusBars(plusCenterX, plusCenterY, plusArm, plusThickness, plusColor);
+
+					const std::string deltaText = std::to_string(hudScoreDelta);
+					const float deltaShadowHeight = ps(deltaShadowHeightRaw);
+					const float deltaMainHeight = ps(deltaMainHeightRaw);
+					for (size_t i = 0; i < deltaText.size(); ++i)
+					{
+						const char ch = deltaText[i];
+						const Texture* shadow = getHudTexture(std::string("score/digit/s") + ch + ".png");
+						const Texture* main = getHudTexture(std::string("score/digit/") + ch + ".png");
+						if (!shadow || !main)
+							continue;
+
+						const float slotCenterX = plusCenterX + static_cast<float>(i + 1) * SCORE_DELTA_SLOT_STEP;
+						const float shadowWidth = deltaShadowHeight * (static_cast<float>(shadow->getWidth()) / static_cast<float>(shadow->getHeight()));
+						const float mainWidth = deltaMainHeight * (static_cast<float>(main->getWidth()) / static_cast<float>(main->getHeight()));
+						const float slotCenterScreenX = px(slotCenterX);
+						const float shadowScaleX = shadowWidth / static_cast<float>(shadow->getWidth());
+						const float mainScaleX = mainWidth / static_cast<float>(main->getWidth());
+						const float shadowCenterX = slotCenterScreenX - scoreDigitOpticalOffsetPx(ch, true) * shadowScaleX;
+						const float mainCenterX = slotCenterScreenX - scoreDigitOpticalOffsetPx(ch, false) * mainScaleX;
+						drawComboImage(drawList, *shadow, shadowCenterX - shadowWidth * 0.5f, topPy(deltaTopY - deltaShadowOffsetYRaw), shadowWidth, deltaShadowHeight, deltaAlpha);
+						drawComboImage(drawList, *main, mainCenterX - mainWidth * 0.5f, topPy(deltaTopY), mainWidth, deltaMainHeight, deltaAlpha);
+					}
+				}
 			}
 		}
 

@@ -7,6 +7,9 @@ namespace MikuMikuWorld
 		metadata.title = "";
 		metadata.author = "";
 		metadata.artist = "";
+		metadata.composer = "";
+		metadata.arranger = "";
+		metadata.lyricist = "";
 		metadata.musicOffset = 0;
 		metadata.musicId = 0;
 

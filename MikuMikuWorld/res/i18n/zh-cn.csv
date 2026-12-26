@@ -166,6 +166,9 @@ metadata, 信息
 title, 标题
 designer, 谱师
 artist, 艺术家
+composer, 作曲
+arranger, 编曲
+lyricist, 作词
 music_id, 音乐 ID
 jacket, 封面
 music_video, 2DMV

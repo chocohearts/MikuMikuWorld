@@ -312,6 +312,12 @@ namespace MikuMikuWorld
 			artist = value;
 		else if (key == "DESIGNER")
 			designer = value;
+		else if (key == "COMPOSER")
+			composer = value;
+		else if (key == "ARRANGER")
+			arranger = value;
+		else if (key == "LYRICIST")
+			lyricist = value;
 		else if (key == "WAVEOFFSET")
 			waveOffset = atof(value.c_str());
 		else if (key == "MEASUREBS")
@@ -441,6 +447,9 @@ namespace MikuMikuWorld
 		sus.metadata.data["title"] = title;
 		sus.metadata.data["artist"] = artist;
 		sus.metadata.data["designer"] = designer;
+		sus.metadata.data["composer"] = composer;
+		sus.metadata.data["arranger"] = arranger;
+		sus.metadata.data["lyricist"] = lyricist;
 		sus.metadata.waveOffset = waveOffset;
 
 		return sus;

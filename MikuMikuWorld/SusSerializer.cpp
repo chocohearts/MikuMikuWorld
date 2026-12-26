@@ -46,15 +46,19 @@ namespace MikuMikuWorld
 
 	Score SusSerializer::susToScore(const SUS& sus)
 	{
-		ScoreMetadata metadata
+		ScoreMetadata metadata;
+		metadata.title = sus.metadata.data.at("title");
+		metadata.artist = sus.metadata.data.at("artist");
+		metadata.author = sus.metadata.data.at("designer");
+		auto susValue = [&sus](const char* key)
 		{
-			sus.metadata.data.at("title"),
-			sus.metadata.data.at("artist"),
-			sus.metadata.data.at("designer"),
-			"",
-			"",
-			sus.metadata.waveOffset * 1000 // seconds -> milliseconds
+			const auto it = sus.metadata.data.find(key);
+			return it == sus.metadata.data.end() ? std::string() : it->second;
 		};
+		metadata.composer = susValue("composer");
+		metadata.arranger = susValue("arranger");
+		metadata.lyricist = susValue("lyricist");
+		metadata.musicOffset = sus.metadata.waveOffset * 1000.0f; // seconds -> milliseconds
 
 		std::unordered_map<std::string, FlickType> flicks;
 		std::unordered_set<std::string> criticals;
@@ -526,6 +530,12 @@ namespace MikuMikuWorld
 		metadata.data["title"] = score.metadata.title;
 		metadata.data["artist"] = score.metadata.artist;
 		metadata.data["designer"] = score.metadata.author;
+		if (!score.metadata.composer.empty())
+			metadata.data["composer"] = score.metadata.composer;
+		if (!score.metadata.arranger.empty())
+			metadata.data["arranger"] = score.metadata.arranger;
+		if (!score.metadata.lyricist.empty())
+			metadata.data["lyricist"] = score.metadata.lyricist;
 		metadata.requests.push_back("ticks_per_beat 480");
 
 		// milliseconds -> seconds

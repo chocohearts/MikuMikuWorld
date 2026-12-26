@@ -807,6 +807,9 @@ namespace MikuMikuWorld::PjskMoe
 		score.metadata.title = music.title;
 		score.metadata.artist = music.getArtist();
 		score.metadata.author = "Project SEKAI";
+		score.metadata.composer = music.composer;
+		score.metadata.arranger = music.arranger;
+		score.metadata.lyricist = music.lyricist;
 		score.metadata.musicFile = audioPath;
 		score.metadata.jacketFile = jacketPath;
 		score.metadata.musicOffset = -delayMs;

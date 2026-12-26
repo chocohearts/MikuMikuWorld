@@ -83,6 +83,7 @@ namespace MikuMikuWorld::Engine
 			const std::vector<ComboEvent> comboEvents = calculateComboEvents(score);
 			comboTimes.reserve(comboEvents.size());
 			hudScores.reserve(comboEvents.size());
+			hudScoreDeltas.reserve(comboEvents.size());
 			hudRanks.reserve(comboEvents.size());
 			hudScoreBars.reserve(comboEvents.size());
 			hudJudgeTimes.reserve(comboEvents.size());
@@ -96,6 +97,7 @@ namespace MikuMikuWorld::Engine
 			int combo = 0;
 			float comboFactor = 1.0f;
 			float hudScore = 0.0f;
+			int lastHudScore = 0;
 			for (const ComboEvent& event : comboEvents)
 			{
 				const float timeSec = accumulateDuration(event.tick, TICKS_PER_BEAT, score.tempoChanges);
@@ -107,8 +109,16 @@ namespace MikuMikuWorld::Engine
 				hudScore += (SCORE_TEAM_POWER / weightedCount) * 4.0f * weight * levelFactor * comboFactor;
 				const auto [rank, scoreBar] = scoreRankAndBar(hudScore);
 
+				const int roundedScore = std::max(0, static_cast<int>(std::lround(hudScore)));
+				int scoreDelta = roundedScore - lastHudScore;
+				lastHudScore = roundedScore;
+				// Notes hit at the same time are one score change. Put their combined delta on the last event.
+				if (!comboTimes.empty() && comboTimes.back() == timeSec && !hudScoreDeltas.empty())
+					scoreDelta += hudScoreDeltas.back();
+
 				comboTimes.push_back(timeSec);
-				hudScores.push_back(std::max(0, static_cast<int>(std::lround(hudScore))));
+				hudScores.push_back(roundedScore);
+				hudScoreDeltas.push_back(scoreDelta);
 				hudRanks.push_back(rank);
 				hudScoreBars.push_back(scoreBar);
 				if (event.showJudge)
@@ -183,6 +193,7 @@ namespace MikuMikuWorld::Engine
 		drawingHoldSegments.clear();
 		comboTimes.clear();
 		hudScores.clear();
+		hudScoreDeltas.clear();
 		hudRanks.clear();
 		hudScoreBars.clear();
 		hudJudgeTimes.clear();

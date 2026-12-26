@@ -29,7 +29,10 @@ namespace MikuMikuWorld
 		const std::string& getFilename() const { return filename; }
 		bool hasLoadFailed() const;
 
-		// False when the playhead is outside the video, so the normal background should show instead
+		// True while the chart has a 2DMV that may still be loading. It replaces the normal background.
+		bool hasVideo() const { return !filename.empty() && !hasLoadFailed(); }
+
+		// False before the first frame arrives and when the playhead is outside the video
 		bool isVisible() const { return texture != 0 && inRange; }
 		unsigned int getTexture() const { return texture; }
 		float getDisplayAspect() const;
