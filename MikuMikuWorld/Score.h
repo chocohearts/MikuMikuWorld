@@ -42,6 +42,8 @@ namespace MikuMikuWorld
 		std::string jacketFile;
 		float musicOffset;
 		int musicId{};
+		std::string musicVideoFile;
+		float musicVideoOffset{};
 	};
 
 	struct Score

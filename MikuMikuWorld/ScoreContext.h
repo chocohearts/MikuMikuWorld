@@ -6,6 +6,7 @@
 #include "Audio/Waveform.h"
 #include "JsonIO.h"
 #include "Jacket.h"
+#include "MusicVideo.h"
 #include "Constants.h"
 #include "TimelineMode.h"
 #include "PreviewData.h"
@@ -38,6 +39,8 @@ namespace MikuMikuWorld
 		float musicOffset{};
 		int musicId{};
 		Jacket jacket{};
+		MusicVideo musicVideo{};
+		float musicVideoOffset{};
 
 		EditorScoreData() {}
 		EditorScoreData(const ScoreMetadata& metadata, const std::string& filename) :
@@ -46,11 +49,13 @@ namespace MikuMikuWorld
 		{
 			this->filename = filename;
 			jacket.load(metadata.jacketFile);
+			musicVideo.load(metadata.musicVideoFile);
+			musicVideoOffset = metadata.musicVideoOffset;
 		}
 
 		ScoreMetadata toScoreMetadata() const
 		{
-			return { title, artist, designer, musicFilename, jacket.getFilename(), musicOffset, musicId };
+			return { title, artist, designer, musicFilename, jacket.getFilename(), musicOffset, musicId, musicVideo.getFilename(), musicVideoOffset };
 		}
 	};
 

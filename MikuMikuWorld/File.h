@@ -118,6 +118,7 @@ namespace IO
 	extern FileDialogFilter customScoreJsonFilter;
 	extern FileDialogFilter imageFilter;
 	extern FileDialogFilter audioFilter;
+	extern FileDialogFilter videoFilter;
 	extern FileDialogFilter presetFilter;
 	extern FileDialogFilter allFilter;
 }

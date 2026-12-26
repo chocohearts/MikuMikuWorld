@@ -49,6 +49,7 @@ jobs:
           if (Test-Path "$outDir/res") {
             Copy-Item "$outDir/res" $packageDir -Recurse -Force
           }
+          Get-ChildItem "$outDir/*.dll" | Copy-Item -Destination $packageDir -Force
 
           Compress-Archive -Path "$packageDir/*" -DestinationPath $assetPath -Force
 

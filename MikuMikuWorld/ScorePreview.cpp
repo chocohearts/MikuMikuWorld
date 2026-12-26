@@ -406,6 +406,25 @@ namespace MikuMikuWorld
 	{
 	}
 
+	// screenWidth/screenHeight are in stage units. The 2DMV keeps its aspect ratio and is never stretched.
+	static void drawMusicVideo(Renderer* renderer, const MusicVideo& video, float screenWidth, float screenHeight)
+	{
+		float videoWidth{}, videoHeight{};
+		getMusicVideoSize(screenWidth, screenHeight, video.getDisplayAspect(), config.pvMusicVideoSpanFullWidth, videoWidth, videoHeight);
+
+		const float quadWidth = videoWidth / (Engine::STAGE_TARGET_WIDTH * Engine::STAGE_WIDTH_RATIO);
+		const float quadHeight = videoHeight / (Engine::STAGE_TARGET_HEIGHT * Engine::STAGE_HEIGHT_RATIO);
+		const float left = -quadWidth / 2;
+		const float centerY = 0.5f / Engine::STAGE_HEIGHT_RATIO + Engine::STAGE_LANE_TOP / Engine::STAGE_LANE_HEIGHT;
+		const float top = centerY - quadHeight / 2;
+
+		// In fit mode the preview framebuffer stays black around the video, which makes the black bars.
+		const float brightness = config.pvBackgroundBrightness;
+		const auto videoPos = Engine::quadvPos(left, left + quadWidth, top, top + quadHeight);
+		renderer->pushQuad(videoPos, Engine::quadvPos(0, 1, 0, 1),
+			DirectX::XMMatrixIdentity(), DirectX::XMFLOAT4(brightness, brightness, brightness, 1), static_cast<int>(video.getTexture()), -10);
+	}
+
 	void ScorePreviewWindow::update(ScoreContext& context, Renderer* renderer)
 	{
 		bool isWindowActive =  !ImGui::IsWindowDocked() || ImGui::GetCurrentWindow()->TabId == ImGui::GetWindowDockNode()->SelectedTabId;
@@ -474,7 +493,11 @@ namespace MikuMikuWorld
 		previewBuffer.clear();
 
 		renderer->beginBatch();
-		if (config.drawBackground)
+		if (context.workingData.musicVideo.isVisible())
+		{
+			drawMusicVideo(renderer, context.workingData.musicVideo, width, height);
+		}
+		else if (config.drawBackground)
 		{
 			background.setBrightness(config.pvBackgroundBrightness);
 			background.draw(renderer, width, height);

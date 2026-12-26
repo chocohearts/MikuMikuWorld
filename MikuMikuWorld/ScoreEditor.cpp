@@ -178,6 +178,8 @@ namespace MikuMikuWorld
 		aboutDialog.update();
 		serializeWindow.update(*this, context, timeline);
 
+		context.workingData.musicVideo.update(context.getTimeAtCurrentTick() - (context.workingData.musicOffset + context.workingData.musicVideoOffset) / 1000.0);
+
 		const bool timeline_just_created = (ImGui::FindWindowByName("###notes_timeline") == NULL);
 		ImGui::Begin(IMGUI_TITLE(ICON_FA_MUSIC, "notes_timeline"), NULL, ImGuiWindowFlags_Static | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 		ImGuiID dockId = ImGui::GetWindowDockID();
@@ -213,7 +215,15 @@ namespace MikuMikuWorld
 		preview.updateUI(timeline, context);
 		ImGui::End();
 
+		ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+		if (pjskMoeWindow.consumeFocusRequest())
+			ImGui::SetNextWindowFocus();
+		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_GLOBE, "pjsk_moe"), NULL, ImGuiWindowFlags_Static))
+			pjskMoeWindow.update(*this);
+		ImGui::End();
+
 		if (timeline_just_created) ImGui::SetWindowFocus("###notes_timeline");
+		if (pjskMoeWindow.consumeFocusTimeline()) ImGui::SetWindowFocus("###notes_timeline");
 
 		if (config.debugEnabled)
 		{
@@ -335,6 +345,25 @@ namespace MikuMikuWorld
 		loadMusicFuture = std::async(&ScoreEditor::loadMusic, this, filename);
 	}
 
+	void ScoreEditor::applyImportedScore(Score score)
+	{
+		timeline.setPlaying(context, false);
+		context.clearSelection();
+		context.history.clear();
+		context.score = std::move(score);
+		context.workingData = EditorScoreData(context.score.metadata, "");
+
+		asyncLoadMusic(context.workingData.musicFilename);
+		context.audio.setMusicOffset(0, context.workingData.musicOffset);
+
+		context.scoreStats.calculateStats(context.score);
+		context.scorePreviewDrawData.calculateDrawData(context.score);
+		timeline.calculateMaxOffsetFromScore(context.score);
+
+		UI::setWindowTitle(windowUntitled);
+		context.upToDate = true;
+	}
+
 	void ScoreEditor::open()
 	{
 		IO::FileDialog fileDialog{};
@@ -425,6 +454,9 @@ namespace MikuMikuWorld
 				Application::windowState.resetting = true;
 				Application::windowState.shouldPickScore = true;
 			}
+
+			if (ImGui::MenuItem(getString("browse_pjsk_moe")))
+				pjskMoeWindow.focus();
 
 			if (ImGui::BeginMenu(getString("open_recent")))
 			{

@@ -2,6 +2,7 @@
 #include "ScoreEditorWindows.h"
 #include "ScorePreview.h"
 #include "ScoreSerializeWindow.h"
+#include "PjskMoeWindow.h"
 #include "DebugEffectView.h"
 #include <future>
 
@@ -25,6 +26,7 @@ namespace MikuMikuWorld
 		RecentFileNotFoundDialog recentFileNotFoundDialog{};
 		AboutDialog aboutDialog{};
 		ScoreSerializeWindow serializeWindow;
+		PjskMoeWindow pjskMoeWindow{};
 		Effect::DebugEffectView debugEffectView{};
 
 		bool showImGuiDemoWindow{false};
@@ -45,6 +47,7 @@ namespace MikuMikuWorld
 		void loadScore(std::string filename);
 		void loadMusic(std::string filename);
 		void asyncLoadMusic(std::string filename);
+		void applyImportedScore(Score score);
 		void exportScore();
 		bool saveAs();
 		bool trySave(std::string);

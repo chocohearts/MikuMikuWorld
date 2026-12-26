@@ -168,6 +168,10 @@ designer, 谱师
 artist, 艺术家
 music_id, 音乐 ID
 jacket, 封面
+music_video, 2DMV
+music_video_offset, 2DMV 偏移
+music_video_span_full_width, 铺满宽度
+music_video_load_failed, 无法打开此2DMV。
 audio, 音频
 music_file, 音频文件
 music_offset, 音频偏移
@@ -244,3 +248,26 @@ timeline_hi_speed, 时间轴「高速」
 timeline_se_volume, 时间轴「SE音量」
 zoom_in, 放大
 zoom_out, 缩小
+pjsk_moe, pjsk.moe
+browse_pjsk_moe, 浏览 pjsk.moe 谱面
+pjsk_moe_server, 服务器
+pjsk_moe_search, 搜索歌曲...
+pjsk_moe_refresh, 刷新
+pjsk_moe_loading, 正在从 pjsk.moe 加载歌曲...
+pjsk_moe_load_failed, 无法加载歌曲
+pjsk_moe_no_songs, 未找到歌曲。
+pjsk_moe_select_song, 选择要导入的歌曲。
+pjsk_moe_difficulty, 难度
+pjsk_moe_delay, 延迟
+pjsk_moe_import, 导入谱面
+pjsk_moe_stage_chart, 正在下载谱面...
+pjsk_moe_stage_music, 正在下载音乐...
+pjsk_moe_stage_jacket, 正在下载曲绘...
+pjsk_moe_stage_2dmv, 正在下载 2DMV...
+pjsk_moe_stage_parse, 正在加载谱面...
+pjsk_moe_downloading, 正在下载...
+pjsk_moe_import_success, 已导入“%s”。
+pjsk_moe_import_failed, 导入失败：%s
+pjsk_moe_import_cancelled, 已取消导入。
+pjsk_moe_warning, 警告
+pjsk_moe_credits, 数据与资源：Moesekai (pjsk.moe)

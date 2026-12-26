@@ -60,7 +60,7 @@ namespace MikuMikuWorld
 		switch (format)
 		{
 		case SerializeFormat::NativeFormat:
-			return "unchmmws";
+			return "mmws";
 		case SerializeFormat::SusFormat:
 		case SerializeFormat::SusWithoutNoteSpeedFormat:
 			return "sus";

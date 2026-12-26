@@ -1,0 +1,102 @@
+#pragma once
+#include "Score.h"
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace MikuMikuWorld::PjskMoe
+{
+	/*
+		Data and assets come from the public Moesekai (pjsk.moe) APIs:
+		- https://metadata.pjsk.moe/{server}/master/*.json (master data)
+		- https://storage.pjsk.moe/sekai-{server}-assets/... (charts, music, jackets, 2DMV)
+		Moesekai asks for a "Moesekai (pjsk.moe)" credit wherever these services are used.
+	*/
+
+	inline constexpr int SERVER_COUNT = 5;
+	extern const char* const SERVERS[SERVER_COUNT];
+	extern const char* const SERVER_LABELS[SERVER_COUNT];
+
+	struct MusicInfo
+	{
+		int id{};
+		std::string title;
+		std::string composer;
+		std::string lyricist;
+		std::string arranger;
+		std::string assetbundleName;
+		float fillerSec{};
+		std::vector<std::string> categories;
+
+		bool hasCategory(const char* name) const;
+		bool has2DMV() const { return hasCategory("mv_2d"); }
+		std::string getArtist() const;
+	};
+
+	struct VocalInfo
+	{
+		int id{};
+		int musicId{};
+		int seq{};
+		std::string musicVocalType;
+		std::string caption;
+		std::string assetbundleName;
+	};
+
+	struct DifficultyInfo
+	{
+		int musicId{};
+		std::string musicDifficulty;
+		int playLevel{};
+		int totalNoteCount{};
+	};
+
+	struct ServerData
+	{
+		std::vector<MusicInfo> musics;
+		std::vector<VocalInfo> vocals;
+		std::vector<DifficultyInfo> difficulties;
+	};
+
+	struct ImportProgress
+	{
+		// 0 = chart, 1 = music, 2 = jacket, 3 = 2DMV, 4 = loading chart, 5 = done
+		std::atomic<int> stage{ 0 };
+		std::atomic<uint64_t> downloaded{ 0 };
+		std::atomic<uint64_t> total{ 0 };
+		std::atomic<bool> cancel{ false };
+	};
+
+	struct ImportRequest
+	{
+		std::string server;
+		MusicInfo music;
+		VocalInfo vocal;
+		bool hasVocal{ false };
+		std::string difficulty;
+		std::string outputDir;
+	};
+
+	struct ImportResult
+	{
+		Score score;
+		bool ok{ false };
+		bool hasVideo{ false };
+		std::string label;
+		std::string error;
+		std::vector<std::string> warnings;
+	};
+
+	bool loadServerData(const std::string& server, ServerData& out, std::string& error);
+
+	const MusicInfo* findMusic(const ServerData& data, int musicId);
+	std::vector<const DifficultyInfo*> getDifficulties(const ServerData& data, int musicId);
+	const VocalInfo* getPrimaryVocal(const ServerData& data, int musicId);
+
+	// Downloads the chart, music, jacket and 2DMV (if the song has one), then parses the chart.
+	// The music offset is the negative of the song's delay (fillerSec) so the leading filler is skipped.
+	// The 2DMV has the same leading filler and shares the music offset, so its own offset is 0.
+	ImportResult importChart(const ImportRequest& request, const std::shared_ptr<ImportProgress>& progress);
+}

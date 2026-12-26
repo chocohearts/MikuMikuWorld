@@ -251,6 +251,7 @@ namespace MikuMikuWorld
 
 			ImGui::DockBuilderDockWindow("###notes_timeline", dockMainId);
 			ImGui::DockBuilderDockWindow("###score_preview", dockMainId);
+			ImGui::DockBuilderDockWindow("###pjsk_moe", dockMainId);
 			ImGui::DockBuilderDockWindow("###chart_properties", midRightId);
 			ImGui::DockBuilderDockWindow("###options", bottomRightId);
 			ImGui::DockBuilderDockWindow("###presets", bottomRightId);

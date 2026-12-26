@@ -102,6 +102,12 @@
     <ClCompile Include="Jacket.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="MusicVideo.cpp">
+      <Filter>Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="VideoDecoder.cpp">
+      <Filter>Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Background.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
@@ -167,6 +173,12 @@
     </ClCompile>
     <ClCompile Include="ScoreSerializeWindow.cpp">
       <Filter>Score\Serialization</Filter>
+    </ClCompile>
+    <ClCompile Include="PjskMoeApi.cpp">
+      <Filter>PjskMoe</Filter>
+    </ClCompile>
+    <ClCompile Include="PjskMoeWindow.cpp">
+      <Filter>PjskMoe</Filter>
     </ClCompile>
     <ClCompile Include="NoteSkin.cpp">
       <Filter>Graphics</Filter>
@@ -326,6 +338,12 @@
     <ClInclude Include="Jacket.h">
       <Filter>Graphics</Filter>
     </ClInclude>
+    <ClInclude Include="MusicVideo.h">
+      <Filter>Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="VideoDecoder.h">
+      <Filter>Graphics</Filter>
+    </ClInclude>
     <ClInclude Include="Background.h">
       <Filter>Graphics</Filter>
     </ClInclude>
@@ -403,6 +421,12 @@
     </ClInclude>
     <ClInclude Include="ScoreSerializeWindow.h">
       <Filter>Score\Serialization</Filter>
+    </ClInclude>
+    <ClInclude Include="PjskMoeApi.h">
+      <Filter>PjskMoe</Filter>
+    </ClInclude>
+    <ClInclude Include="PjskMoeWindow.h">
+      <Filter>PjskMoe</Filter>
     </ClInclude>
     <ClInclude Include="NoteSkin.h">
       <Filter>Graphics</Filter>
@@ -501,6 +525,9 @@
     </Filter>
     <Filter Include="Score\Sonolus">
       <UniqueIdentifier>{21c8a83e-144a-4cc1-bee7-9f67dd4f281b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PjskMoe">
+      <UniqueIdentifier>{d6a1f0b2-3c1e-4c59-9a8a-7f3e2b1c9d10}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

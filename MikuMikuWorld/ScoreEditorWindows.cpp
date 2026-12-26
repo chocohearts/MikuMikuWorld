@@ -71,6 +71,39 @@ namespace MikuMikuWorld
 			}
 			 
 			context.workingData.jacket.draw();
+
+			std::string musicVideoFile = context.workingData.musicVideo.getFilename();
+			int musicVideoResult = UI::addFileProperty(getString("music_video"), musicVideoFile);
+			if (musicVideoResult == 1)
+			{
+				context.workingData.musicVideo.load(musicVideoFile);
+				context.upToDate = false;
+			}
+			else if (musicVideoResult == 2)
+			{
+				IO::FileDialog fileDialog{};
+				fileDialog.title = "Open Video File";
+				fileDialog.filters = { IO::videoFilter, IO::allFilter };
+				fileDialog.parentWindowHandle = Application::windowState.windowHandle;
+
+				if (fileDialog.openFile() == IO::FileDialogResult::OK)
+				{
+					context.workingData.musicVideo.load(fileDialog.outputFilename);
+					context.upToDate = false;
+				}
+			}
+
+			float musicVideoOffset = context.workingData.musicVideoOffset;
+			UI::addDragFloatProperty(getString("music_video_offset"), musicVideoOffset, "%.3fms");
+			if (musicVideoOffset != context.workingData.musicVideoOffset)
+			{
+				context.workingData.musicVideoOffset = musicVideoOffset;
+				context.upToDate = false;
+			}
+
+			if (context.workingData.musicVideo.hasLoadFailed())
+				ImGui::TextWrapped(getString("music_video_load_failed"));
+
 			UI::endPropertyColumns();
 		}
 
@@ -1146,6 +1179,13 @@ namespace MikuMikuWorld
 
 						UI::addPercentSliderProperty(getString("stage_opacity"), config.pvStageOpacity);
 						UI::addPercentSliderProperty(getString("stage_cover"), config.pvStageCover);
+						UI::endPropertyColumns();
+					}
+
+					if (ImGui::CollapsingHeader(getString("music_video"), ImGuiTreeNodeFlags_DefaultOpen))
+					{
+						UI::beginPropertyColumns();
+						UI::addCheckboxProperty(getString("music_video_span_full_width"), config.pvMusicVideoSpanFullWidth);
 						UI::endPropertyColumns();
 					}
 

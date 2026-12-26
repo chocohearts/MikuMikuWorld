@@ -101,6 +101,7 @@ namespace MikuMikuWorld
 			pvStageCover = jsonIO::tryGetValue<float>(previewObj, "stage_cover", 0.f);
 			pvStageOpacity = jsonIO::tryGetValue<float>(previewObj, "stage_opacity", 1.f);
 			pvBackgroundBrightness = jsonIO::tryGetValue<float>(previewObj, "background_brightness", 1.f);
+			pvMusicVideoSpanFullWidth = jsonIO::tryGetValue<bool>(previewObj, "music_video_span_full_width", false);
 			pvEffectsProfile = jsonIO::tryGetValue<int>(previewObj, "effects_profile", 0);
 			pvDrawToolbar = jsonIO::tryGetValue<bool>(previewObj, "draw_toolbar", true);
 			const bool drawHud = jsonIO::tryGetValue<bool>(previewObj, "draw_hud", true);
@@ -208,6 +209,7 @@ namespace MikuMikuWorld
 			{"stage_cover", pvStageCover},
 			{"stage_opacity", pvStageOpacity},
 			{"background_brightness", pvBackgroundBrightness},
+			{"music_video_span_full_width", pvMusicVideoSpanFullWidth},
 			{"effects_profile", pvEffectsProfile},
 			{"draw_toolbar", pvDrawToolbar},
 			{"draw_score_hud", pvDrawScoreHud},
@@ -308,6 +310,7 @@ namespace MikuMikuWorld
 		pvStageCover = 0.f;
 		pvStageOpacity = 1.f;
 		pvBackgroundBrightness = 1.f;
+		pvMusicVideoSpanFullWidth = false;
 		pvEffectsProfile = 0;
 		notesSkin = 0;
 		pvDrawToolbar = true;

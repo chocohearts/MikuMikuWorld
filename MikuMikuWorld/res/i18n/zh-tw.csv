@@ -168,6 +168,10 @@ designer, 譜師
 artist, 演奏者
 music_id, 音樂 ID
 jacket, 封面
+music_video, 2DMV
+music_video_offset, 2DMV 延遲
+music_video_span_full_width, 鋪滿寬度
+music_video_load_failed, 無法開啟此2DMV。
 audio, 音訊
 music_file, 音訊檔案
 music_offset, 音訊延遲
@@ -244,3 +248,26 @@ timeline_hi_speed, 時間軸「高速」
 timeline_se_volume, 時間軸「SE音量」
 zoom_in, 縮小
 zoom_out, 放大
+pjsk_moe, pjsk.moe
+browse_pjsk_moe, 瀏覽 pjsk.moe 譜面
+pjsk_moe_server, 伺服器
+pjsk_moe_search, 搜尋歌曲...
+pjsk_moe_refresh, 重新整理
+pjsk_moe_loading, 正在從 pjsk.moe 載入歌曲...
+pjsk_moe_load_failed, 無法載入歌曲
+pjsk_moe_no_songs, 找不到歌曲。
+pjsk_moe_select_song, 選擇要匯入的歌曲。
+pjsk_moe_difficulty, 難度
+pjsk_moe_delay, 延遲
+pjsk_moe_import, 匯入譜面
+pjsk_moe_stage_chart, 正在下載譜面...
+pjsk_moe_stage_music, 正在下載音樂...
+pjsk_moe_stage_jacket, 正在下載曲繪...
+pjsk_moe_stage_2dmv, 正在下載 2DMV...
+pjsk_moe_stage_parse, 正在載入譜面...
+pjsk_moe_downloading, 正在下載...
+pjsk_moe_import_success, 已匯入「%s」。
+pjsk_moe_import_failed, 匯入失敗：%s
+pjsk_moe_import_cancelled, 已取消匯入。
+pjsk_moe_warning, 警告
+pjsk_moe_credits, 資料與資源：Moesekai (pjsk.moe)

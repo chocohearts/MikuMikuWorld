@@ -20,6 +20,7 @@ namespace IO
 	FileDialogFilter customScoreJsonFilter{ "ChartMaker JSON", "*.json" };
 	FileDialogFilter imageFilter{ "Image Files", "*.jpg;*.jpeg;*.png" };
 	FileDialogFilter audioFilter{ "Audio Files", "*.mp3;*.wav;*.flac;*.ogg" };
+	FileDialogFilter videoFilter{ "Video Files", "*.mp4;*.m4v;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.asf;*.flv;*.mpg;*.mpeg;*.vob;*.ts;*.m2ts;*.mts;*.ogv;*.3gp" };
 	FileDialogFilter presetFilter{ "Notes Preset", "*.json" };
 	FileDialogFilter allFilter{ "All Files", "*.*" };
 

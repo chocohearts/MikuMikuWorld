@@ -1,28 +1,873 @@
 #include "NativeScoreSerializer.h"
+#include "Constants.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <limits>
 #include <stdexcept>
+#include <tuple>
+#include <vector>
 
 namespace MikuMikuWorld
 {
 	using namespace IO;
 
-	const int NativeScoreSerializer::SCORE_VERSION = 7;
+	const int NativeScoreSerializer::SCORE_VERSION = 8;
 
-	Note NativeScoreSerializer::readNote(NoteType type, int version, IO::BinaryReader* reader)
+	namespace
 	{
-		Note note(type);
-		note.tick = reader->readInt32();
-		note.lane = reader->readInt32();
-		note.width = reader->readInt32();
+		constexpr uint32_t NOTE_CRITICAL = 1u << 0;
+		constexpr uint32_t NOTE_FRICTION = 1u << 1;
+		constexpr uint32_t HOLD_START_HIDDEN = 1u << 0;
+		constexpr uint32_t HOLD_END_HIDDEN = 1u << 1;
+		constexpr uint32_t HOLD_GUIDE = 1u << 2;
 
-		if (!note.hasEase())
-			note.flick = (FlickType)reader->readInt32();
+		constexpr size_t MAX_STRING_LENGTH = 1 << 20;
+		constexpr int MAX_TICK = 1000000000;
+		constexpr int MAX_NOTES = 5000000;
+		constexpr int MAX_HOLDS = 2000000;
+		constexpr int MAX_STEPS = 1000000;
+		constexpr int MAX_EVENT_COUNT = 5000000;
 
-		unsigned int flags = reader->readInt32();
-		note.critical = (bool)(flags & NOTE_CRITICAL);
-		note.friction = (bool)(flags & NOTE_FRICTION);
-		if (version > 5)
-			note.speedRatio = reader->readSingle();
-		return note;
+		// Reads primitive values from a fully loaded file buffer. All reads are
+		// bounds checked so malformed or unknown files cannot trigger out of
+		// bounds memory accesses.
+		class ByteReader
+		{
+		private:
+			const std::vector<uint8_t>& data;
+
+		public:
+			size_t pos{};
+
+			explicit ByteReader(const std::vector<uint8_t>& bytes) : data(bytes) {}
+
+			size_t size() const { return data.size(); }
+
+			bool canRead(size_t count) const
+			{
+				return pos <= data.size() && count <= data.size() - pos;
+			}
+
+			bool seek(size_t newPos)
+			{
+				if (newPos > data.size())
+					return false;
+
+				pos = newPos;
+				return true;
+			}
+
+			bool readBytes(uint8_t* out, size_t count)
+			{
+				if (!canRead(count))
+					return false;
+
+				if (count)
+					std::memcpy(out, data.data() + pos, count);
+				pos += count;
+				return true;
+			}
+
+			bool readU32(uint32_t& value)
+			{
+				uint8_t raw[4]{};
+				if (!readBytes(raw, 4))
+					return false;
+
+				value = static_cast<uint32_t>(raw[0]) |
+					(static_cast<uint32_t>(raw[1]) << 8) |
+					(static_cast<uint32_t>(raw[2]) << 16) |
+					(static_cast<uint32_t>(raw[3]) << 24);
+				return true;
+			}
+
+			bool readI32(int32_t& value)
+			{
+				uint32_t raw{};
+				if (!readU32(raw))
+					return false;
+
+				value = static_cast<int32_t>(raw);
+				return true;
+			}
+
+			bool readFloat(float& value)
+			{
+				uint32_t raw{};
+				if (!readU32(raw))
+					return false;
+
+				std::memcpy(&value, &raw, sizeof(float));
+				return true;
+			}
+
+			bool readString(std::string& value)
+			{
+				const size_t start = pos;
+				while (pos < data.size())
+				{
+					const uint8_t c = data[pos++];
+					if (c == 0)
+					{
+						value.assign(reinterpret_cast<const char*>(data.data() + start), pos - start - 1);
+						return true;
+					}
+
+					if (pos - start > MAX_STRING_LENGTH)
+						return false;
+				}
+
+				return false;
+			}
+		};
+
+		// Different MikuMikuWorld forks reused the same version numbers for
+		// different layouts. A layout describes how one candidate file should
+		// be interpreted. Several candidates are tried and the one that fits the
+		// section offsets and data ranges is used.
+		struct Layout
+		{
+			int version{};
+			bool hasOffsets{};
+			bool withMV{};
+			bool hasJacket{};
+			bool hasCredits{};
+			bool hasMusicId{};
+			bool hasSubtitle{};
+			bool hasVideo{};
+			bool hasHiSpeed{};
+			bool hasSeVolume{};
+			bool hasSkills{};
+			bool hasCheer{};
+			bool hasSpeedRatio{};
+			bool floatLaneWidth{};
+			bool hasHoldFlags{};
+			int priority{};
+		};
+
+		struct FileHeader
+		{
+			int version{};
+			bool hasOffsets{};
+			uint32_t metadataAddress{};
+			uint32_t eventsAddress{};
+			uint32_t tapsAddress{};
+			uint32_t holdsAddress{};
+		};
+
+		std::string joinCredits(const std::array<std::string, 4>& credits)
+		{
+			std::string result;
+			std::vector<std::string> added;
+			for (const std::string& credit : credits)
+			{
+				if (credit.empty())
+					continue;
+
+				if (std::find(added.begin(), added.end(), credit) != added.end())
+					continue;
+
+				if (!result.empty())
+					result += " / ";
+
+				result += credit;
+				added.push_back(credit);
+			}
+
+			return result;
+		}
+
+		Layout makeLayout(int version, bool withMV)
+		{
+			Layout layout;
+			layout.version = version;
+			layout.hasOffsets = version > 2;
+			layout.withMV = withMV;
+			layout.hasJacket = version > 1;
+			layout.hasHiSpeed = version > 2;
+			layout.hasSkills = version > 1;
+			layout.hasHoldFlags = version > 3;
+			layout.hasVideo = version > 7;
+
+			if (withMV)
+			{
+				layout.hasCredits = version > 5;
+				layout.hasSubtitle = version > 6;
+				layout.hasCheer = version > 4;
+			}
+			else
+			{
+				layout.hasMusicId = version > 4;
+				layout.hasSeVolume = version > 6;
+				layout.hasSpeedRatio = version > 5;
+				layout.floatLaneWidth = version >= 13;
+			}
+
+			return layout;
+		}
+
+		std::vector<Layout> makeLayouts(int version)
+		{
+			std::vector<Layout> layouts;
+
+			if (version <= 4)
+			{
+				Layout layout = makeLayout(version, false);
+				if (version == 3)
+				{
+					// Some early v3 builds wrote hold flags and some did not.
+					layout.hasHoldFlags = false;
+					layout.priority = 100;
+					layouts.push_back(layout);
+
+					layout.hasHoldFlags = true;
+					layout.priority = 95;
+					layouts.push_back(layout);
+				}
+				else
+				{
+					layout.priority = 100;
+					layouts.push_back(layout);
+				}
+
+				return layouts;
+			}
+
+			auto addLocal = [&](int priority, bool seVolume, bool speedRatio, bool floatLane, bool holdFlags = true)
+			{
+				Layout layout = makeLayout(version, false);
+				layout.hasSeVolume = seVolume;
+				layout.hasSpeedRatio = speedRatio;
+				layout.floatLaneWidth = floatLane;
+				layout.hasHoldFlags = holdFlags;
+				layout.priority = priority;
+				layouts.push_back(layout);
+			};
+
+			const bool defaultSeVolume = version > 6;
+			const bool defaultSpeedRatio = version > 5;
+			const bool defaultFloatLane = version >= 13;
+
+			// Upstream / local fork lineage.
+			addLocal(100, defaultSeVolume, defaultSpeedRatio, defaultFloatLane);
+			addLocal(90, defaultSeVolume, defaultSpeedRatio, !defaultFloatLane);
+			addLocal(75, false, defaultSpeedRatio, defaultFloatLane);
+			addLocal(70, false, defaultSpeedRatio, !defaultFloatLane);
+			addLocal(65, defaultSeVolume, false, false);
+
+			// MikuMikuWorld-with-MV fork lineage. Versions 5-8 overlap with
+			// local fork version numbers but store credits, cheer triggers,
+			// subtitles and MV data in different places.
+			Layout mv = makeLayout(version, true);
+			mv.priority = 85;
+			layouts.push_back(mv);
+
+			if (version >= 9)
+			{
+				Layout futureMV = makeLayout(version, true);
+				futureMV.hasCredits = true;
+				futureMV.hasSubtitle = true;
+				futureMV.hasVideo = true;
+				futureMV.hasCheer = true;
+				futureMV.priority = 72;
+				layouts.push_back(futureMV);
+			}
+
+			return layouts;
+		}
+
+		bool readHeader(ByteReader& reader, FileHeader& header)
+		{
+			std::string signature;
+			if (!reader.readString(signature) || signature != "MMWS")
+				return false;
+
+			int32_t version{};
+			if (!reader.readI32(version))
+				return false;
+
+			if (version < 0 || version > 1000)
+				return false;
+
+			header.version = version;
+			if (version > 2)
+			{
+				uint32_t metadata{}, events{}, taps{}, holds{};
+				if (!reader.readU32(metadata) || !reader.readU32(events) ||
+					!reader.readU32(taps) || !reader.readU32(holds))
+					return false;
+
+				const size_t fileSize = reader.size();
+				if (metadata < 25 || metadata > fileSize || events > fileSize ||
+					taps > fileSize || holds > fileSize)
+					return false;
+
+				if (metadata > events || events > taps || taps > holds)
+					return false;
+
+				if (static_cast<size_t>(holds) + 4 > fileSize)
+					return false;
+
+				header.hasOffsets = true;
+				header.metadataAddress = metadata;
+				header.eventsAddress = events;
+				header.tapsAddress = taps;
+				header.holdsAddress = holds;
+			}
+			else
+			{
+				header.hasOffsets = false;
+			}
+
+			return true;
+		}
+
+		bool tryReadCreditsExtra(ByteReader reader, size_t endPos, std::string& artist)
+		{
+			if (reader.pos >= endPos)
+				return false;
+
+			std::array<std::string, 4> credits;
+			for (std::string& credit : credits)
+			{
+				if (reader.pos >= endPos || !reader.readString(credit) || reader.pos > endPos)
+					return false;
+			}
+
+			int32_t mode{};
+			if (reader.pos >= endPos || !reader.readI32(mode) || reader.pos > endPos)
+				return false;
+
+			std::string videoFile;
+			if (reader.pos >= endPos || !reader.readString(videoFile) || reader.pos > endPos)
+				return false;
+
+			float videoOffset{};
+			if (reader.pos >= endPos || !reader.readFloat(videoOffset) || reader.pos > endPos)
+				return false;
+
+			int32_t tail{};
+			if (reader.pos >= endPos || !reader.readI32(tail) || reader.pos > endPos)
+				return false;
+
+			if (reader.pos != endPos)
+				return false;
+
+			artist = joinCredits(credits);
+			return !artist.empty();
+		}
+
+		void sanitizeLaneWidth(int& lane, int& width, bool& modified)
+		{
+			const int oldWidth = width;
+			const int oldLane = lane;
+			width = std::clamp(width, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
+			lane = std::clamp(lane, MIN_LANE, MAX_LANE - width + 1);
+			if (oldWidth != width || oldLane != lane)
+				modified = true;
+		}
+
+		bool readNoteData(ByteReader& reader, const Layout& layout, Note& note, int& fixes)
+		{
+			int32_t tick{};
+			if (!reader.readI32(tick) || tick < 0 || tick > MAX_TICK)
+				return false;
+			note.tick = tick;
+
+			int lane{};
+			int width{};
+			if (layout.floatLaneWidth)
+			{
+				float laneFloat{}, widthFloat{};
+				if (!reader.readFloat(laneFloat) || !reader.readFloat(widthFloat))
+					return false;
+
+				if (!std::isfinite(laneFloat) || !std::isfinite(widthFloat))
+					return false;
+
+				if (laneFloat < -2.0f || laneFloat > 16.0f || widthFloat < 0.0f || widthFloat > 20.0f)
+					return false;
+
+				lane = static_cast<int>(std::lround(laneFloat));
+				width = static_cast<int>(std::lround(widthFloat));
+			}
+			else
+			{
+				int32_t laneInt{}, widthInt{};
+				if (!reader.readI32(laneInt) || !reader.readI32(widthInt))
+					return false;
+
+				if (laneInt < -2 || laneInt > 16 || widthInt < 0 || widthInt > 16)
+					return false;
+
+				lane = laneInt;
+				width = widthInt;
+			}
+
+			bool modified = false;
+			sanitizeLaneWidth(lane, width, modified);
+			if (modified)
+				++fixes;
+			note.lane = lane;
+			note.width = width;
+
+			if (!note.hasEase())
+			{
+				int32_t flick{};
+				if (!reader.readI32(flick))
+					return false;
+
+				if (flick < 0 || flick >= static_cast<int>(FlickType::FlickTypeCount))
+				{
+					note.flick = FlickType::Default;
+					++fixes;
+				}
+				else
+				{
+					note.flick = static_cast<FlickType>(flick);
+				}
+			}
+
+			uint32_t flags{};
+			if (!reader.readU32(flags))
+				return false;
+
+			note.critical = (flags & NOTE_CRITICAL) != 0;
+			note.friction = (flags & NOTE_FRICTION) != 0;
+
+			if (layout.hasSpeedRatio)
+			{
+				float speedRatio{};
+				if (!reader.readFloat(speedRatio))
+					return false;
+
+				if (!std::isfinite(speedRatio) || speedRatio <= 0.0f)
+				{
+					speedRatio = 1.0f;
+					++fixes;
+				}
+				note.speedRatio = speedRatio;
+			}
+			else
+			{
+				note.speedRatio = 1.0f;
+			}
+
+			return true;
+		}
+
+		EaseType readEase(ByteReader& reader, int& fixes, bool& ok)
+		{
+			int32_t value{};
+			if (!reader.readI32(value) || value < 0 || value > 8)
+			{
+				ok = false;
+				return EaseType::Linear;
+			}
+
+			ok = true;
+			if (value >= static_cast<int>(EaseType::EaseTypeCount))
+			{
+				++fixes;
+				return EaseType::Linear;
+			}
+
+			return static_cast<EaseType>(value);
+		}
+
+		bool tryParse(const std::vector<uint8_t>& bytes, const FileHeader& header, const Layout& layout, Score& result, int& quality)
+		{
+			ByteReader reader(bytes);
+			Score score;
+			int fixes = 0;
+			int noteId = nextID;
+			int skillId = nextSkillID;
+
+			// metadata
+			const size_t metadataStart = layout.hasOffsets ? header.metadataAddress : 9;
+			if (!reader.seek(metadataStart))
+				return false;
+
+			ScoreMetadata metadata;
+			if (layout.hasCredits)
+			{
+				std::array<std::string, 4> credits;
+				if (!reader.readString(metadata.title) || !reader.readString(metadata.author))
+					return false;
+				for (std::string& credit : credits)
+				{
+					if (!reader.readString(credit))
+						return false;
+				}
+				metadata.artist = joinCredits(credits);
+			}
+			else
+			{
+				if (!reader.readString(metadata.title) || !reader.readString(metadata.author) ||
+					!reader.readString(metadata.artist))
+					return false;
+			}
+
+			if (!reader.readString(metadata.musicFile) || !reader.readFloat(metadata.musicOffset))
+				return false;
+			if (!std::isfinite(metadata.musicOffset))
+				return false;
+
+			if (layout.hasJacket && !reader.readString(metadata.jacketFile))
+				return false;
+
+			if (layout.hasMusicId)
+			{
+				int32_t musicId{};
+				if (!reader.readI32(musicId))
+					return false;
+				metadata.musicId = musicId;
+			}
+
+			if (layout.hasSubtitle)
+			{
+				std::string subtitleFile;
+				if (!reader.readString(subtitleFile))
+					return false;
+			}
+
+			if (layout.hasVideo)
+			{
+				if (!reader.readString(metadata.musicVideoFile) || !reader.readFloat(metadata.musicVideoOffset) ||
+					!std::isfinite(metadata.musicVideoOffset))
+					return false;
+			}
+
+			if (layout.hasOffsets && reader.pos > header.eventsAddress)
+				return false;
+
+			size_t metadataTrailing = 0;
+			bool creditsExtra = false;
+			if (layout.hasOffsets)
+			{
+				metadataTrailing = header.eventsAddress - reader.pos;
+				if (!layout.withMV && layout.hasMusicId && metadataTrailing > 0 && metadata.artist.empty())
+				{
+					std::string extraArtist;
+					if (tryReadCreditsExtra(reader, header.eventsAddress, extraArtist))
+					{
+						metadata.artist = extraArtist;
+						creditsExtra = true;
+					}
+				}
+			}
+
+			// events
+			const size_t eventsStart = layout.hasOffsets ? header.eventsAddress : reader.pos;
+			if (!reader.seek(eventsStart))
+				return false;
+
+			int32_t timeSignatureCount{};
+			if (!reader.readI32(timeSignatureCount) || timeSignatureCount < 0 ||
+				timeSignatureCount > MAX_EVENT_COUNT || !reader.canRead(static_cast<size_t>(timeSignatureCount) * 12))
+				return false;
+
+			if (timeSignatureCount)
+				score.timeSignatures.clear();
+
+			for (int32_t i = 0; i < timeSignatureCount; ++i)
+			{
+				int32_t measure{}, numerator{}, denominator{};
+				if (!reader.readI32(measure) || !reader.readI32(numerator) || !reader.readI32(denominator))
+					return false;
+
+				if (measure < 0 || measure > MAX_TICK || numerator < 1 || numerator > 64 ||
+					denominator < 1 || denominator > 64)
+					return false;
+
+				score.timeSignatures[measure] = { measure, numerator, denominator };
+			}
+
+			int32_t tempoCount{};
+			if (!reader.readI32(tempoCount) || tempoCount < 0 || tempoCount > MAX_EVENT_COUNT ||
+				!reader.canRead(static_cast<size_t>(tempoCount) * 8))
+				return false;
+
+			if (tempoCount)
+				score.tempoChanges.clear();
+
+			for (int32_t i = 0; i < tempoCount; ++i)
+			{
+				int32_t tick{};
+				float bpm{};
+				if (!reader.readI32(tick) || !reader.readFloat(bpm))
+					return false;
+
+				if (tick < 0 || tick > MAX_TICK || !std::isfinite(bpm) || bpm <= 0.0f || bpm > 1000000.0f)
+					return false;
+
+				score.tempoChanges.push_back({ tick, bpm });
+			}
+
+			if (tempoCount > 0)
+			{
+				std::stable_sort(score.tempoChanges.begin(), score.tempoChanges.end(),
+					[](const Tempo& lhs, const Tempo& rhs) { return lhs.tick < rhs.tick; });
+			}
+
+			if (layout.hasHiSpeed)
+			{
+				int32_t hiSpeedCount{};
+				if (!reader.readI32(hiSpeedCount) || hiSpeedCount < 0 || hiSpeedCount > MAX_EVENT_COUNT ||
+					!reader.canRead(static_cast<size_t>(hiSpeedCount) * 8))
+					return false;
+
+				for (int32_t i = 0; i < hiSpeedCount; ++i)
+				{
+					int32_t tick{};
+					float speed{};
+					if (!reader.readI32(tick) || !reader.readFloat(speed))
+						return false;
+
+					if (tick < 0 || tick > MAX_TICK || !std::isfinite(speed))
+						return false;
+
+					score.hiSpeedChanges.push_back({ tick, speed });
+				}
+
+				std::stable_sort(score.hiSpeedChanges.begin(), score.hiSpeedChanges.end(),
+					[](const HiSpeedChange& lhs, const HiSpeedChange& rhs) { return lhs.tick < rhs.tick; });
+			}
+
+			if (layout.hasSeVolume)
+			{
+				int32_t seVolumeCount{};
+				if (!reader.readI32(seVolumeCount) || seVolumeCount < 0 || seVolumeCount > MAX_EVENT_COUNT ||
+					!reader.canRead(static_cast<size_t>(seVolumeCount) * 8))
+					return false;
+
+				for (int32_t i = 0; i < seVolumeCount; ++i)
+				{
+					int32_t tick{};
+					float volume{};
+					if (!reader.readI32(tick) || !reader.readFloat(volume))
+						return false;
+
+					if (tick < 0 || tick > MAX_TICK || !std::isfinite(volume))
+						return false;
+
+					score.seVolumeChanges.push_back({ tick, volume });
+				}
+
+				std::stable_sort(score.seVolumeChanges.begin(), score.seVolumeChanges.end(),
+					[](const SEVolumeChange& lhs, const SEVolumeChange& rhs) { return lhs.tick < rhs.tick; });
+			}
+
+			if (layout.hasSkills)
+			{
+				int32_t skillCount{};
+				if (!reader.readI32(skillCount) || skillCount < 0 || skillCount > MAX_EVENT_COUNT ||
+					!reader.canRead(static_cast<size_t>(skillCount) * 4 + 8))
+					return false;
+
+				for (int32_t i = 0; i < skillCount; ++i)
+				{
+					int32_t tick{};
+					if (!reader.readI32(tick) || tick < 0 || tick > MAX_TICK)
+						return false;
+
+					score.skills.push_back({ skillId++, tick });
+				}
+
+				int32_t feverStart{}, feverEnd{};
+				if (!reader.readI32(feverStart) || !reader.readI32(feverEnd))
+					return false;
+
+				if (feverStart < -1 || feverStart > MAX_TICK || feverEnd < -1 || feverEnd > MAX_TICK)
+					return false;
+
+				score.fever.startTick = feverStart;
+				score.fever.endTick = feverEnd;
+			}
+
+			if (layout.hasCheer)
+			{
+				int32_t cheerCount{};
+				if (!reader.readI32(cheerCount) || cheerCount < 0 || cheerCount > MAX_EVENT_COUNT ||
+					!reader.canRead(static_cast<size_t>(cheerCount) * 4))
+					return false;
+
+				for (int32_t i = 0; i < cheerCount; ++i)
+				{
+					int32_t tick{};
+					if (!reader.readI32(tick) || tick < 0 || tick > MAX_TICK)
+						return false;
+				}
+			}
+
+			if (layout.hasOffsets && reader.pos != header.tapsAddress)
+				return false;
+
+			const size_t eventsEnd = reader.pos;
+
+			// taps
+			const size_t tapsStart = layout.hasOffsets ? header.tapsAddress : eventsEnd;
+			if (!reader.seek(tapsStart))
+				return false;
+
+			int32_t tapCount{};
+			const size_t noteSize = 20 + (layout.hasSpeedRatio ? 4 : 0);
+			if (!reader.readI32(tapCount) || tapCount < 0 || tapCount > MAX_NOTES ||
+				!reader.canRead(static_cast<size_t>(tapCount) * noteSize))
+				return false;
+
+			if (layout.hasOffsets &&
+				reader.pos + static_cast<size_t>(tapCount) * noteSize != header.holdsAddress)
+				return false;
+
+			for (int32_t i = 0; i < tapCount; ++i)
+			{
+				Note note(NoteType::Tap);
+				if (!readNoteData(reader, layout, note, fixes))
+					return false;
+
+				note.ID = noteId++;
+				score.notes[note.ID] = note;
+			}
+
+			const size_t holdsStart = layout.hasOffsets ? header.holdsAddress : reader.pos;
+
+			// holds
+			if (!reader.seek(holdsStart))
+				return false;
+
+			int32_t holdCount{};
+			if (!reader.readI32(holdCount) || holdCount < 0 || holdCount > MAX_HOLDS)
+				return false;
+
+			const size_t speedBytes = layout.hasSpeedRatio ? 4 : 0;
+			const size_t holdMinSize = (layout.hasHoldFlags ? 4 : 0) + (16 + speedBytes) + 4 + 4 + (20 + speedBytes);
+			if (!reader.canRead(static_cast<size_t>(holdCount) * holdMinSize))
+				return false;
+
+			for (int32_t i = 0; i < holdCount; ++i)
+			{
+				HoldNote hold;
+
+				uint32_t holdFlags{};
+				if (layout.hasHoldFlags && !reader.readU32(holdFlags))
+					return false;
+
+				if (holdFlags & HOLD_START_HIDDEN)
+					hold.startType = HoldNoteType::Hidden;
+				if (holdFlags & HOLD_END_HIDDEN)
+					hold.endType = HoldNoteType::Hidden;
+				if (holdFlags & HOLD_GUIDE)
+					hold.startType = hold.endType = HoldNoteType::Guide;
+
+				Note start(NoteType::Hold);
+				if (!readNoteData(reader, layout, start, fixes))
+					return false;
+
+				start.ID = noteId++;
+
+				bool easeOk = false;
+				const EaseType startEase = readEase(reader, fixes, easeOk);
+				if (!easeOk)
+					return false;
+
+				hold.start.type = HoldStepType::Normal;
+				hold.start.ease = startEase;
+				hold.start.ID = start.ID;
+				score.notes[start.ID] = start;
+
+				int32_t stepCount{};
+				const size_t midSize = 16 + speedBytes;
+				if (!reader.readI32(stepCount) || stepCount < 0 || stepCount > MAX_STEPS ||
+					!reader.canRead(static_cast<size_t>(stepCount) * (midSize + 8)))
+					return false;
+
+				hold.steps.reserve(stepCount);
+				for (int32_t stepIndex = 0; stepIndex < stepCount; ++stepIndex)
+				{
+					Note mid(NoteType::HoldMid);
+					if (!readNoteData(reader, layout, mid, fixes))
+						return false;
+
+					mid.ID = noteId++;
+					mid.parentID = start.ID;
+					score.notes[mid.ID] = mid;
+
+					int32_t stepType{};
+					if (!reader.readI32(stepType) || stepType < 0 || stepType > 8)
+						return false;
+
+					bool stepEaseOk = false;
+					const EaseType stepEase = readEase(reader, fixes, stepEaseOk);
+					if (!stepEaseOk)
+						return false;
+
+					HoldStep step{};
+					if (stepType >= static_cast<int>(HoldStepType::HoldStepTypeCount))
+					{
+						step.type = HoldStepType::Normal;
+						++fixes;
+					}
+					else
+					{
+						step.type = static_cast<HoldStepType>(stepType);
+					}
+
+					step.ease = stepEase;
+					step.ID = mid.ID;
+					hold.steps.push_back(step);
+				}
+
+				Note end(NoteType::HoldEnd);
+				if (!readNoteData(reader, layout, end, fixes))
+					return false;
+
+				end.ID = noteId++;
+				end.parentID = start.ID;
+				score.notes[end.ID] = end;
+				hold.end = end.ID;
+				score.holdNotes[start.ID] = hold;
+			}
+
+			size_t trailingBytes = 0;
+			if (layout.hasOffsets)
+			{
+				if (reader.pos > bytes.size())
+					return false;
+				trailingBytes = bytes.size() - reader.pos;
+			}
+			else if (reader.pos != bytes.size())
+			{
+				return false;
+			}
+
+			score.metadata = std::move(metadata);
+			quality = layout.priority;
+			if (layout.hasOffsets)
+			{
+				if (metadataTrailing == 0)
+					quality += 30;
+				else if (creditsExtra)
+					quality += 15;
+				else if (metadataTrailing <= 64)
+					quality += 5;
+			}
+
+			if (trailingBytes == 0)
+				quality += 50;
+			else
+				quality -= static_cast<int>(std::min<size_t>(trailingBytes, 1000));
+
+			quality -= fixes;
+
+			result = std::move(score);
+			nextID = noteId;
+			nextSkillID = skillId;
+			return true;
+		}
 	}
 
 	void NativeScoreSerializer::writeNote(const Note& note, IO::BinaryWriter* writer)
@@ -41,24 +886,6 @@ namespace MikuMikuWorld
 		writer->writeSingle(note.speedRatio);
 	}
 
-	ScoreMetadata NativeScoreSerializer::readMetadata(IO::BinaryReader* reader, int version)
-	{
-		ScoreMetadata metadata;
-		metadata.title = reader->readString();
-		metadata.author = reader->readString();
-		metadata.artist = reader->readString();
-		metadata.musicFile = reader->readString();
-		metadata.musicOffset = reader->readSingle();
-
-		if (version > 1)
-			metadata.jacketFile = reader->readString();
-
-		if (version > 4)
-			metadata.musicId = reader->readInt32();
-
-		return metadata;
-	}
-
 	void NativeScoreSerializer::writeMetadata(const ScoreMetadata& metadata, IO::BinaryWriter* writer)
 	{
 		writer->writeString(metadata.title);
@@ -68,74 +895,8 @@ namespace MikuMikuWorld
 		writer->writeSingle(metadata.musicOffset);
 		writer->writeString(metadata.jacketFile);
 		writer->writeInt32(metadata.musicId);
-	}
-
-	void NativeScoreSerializer::readScoreEvents(Score& score, int version, IO::BinaryReader* reader)
-	{
-		// time signature
-		int timeSignatureCount = reader->readInt32();
-		if (timeSignatureCount)
-			score.timeSignatures.clear();
-
-		for (int i = 0; i < timeSignatureCount; ++i)
-		{
-			int measure = reader->readInt32();
-			int numerator = reader->readInt32();
-			int denominator = reader->readInt32();
-			score.timeSignatures[measure] = { measure, numerator, denominator };
-		}
-
-		// bpm
-		int tempoCount = reader->readInt32();
-		if (tempoCount)
-			score.tempoChanges.clear();
-
-		for (int i = 0; i < tempoCount; ++i)
-		{
-			int tick = reader->readInt32();
-			float bpm = reader->readSingle();
-			score.tempoChanges.push_back({ tick, bpm });
-		}
-
-		// hi-speed
-		if (version > 2)
-		{
-			int hiSpeedCount = reader->readInt32();
-			for (int i = 0; i < hiSpeedCount; ++i)
-			{
-				int tick = reader->readInt32();
-				float speed = reader->readSingle();
-
-				score.hiSpeedChanges.push_back({ tick, speed });
-			}
-		}
-
-		// SE volume
-		if (version > 6)
-		{
-			int seVolumeCount = reader->readInt32();
-			for (int i = 0; i < seVolumeCount; ++i)
-			{
-				int tick = reader->readInt32();
-				float volume = reader->readSingle();
-
-				score.seVolumeChanges.push_back({ tick, volume });
-			}
-		}
-
-		// skills and fever
-		if (version > 1)
-		{
-			int skillCount = reader->readInt32();
-			for (int i = 0; i < skillCount; ++i)
-			{
-				int tick = reader->readInt32();
-				score.skills.push_back({ nextSkillID++, tick });
-			}
-
-			score.fever.startTick = reader->readInt32();
-			score.fever.endTick = reader->readInt32();
-		}
+		writer->writeString(metadata.musicVideoFile);
+		writer->writeSingle(metadata.musicVideoOffset);
 	}
 
 	void NativeScoreSerializer::writeScoreEvents(const Score& score, IO::BinaryWriter* writer)
@@ -171,9 +932,7 @@ namespace MikuMikuWorld
 
 		writer->writeInt32(score.skills.size());
 		for (const auto& skill : score.skills)
-		{
 			writer->writeInt32(skill.tick);
-		}
 
 		writer->writeInt32(score.fever.startTick);
 		writer->writeInt32(score.fever.endTick);
@@ -269,101 +1028,62 @@ namespace MikuMikuWorld
 	Score NativeScoreSerializer::deserialize(std::string filename)
 	{
 		Score score;
-		BinaryReader reader(filename);
-		if (!reader.isStreamValid())
+
+		IO::File file(filename, IO::FileMode::ReadBinary);
+		std::vector<uint8_t> bytes = file.readAllBytes();
+		if (bytes.empty())
 			return score;
 
-		std::string signature = reader.readString();
-		if (signature != "MMWS")
-			throw std::runtime_error("Not a MMWS file.");
-
-		int version = reader.readInt32();
-
-		uint32_t metadataAddress{};
-		uint32_t eventsAddress{};
-		uint32_t tapsAddress{};
-		uint32_t holdsAddress{};
-		if (version > 2)
+		ByteReader reader(bytes);
+		FileHeader header;
+		if (!readHeader(reader, header))
 		{
-			metadataAddress = reader.readInt32();
-			eventsAddress = reader.readInt32();
-			tapsAddress = reader.readInt32();
-			holdsAddress = reader.readInt32();
+			// Distinguish a wrong signature/file from an unsupported version.
+			ByteReader sigReader(bytes);
+			std::string signature;
+			if (!sigReader.readString(signature) || signature != "MMWS")
+				throw std::runtime_error("Not a MMWS file.");
 
-			reader.seek(metadataAddress);
+			throw std::runtime_error("Unsupported or damaged MMWS score file.");
 		}
 
-		score.metadata = readMetadata(&reader, version);
+		const std::vector<Layout> layouts = makeLayouts(header.version);
+		Score bestScore;
+		int bestQuality = std::numeric_limits<int>::min();
+		int bestNextID = nextID;
+		int bestNextSkillID = nextSkillID;
+		bool found = false;
 
-		if (version > 2)
-			reader.seek(eventsAddress);
+		// Failed candidates must not advance the global ID counters.
+		const int savedNextID = nextID;
+		const int savedNextSkillID = nextSkillID;
 
-		readScoreEvents(score, version, &reader);
-
-		if (version > 2)
-			reader.seek(tapsAddress);
-
-		int noteCount = reader.readInt32();
-		for (int i = 0; i < noteCount; ++i)
+		for (const Layout& layout : layouts)
 		{
-			Note note = readNote(NoteType::Tap, version, &reader);
-			note.ID = nextID++;
-			score.notes[note.ID] = note;
-		}
+			nextID = savedNextID;
+			nextSkillID = savedNextSkillID;
 
-		if (version > 2)
-			reader.seek(holdsAddress);
-
-		int holdCount = reader.readInt32();
-		for (int i = 0; i < holdCount; ++i)
-		{
-			HoldNote hold;
-
-			unsigned int flags{};
-			if (version > 3)
-				flags = reader.readInt32();
-
-			if (flags & HOLD_START_HIDDEN)
-				hold.startType = HoldNoteType::Hidden;
-
-			if (flags & HOLD_END_HIDDEN)
-				hold.endType = HoldNoteType::Hidden;
-
-			if (flags & HOLD_GUIDE)
-				hold.startType = hold.endType = HoldNoteType::Guide;
-
-			Note start = readNote(NoteType::Hold, version, &reader);
-			start.ID = nextID++;
-			hold.start.ease = (EaseType)reader.readInt32();
-			hold.start.ID = start.ID;
-			score.notes[start.ID] = start;
-
-			int stepCount = reader.readInt32();
-			hold.steps.reserve(stepCount);
-			for (int i = 0; i < stepCount; ++i)
+			Score candidate;
+			int quality = 0;
+			if (tryParse(bytes, header, layout, candidate, quality) && quality > bestQuality)
 			{
-				Note mid = readNote(NoteType::HoldMid, version, &reader);
-				mid.ID = nextID++;
-				mid.parentID = start.ID;
-				score.notes[mid.ID] = mid;
-
-				HoldStep step{};
-				step.type = (HoldStepType)reader.readInt32();
-				step.ease = (EaseType)reader.readInt32();
-				step.ID = mid.ID;
-				hold.steps.push_back(step);
+				bestScore = std::move(candidate);
+				bestQuality = quality;
+				bestNextID = nextID;
+				bestNextSkillID = nextSkillID;
+				found = true;
 			}
-
-			Note end = readNote(NoteType::HoldEnd, version, &reader);
-			end.ID = nextID++;
-			end.parentID = start.ID;
-			score.notes[end.ID] = end;
-
-			hold.end = end.ID;
-			score.holdNotes[start.ID] = hold;
 		}
 
-		reader.close();
-		return score;
+		if (!found)
+		{
+			nextID = savedNextID;
+			nextSkillID = savedNextSkillID;
+			throw std::runtime_error("Unsupported or damaged MMWS score file (version " + std::to_string(header.version) + ").");
+		}
+
+		nextID = bestNextID;
+		nextSkillID = bestNextSkillID;
+		return bestScore;
 	}
 }

@@ -111,7 +111,25 @@ elseif(WIN32)
         opengl32
         Version
         Dwmapi
+        winhttp
     )
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/lib/avcodec.lib")
+        target_include_directories(MikuMikuWorld PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/include"
+        )
+        target_link_libraries(MikuMikuWorld PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/lib/avcodec.lib"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/lib/avformat.lib"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/lib/avutil.lib"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/lib/swscale.lib"
+        )
+        add_custom_command(TARGET MikuMikuWorld POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/dll"
+                "$<TARGET_FILE_DIR:MikuMikuWorld>"
+        )
+    endif()
 endif()
 
 add_custom_command(TARGET MikuMikuWorld POST_BUILD
