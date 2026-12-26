@@ -114,6 +114,12 @@ elseif(WIN32)
         winhttp
     )
 
+    # Build as a Windows GUI app so that no console window opens on launch.
+    set_target_properties(MikuMikuWorld PROPERTIES WIN32_EXECUTABLE TRUE)
+    if(MSVC)
+        target_link_options(MikuMikuWorld PRIVATE /ENTRY:mainCRTStartup)
+    endif()
+
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/lib/avcodec.lib")
         target_include_directories(MikuMikuWorld PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/Depends/ffmpeg/include"
