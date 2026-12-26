@@ -31,7 +31,6 @@ vsync, 垂直同步
 show_fps, 显示帧率
 fullscreen, 全屏
 debug, 调试
-create_auto_save, 执行自动保存
 help, 帮助
 about, 关于
 
@@ -47,9 +46,6 @@ ask_save, 是否保存谱面？
 warn_unsaved, 所有未保存的更改都会丢失。
 save_changes, 保存更改
 discard_changes, 放弃更改
-startup_warning, 警告
-startup_warning_hide, 不再显示此警告
-startup_warning_confirm, 我已了解
 score_file, 谱面文件
 export_successful, 导出成功
 export_anyway, 仍然导出
@@ -67,10 +63,6 @@ general, 常规
 key_config, 键位设置
 language, 语言
 auto, 自动
-auto_save, 自动保存
-auto_save_enable, 启用自动保存
-auto_save_interval, 自动保存间隔（分钟）
-auto_save_count, 最大自动保存数量
 accent_color, 强调色
 accent_color_help, 选择要应用的强调色。最左侧的颜色可以在下面自定义。
 select_accent_color, 自定义颜色

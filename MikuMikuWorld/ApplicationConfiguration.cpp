@@ -37,7 +37,7 @@ namespace MikuMikuWorld
 		configFile.close();
 
 		version = jsonIO::tryGetValue<std::string>(config, "version", "1.0");
-		language = jsonIO::tryGetValue<std::string>(config, "language", "zh-cn");
+		language = jsonIO::tryGetValue<std::string>(config, "language", "en-us");
 		debugEnabled = jsonIO::tryGetValue<bool>(config, "debug", false);
 
 		if (jsonIO::keyExists(config, "window"))
@@ -47,7 +47,6 @@ namespace MikuMikuWorld
 			vsync = jsonIO::tryGetValue<bool>(window, "vsync", true);
 			showFPS = jsonIO::tryGetValue<bool>(window, "show_fps", false);
 			fullScreen = jsonIO::tryGetValue<bool>(window, "fullscreen", false);
-			hideStartupWarning = jsonIO::tryGetValue<bool>(window, "hide_startup_warning", false);
 
 			windowPos = jsonIO::tryGetValue(window, "position", Vector2{});
 			if (windowPos.x <= 0) windowPos.x = 150;
@@ -96,9 +95,9 @@ namespace MikuMikuWorld
 			pvFlickAnimation = jsonIO::tryGetValue<bool>(previewObj, "marker_animation", true);
 			pvHoldAnimation = jsonIO::tryGetValue<bool>(previewObj, "hold_animation", true);
 			pvSimultaneousLine = jsonIO::tryGetValue<bool>(previewObj, "simultaneous_line", true);
-			pvNoteSpeed = jsonIO::tryGetValue<float>(previewObj, "note_speed", 6.0f);
+			pvNoteSpeed = jsonIO::tryGetValue<float>(previewObj, "note_speed", 10.5f);
 			pvHoldAlpha = jsonIO::tryGetValue<float>(previewObj, "hold_alpha", 1.f);
-			pvGuideAlpha = jsonIO::tryGetValue<float>(previewObj, "guide_alpha", 0.8f);
+			pvGuideAlpha = jsonIO::tryGetValue<float>(previewObj, "guide_alpha", 0.6f);
 			pvStageCover = jsonIO::tryGetValue<float>(previewObj, "stage_cover", 0.f);
 			pvStageOpacity = jsonIO::tryGetValue<float>(previewObj, "stage_opacity", 1.f);
 			pvBackgroundBrightness = jsonIO::tryGetValue<float>(previewObj, "background_brightness", 1.f);
@@ -116,13 +115,6 @@ namespace MikuMikuWorld
 			accentColor = jsonIO::tryGetValue<int>(config["theme"], "accent_color", 1);
 			userColor = jsonIO::tryGetValue(config["theme"], "user_color", Color{});
 			baseTheme = (BaseTheme)jsonIO::tryGetValue<int>(config["theme"], "base_theme", 0);
-		}
-
-		if (jsonIO::keyExists(config, "save"))
-		{
-			autoSaveEnabled	= jsonIO::tryGetValue<bool>(config["save"], "auto_save_enabled", true);
-			autoSaveInterval = jsonIO::tryGetValue<int>(config["save"], "auto_save_interval", 5);
-			autoSaveMaxCount = jsonIO::tryGetValue<int>(config["save"], "auto_save_max_count", 100);
 		}
 
 		if (jsonIO::keyExists(config, "audio"))
@@ -181,7 +173,6 @@ namespace MikuMikuWorld
 		config["window"]["vsync"] = vsync;
 		config["window"]["show_fps"] = showFPS;
 		config["window"]["fullscreen"] = fullScreen;
-		config["window"]["hide_startup_warning"] = hideStartupWarning;
 
 		config["timeline"] = {
 			{"lane_width", timelineWidth},
@@ -238,12 +229,6 @@ namespace MikuMikuWorld
 			{ "base_theme", static_cast<int>(baseTheme) }
 		};
 
-		config["save"] = {
-			{"auto_save_enabled", autoSaveEnabled},
-			{"auto_save_interval", autoSaveInterval},
-			{"auto_save_max_count", autoSaveMaxCount}
-		};
-
 		config["audio"] = {
 			{"se_profile", seProfileIndex},
 			{"master_volume", masterVolume},
@@ -289,10 +274,9 @@ namespace MikuMikuWorld
 		maximized = false;
 		vsync = true;
 		showFPS = false;
-		hideStartupWarning = false;
 		accentColor = 1;
 		userColor = Color(0.2f, 0.2f, 0.2f, 1.0f);
-		language = "zh-cn";
+		language = "en-us";
 
 		timelineWidth = 26;
 		notesHeight = 26;
@@ -318,9 +302,9 @@ namespace MikuMikuWorld
 		pvFlickAnimation = true;
 		pvSimultaneousLine = true;
 		pvHoldAnimation = true;
-		pvNoteSpeed = 6.0f;
+		pvNoteSpeed = 10.5f;
 		pvHoldAlpha = 1.f;
-		pvGuideAlpha = 0.8f;
+		pvGuideAlpha = 0.6f;
 		pvStageCover = 0.f;
 		pvStageOpacity = 1.f;
 		pvBackgroundBrightness = 1.f;
@@ -331,10 +315,6 @@ namespace MikuMikuWorld
 		pvDrawLifeHud = true;
 		pvDrawCombo = true;
 		pvDrawPerfect = true;
-
-		autoSaveEnabled = true;
-		autoSaveInterval = 5;
-		autoSaveMaxCount = 100;
 
 		seProfileIndex = 0;
 		masterVolume = 1.0f;

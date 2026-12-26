@@ -945,15 +945,6 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("auto_save"), ImGuiTreeNodeFlags_DefaultOpen))
-					{
-						UI::beginPropertyColumns();
-						UI::addCheckboxProperty(getString("auto_save_enable"), config.autoSaveEnabled);
-						UI::addIntProperty(getString("auto_save_interval"), config.autoSaveInterval);
-						UI::addIntProperty(getString("auto_save_count"), config.autoSaveMaxCount);
-						UI::endPropertyColumns();
-					}
-
 					if (ImGui::CollapsingHeader(getString("theme"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();

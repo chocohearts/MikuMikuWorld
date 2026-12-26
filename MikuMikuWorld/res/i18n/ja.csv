@@ -31,7 +31,6 @@ vsync, VSync（垂直同期）
 show_fps, FPS情報を表示
 fullscreen, 全画面
 debug, デバッグ
-create_auto_save, オートセーブを実行
 help, ヘルプ
 about, 概要
 
@@ -47,9 +46,6 @@ ask_save, 譜面を保存しますか？
 warn_unsaved, 保存されていない変更は失われます。
 save_changes, 保存する
 discard_changes, 保存しない
-startup_warning, 警告
-startup_warning_hide, 今後この警告を表示しない
-startup_warning_confirm, 確認しました
 score_file, 譜面ファイル
 export_successful, エクスポートが完了しました
 export_anyway, このままエクスポート
@@ -68,10 +64,6 @@ general, 一般
 key_config, キーコンフィグ
 language, 言語
 auto, 自動
-auto_save, オートセーブ
-auto_save_enable, オートセーブ
-auto_save_interval, オートセーブの間隔（分）
-auto_save_count, オートセーブの最大保存数
 accent_color, アクセント色
 accent_color_help, 適用するアクセント色を選択して下さい。一番左の色は下の設定からカスタマイズできます。
 select_accent_color, カスタム色

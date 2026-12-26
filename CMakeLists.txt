@@ -125,7 +125,6 @@ if(APPLE)
         COMMAND ${CMAKE_COMMAND} -E rm -f
             "$<TARGET_FILE_DIR:MikuMikuWorld>/app_config.json"
             "$<TARGET_FILE_DIR:MikuMikuWorld>/imgui_config.ini"
-        COMMAND ${CMAKE_COMMAND} -E remove_directory "$<TARGET_FILE_DIR:MikuMikuWorld>/auto_save"
         COMMAND ${CMAKE_COMMAND} -E remove_directory "$<TARGET_FILE_DIR:MikuMikuWorld>/library"
         COMMAND /usr/bin/codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:MikuMikuWorld>"
         VERBATIM

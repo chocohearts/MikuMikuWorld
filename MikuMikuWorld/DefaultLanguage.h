@@ -36,7 +36,6 @@ namespace MikuMikuWorld
 		{"show_fps", "Show FPS"},
 		{"fullscreen", "Full Screen"},
 		{"debug", "Debug"},
-		{"create_auto_save", "Create Auto Save"},
 		{"help", "Help"},
 		{"about", "About"},
 
@@ -52,9 +51,6 @@ namespace MikuMikuWorld
 		{"warn_unsaved", "Any unsaved changes will be lost."},
 		{"save_changes", "Save Changes"},
 		{"discard_changes", "Discard Changes"},
-		{"startup_warning", "Warning"},
-		{"startup_warning_hide", "Do not show this warning again"},
-		{"startup_warning_confirm", "I Understand"},
 		{"score_file", "Score file"},
 		{"export_successful", "The export completed successfully"},
 		{"export_anyway", "Export Anyway"},
@@ -73,10 +69,6 @@ namespace MikuMikuWorld
 		{"key_config", "Key Config"},
 		{"language", "Language"},
 		{"auto", "Auto"},
-		{"auto_save", "Auto Save"},
-		{"auto_save_enable", "Auto Save Enabled"},
-		{"auto_save_interval", "Auto Save Interval (min)"},
-		{"auto_save_count", "Maximum Auto Save Entries"},
 		{"theme", "Theme"},
 		{"base_theme", "Base Theme"},
 		{"theme_light", "Light"},
@@ -126,7 +118,7 @@ namespace MikuMikuWorld
 		{"notes_skin", "Notes Skin"},
 		{"select_engine", "Select an engine"},
 		{"compress", "Compress"},
-		{"score_partially_missing", "Some of part of the score the might be missing!"},
+		{"score_partially_missing", "Some of the score might be missing!"},
 
 		// Score editor
 		{"chart_properties", "Chart Properties"},

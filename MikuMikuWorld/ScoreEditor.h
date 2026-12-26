@@ -27,8 +27,6 @@ namespace MikuMikuWorld
 		ScoreSerializeWindow serializeWindow;
 		Effect::DebugEffectView debugEffectView{};
 
-		Stopwatch autoSaveTimer;
-		std::string autoSavePath;
 		bool showImGuiDemoWindow{false};
 
 		std::future<void> loadMusicFuture{};
@@ -50,8 +48,6 @@ namespace MikuMikuWorld
 		void exportScore();
 		bool saveAs();
 		bool trySave(std::string);
-		void autoSave();
-		int deleteOldAutoSave(int count);
 		size_t updateRecentFilesList(const std::string& entry);
 
 		void drawMenubar();

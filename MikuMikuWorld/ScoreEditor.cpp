@@ -45,9 +45,6 @@ namespace MikuMikuWorld
 		timeline.setDivision(config.division);
 		timeline.setZoom(config.zoom);
 
-		autoSavePath = Application::getUserDataDir() + "auto_save";
-		autoSaveTimer.reset();
-
 		preview.loadNoteEffects(context.scorePreviewDrawData.effectView);
 	}
 
@@ -169,12 +166,6 @@ namespace MikuMikuWorld
 			asyncLoadMusic(propertiesWindow.pendingLoadMusicFilename);
 			propertiesWindow.isPendingLoadMusic = false;
 			propertiesWindow.pendingLoadMusicFilename.clear();
-		}
-
-		if (config.autoSaveEnabled && autoSaveTimer.elapsedMinutes() >= config.autoSaveInterval)
-		{
-			autoSave();
-			autoSaveTimer.reset();
 		}
 
 		if (recentFileNotFoundDialog.update() == DialogResult::Yes)
@@ -595,15 +586,6 @@ namespace MikuMikuWorld
 				ImGui::MenuItem("ImGui Demo Window", NULL, &showImGuiDemoWindow);
 #endif
 
-				if (ImGui::MenuItem("Auto Save"))
-					autoSave();
-
-				if (ImGui::MenuItem("Delete Old Auto Save (1)"))
-					deleteOldAutoSave(1);
-
-				if (ImGui::MenuItem("Delete Old Auto Save (Max)"))
-					deleteOldAutoSave(config.autoSaveMaxCount);
-
 				bool audioRunning = context.audio.isEngineStarted();
 				if (ImGui::MenuItem(audioRunning ? "Stop Audio" : "Start Audio",
 					audioRunning ? ICON_FA_VOLUME_UP : ICON_FA_VOLUME_MUTE))
@@ -756,63 +738,6 @@ namespace MikuMikuWorld
 #elif defined(__APPLE__)
 		std::system("open https://github.com/crash5band/MikuMikuWorld/wiki");
 #endif
-	}
-
-	void ScoreEditor::autoSave()
-	{
-#ifdef _WIN32
-		std::wstring wAutoSaveDir = IO::mbToWideStr(autoSavePath);
-		std::filesystem::create_directory(wAutoSaveDir);
-#else
-		std::filesystem::create_directory(autoSavePath);
-#endif
-
-		context.score.metadata = context.workingData.toScoreMetadata();
-		NativeScoreSerializer().serialize(context.score, autoSavePath + "/mmw_auto_save_" + Utilities::getCurrentDateTime() + MMWS_EXTENSION);
-		
-		int mmwsCount = 0;
-#ifdef _WIN32
-		for (const auto& file : std::filesystem::directory_iterator(wAutoSaveDir))
-#else
-		for (const auto& file : std::filesystem::directory_iterator(autoSavePath))
-#endif
-		{
-			std::string extension = file.path().extension().string();
-			std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
-			mmwsCount += static_cast<int>(extension == MMWS_EXTENSION);
-		}
-		
-		if (mmwsCount > config.autoSaveMaxCount)
-			deleteOldAutoSave(mmwsCount - config.autoSaveMaxCount);
-	}
-
-	int ScoreEditor::deleteOldAutoSave(int count)
-	{
-		std::wstring wAutoSaveDir = IO::mbToWideStr(autoSavePath);
-		if (!std::filesystem::exists(wAutoSaveDir))
-			return 0;
-
-		// get mmws files
-		using entry = std::filesystem::directory_entry;
-		std::vector<entry> deleteFiles;
-		for (const auto& file : std::filesystem::directory_iterator(wAutoSaveDir))
-		{
-			std::string extension = file.path().extension().string();
-			std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
-			if (extension == MMWS_EXTENSION)
-				deleteFiles.push_back(file);
-		}
-
-		// sort files by modification date
-		std::sort(deleteFiles.begin(), deleteFiles.end(), [](const entry& f1, const entry& f2) {
-			return f1.last_write_time() < f2.last_write_time();
-		});
-
-		int deleteCount = std::min(static_cast<int>(deleteFiles.size()), count);
-		for (int i = 0; i < deleteCount; i++)
-			std::filesystem::remove(deleteFiles[i]);
-		
-		return deleteCount;
 	}
 
 	void ScoreEditor::loadPresets()

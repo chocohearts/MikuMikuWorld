@@ -72,7 +72,6 @@ namespace MikuMikuWorld
 		bool fullScreen;
 		bool vsync;
 		bool showFPS;
-		bool hideStartupWarning;
 		int accentColor;
 		Color userColor;
 		BaseTheme baseTheme;
@@ -99,9 +98,6 @@ namespace MikuMikuWorld
 		bool drawWaveform;
 		bool hideStepOutlinesInPlayback;
 		bool stopAtEnd;
-		bool autoSaveEnabled;
-		int autoSaveInterval;
-		int autoSaveMaxCount;
 		float masterVolume;
 		float bgmVolume;
 		float seVolume;
