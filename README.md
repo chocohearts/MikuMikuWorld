@@ -1,4 +1,10 @@
 # MikuMikuWorld
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-Only-0078D6">
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/chocohearts/MikuMikuWorld" alt="License"></a> 
+  <a href="https://github.com/chocohearts/MikuMikuWorld/releases/"><img src="https://img.shields.io/github/downloads/chocohearts/MikuMikuWorld/total" alt="Releases"></a> 
+  <a href="https://github.com/chocohearts/MikuMikuWorld/stargazers"><img src="https://img.shields.io/github/stars/chocohearts/MikuMikuWorld?style=flat&amp;color=yellow" alt="Stargazers"></a>
+</p>
 
 A custom chart editor and previewer for **Project SEKAI: Colorful Stage! feat. Hatsune Miku**.
 
