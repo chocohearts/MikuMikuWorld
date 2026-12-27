@@ -175,6 +175,7 @@ jacket, 封面
 music_video, 2DMV
 music_video_offset, 2DMV 延遲
 music_video_span_full_width, 鋪滿寬度
+music_video_line, MV 線條
 music_video_load_failed, 無法開啟此2DMV。
 audio, 音訊
 music_file, 音訊檔案

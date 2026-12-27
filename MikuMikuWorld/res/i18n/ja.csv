@@ -171,6 +171,7 @@ jacket, ジャケット
 music_video, 2DMV
 music_video_offset, 2DMVオフセット
 music_video_span_full_width, 横幅いっぱいに表示
+music_video_line, MVライン
 music_video_load_failed, この2DMVを開けませんでした。
 audio, 音源
 music_file, 音源ファイル

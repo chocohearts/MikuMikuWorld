@@ -550,8 +550,8 @@ namespace MikuMikuWorld
 
 	DialogResult AboutDialog::update()
 	{
-		constexpr const char* PROJECT_URL = "https://github.com/watagashi-uni/External-Unofficial-ChartMaker";
-		constexpr const char* PROJECT_LABEL = "watagashi-uni/External-Unofficial-ChartMaker";
+		constexpr const char* PROJECT_URL = "https://github.com/chocohearts/MikuMikuWorld";
+		constexpr const char* PROJECT_LABEL = "chocohearts/MikuMikuWorld";
 		constexpr const char* MIKUMIKUWORLD_LICENSE =
 			"MIT License\n"
 			"\n"
@@ -1190,6 +1190,7 @@ namespace MikuMikuWorld
 					{
 						UI::beginPropertyColumns();
 						UI::addCheckboxProperty(getString("music_video_span_full_width"), config.pvMusicVideoSpanFullWidth);
+						UI::addCheckboxProperty(getString("music_video_line"), config.pvMusicVideoLine);
 						UI::endPropertyColumns();
 					}
 

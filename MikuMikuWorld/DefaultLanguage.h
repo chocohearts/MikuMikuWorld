@@ -176,6 +176,7 @@ namespace MikuMikuWorld
 		{"music_video", "2DMV"},
 		{"music_video_offset", "2DMV Offset"},
 		{"music_video_span_full_width", "Span Full Width"},
+		{"music_video_line", "MV Line"},
 		{"music_video_load_failed", "This 2DMV could not be opened."},
 		{"pjsk_moe", "Browse"},
 		{"browse_pjsk_moe", "Browse pjsk.moe Charts"},

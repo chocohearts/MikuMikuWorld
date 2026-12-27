@@ -571,6 +571,13 @@ namespace MikuMikuWorld
 						drawList->AddRectFilled(boundaries.Min, boundaries.Max, IM_COL32_BLACK);
 
 					drawList->AddImage((ImTextureID)(size_t)musicVideo.getTexture(), videoPos, videoPos + videoSize, { 0, 0 }, { 1, 1 }, tint);
+
+					if (config.pvMusicVideoLine)
+					{
+						const int mvLineIndex = ResourceManager::getTexture("mv_line");
+						if (mvLineIndex != -1 && ResourceManager::textures[mvLineIndex].getID() != 0)
+							drawList->AddImage((ImTextureID)(size_t)ResourceManager::textures[mvLineIndex].getID(), videoPos, videoPos + videoSize, { 0, 0 }, { 1, 1 }, IM_COL32_WHITE);
+					}
 				}
 				else
 				{

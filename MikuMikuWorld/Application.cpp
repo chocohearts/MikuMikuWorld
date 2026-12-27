@@ -417,6 +417,7 @@ namespace MikuMikuWorld
 		ResourceManager::loadTexture(editorAssetsDir + "timeline_tools.png");
 		ResourceManager::loadTexture(editorAssetsDir + "note_stats.png");
 		ResourceManager::loadTexture(editorAssetsDir + "stage.png");
+		ResourceManager::loadTexture(editorAssetsDir + "mv_line.png");
 		const std::string comboAssetsDir = editorAssetsDir + "combo/";
 		ResourceManager::loadTexture(comboAssetsDir + "pt.png");
 		ResourceManager::loadTexture(comboAssetsDir + "pe.png");

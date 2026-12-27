@@ -430,6 +430,15 @@ namespace MikuMikuWorld
 		const auto videoPos = Engine::quadvPos(left, left + quadWidth, top, top + quadHeight);
 		renderer->pushQuad(videoPos, Engine::quadvPos(0, 1, 0, 1),
 			DirectX::XMMatrixIdentity(), DirectX::XMFLOAT4(brightness, brightness, brightness, 1), static_cast<int>(video.getTexture()), -10);
+
+		// The MV line overlay sits directly in front of the 2DMV, below the stage and the notes.
+		if (config.pvMusicVideoLine)
+		{
+			const Texture* mvLine = getEditorTexture("mv_line.png");
+			if (mvLine && mvLine->getID() != 0)
+				renderer->pushQuad(videoPos, Engine::quadvPos(0, 1, 0, 1),
+					DirectX::XMMatrixIdentity(), DirectX::XMFLOAT4(1.f, 1.f, 1.f, 1.f), static_cast<int>(mvLine->getID()), -9);
+		}
 	}
 
 	void ScorePreviewWindow::update(ScoreContext& context, Renderer* renderer)

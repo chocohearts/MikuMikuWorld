@@ -114,6 +114,7 @@ namespace MikuMikuWorld
 		float pvStageOpacity;
 		float pvBackgroundBrightness;
 		bool pvMusicVideoSpanFullWidth;
+		bool pvMusicVideoLine;
 		int pvEffectsProfile;
 		int notesSkin;
 		bool pvDrawToolbar;
