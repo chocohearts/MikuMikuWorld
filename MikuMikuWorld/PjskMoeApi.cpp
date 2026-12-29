@@ -751,29 +751,50 @@ namespace MikuMikuWorld::PjskMoe
 			return result;
 		}
 
-		// 2DMV
+		// 2DMV or original MV
 		if (progress)
 			progress->stage.store(3);
 
 		std::string videoPath;
-		if (music.has2DMV())
+		if (music.hasMusicVideo())
 		{
 			const std::string path = directory + "2dmv_" + paddedId + ".mp4";
-			const std::string relativePath = IO::formatString("live/2dmode/sekai_mv/%s/%s.mp4", paddedId.c_str(), paddedId.c_str());
-			error.clear();
-			const bool cached = IO::File::exists(path);
-			if (cached || (probeAsset(request.server, relativePath) && downloadAsset(request.server, relativePath, path, progress.get(), error)))
+
+			// A 2DMV lives in the sekai_mv folder; an original MV lives in the original_mv folder.
+			// Songs with both prefer the 2DMV and fall back to the original MV.
+			std::vector<std::string> relativePaths;
+			if (music.has2DMV())
+				relativePaths.push_back(IO::formatString("live/2dmode/sekai_mv/%s/%s.mp4", paddedId.c_str(), paddedId.c_str()));
+			if (music.hasOriginalMV())
+				relativePaths.push_back(IO::formatString("live/2dmode/original_mv/%s/%s.mp4", paddedId.c_str(), paddedId.c_str()));
+
+			if (IO::File::exists(path))
 			{
 				videoPath = path;
 			}
-			else if (cancelled())
+			else
 			{
-				result.error = "Cancelled";
-				return result;
-			}
-			else if (!error.empty())
-			{
-				result.warnings.push_back("2DMV: " + error);
+				for (const std::string& relativePath : relativePaths)
+				{
+					error.clear();
+					if (probeAsset(request.server, relativePath) && downloadAsset(request.server, relativePath, path, progress.get(), error))
+					{
+						videoPath = path;
+						break;
+					}
+					if (cancelled())
+						break;
+				}
+
+				if (videoPath.empty() && cancelled())
+				{
+					result.error = "Cancelled";
+					return result;
+				}
+				if (videoPath.empty() && !error.empty())
+				{
+					result.warnings.push_back("2DMV: " + error);
+				}
 			}
 		}
 		if (cancelled())

@@ -206,6 +206,7 @@ skill, 技能
 increase_note_size, 增大音符宽度
 decrease_note_size, 减小音符宽度
 hi_speed, 变速
+interpolate_hi_speeds, 插值变速
 edit_hi_speed, 编辑变速
 hi_speed_speed, 变速倍率
 se_volume, SE 音量

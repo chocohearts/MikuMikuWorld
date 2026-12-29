@@ -521,6 +521,9 @@ namespace MikuMikuWorld
 			if (ImGui::MenuItem(getString("split_hold"), NULL, false, context.selectionHasAnyStep() && context.selectedNotes.size() == 1))
 				context.splitHoldInSelection();
 
+			if (getSelectedHiSpeedIndices(context).size() == 2 && ImGui::MenuItem(getString("interpolate_hi_speeds")))
+				interpolateSelectedHiSpeeds(context);
+
 			ImGui::EndPopup();
 		}
 	}
@@ -3162,6 +3165,63 @@ namespace MikuMikuWorld
 			context.pushHistory("Paste hi-speed change", prev, context.score);
 		}
 
+		return true;
+	}
+
+	bool ScoreEditorTimeline::interpolateSelectedHiSpeeds(ScoreContext& context)
+	{
+		const std::vector<int> indices = getSelectedHiSpeedIndices(context);
+		if (indices.size() != 2)
+			return false;
+
+		const HiSpeedChange start = context.score.hiSpeedChanges[indices[0]];
+		const HiSpeedChange end = context.score.hiSpeedChanges[indices[1]];
+		if (end.tick <= start.tick)
+			return false;
+
+		const int ticksPerDivision = std::max(1, TICKS_PER_BEAT / std::max(1, division / 4));
+		const float tickRange = static_cast<float>(end.tick - start.tick);
+
+		Score prev = context.score;
+		std::vector<HiSpeedChange> result;
+		result.reserve(context.score.hiSpeedChanges.size() + static_cast<size_t>(tickRange / ticksPerDivision));
+
+		for (const HiSpeedChange& hiSpeed : context.score.hiSpeedChanges)
+		{
+			// Keep the endpoints and every change outside of the interpolated range
+			if (hiSpeed.tick <= start.tick || hiSpeed.tick >= end.tick)
+				result.push_back(hiSpeed);
+		}
+
+		for (int tick = start.tick + ticksPerDivision; tick < end.tick; tick += ticksPerDivision)
+		{
+			const float ratio = static_cast<float>(tick - start.tick) / tickRange;
+			const float speed = start.speed + (end.speed - start.speed) * ratio;
+			result.push_back({ tick, speed });
+		}
+
+		std::sort(result.begin(), result.end(),
+			[](const HiSpeedChange& left, const HiSpeedChange& right) { return left.tick < right.tick; });
+
+		bool changed = result.size() != context.score.hiSpeedChanges.size();
+		if (!changed)
+		{
+			for (size_t i = 0; i < result.size(); ++i)
+			{
+				if (result[i].tick != context.score.hiSpeedChanges[i].tick ||
+					std::abs(result[i].speed - context.score.hiSpeedChanges[i].speed) > 0.0001f)
+				{
+					changed = true;
+					break;
+				}
+			}
+		}
+
+		if (!changed)
+			return false;
+
+		context.score.hiSpeedChanges = std::move(result);
+		context.pushHistory("Interpolate hi-speeds", prev, context.score);
 		return true;
 	}
 

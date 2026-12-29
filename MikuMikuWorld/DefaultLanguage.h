@@ -119,6 +119,10 @@ namespace MikuMikuWorld
 		{"select_engine", "Select an engine"},
 		{"compress", "Compress"},
 		{"score_partially_missing", "Some of the score might be missing!"},
+		{"preview_draw_score_hud", "Draw Preview Score HUD"},
+		{"preview_draw_life_hud", "Draw Preview Life HUD"},
+		{"preview_draw_combo", "Draw Preview Combo"},
+		{"preview_draw_perfect", "Draw Preview Judgement"},
 
 		// Score editor
 		{"chart_properties", "Chart Properties"},
@@ -230,6 +234,7 @@ namespace MikuMikuWorld
 		{"increase_note_size", "Increase Note Size"},
 		{"decrease_note_size", "Decrease Note Size"},
 		{"hi_speed", "Hi-Speed"},
+		{"interpolate_hi_speeds", "Interpolate Hi-Speeds"},
 		{"edit_hi_speed", "Edit Hi-Speed"},
 		{"hi_speed_speed", "Speed"},
 		{"se_volume", "SE Volume"},

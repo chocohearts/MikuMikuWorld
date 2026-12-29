@@ -330,7 +330,7 @@ namespace MikuMikuWorld
 					ImGui::TableSetColumnIndex(2);
 					ImGui::TextUnformatted(artistText.c_str());
 					ImGui::TableSetColumnIndex(3);
-					ImGui::TextUnformatted(music.has2DMV() ? "2D" : "");
+					ImGui::TextUnformatted(music.hasMusicVideo() ? "2D" : "");
 					ImGui::PopID();
 				}
 			}
@@ -377,7 +377,7 @@ namespace MikuMikuWorld
 		ImGui::PopTextWrapPos();
 		ImGui::TextWrapped("%s: %s    %s: %d", getString("artist"), artistText.c_str(), getString("music_id"), music->id);
 		ImGui::Text("%s: %.3f s    %s: %.3f ms", getString("pjsk_moe_delay"), delaySeconds, getString("music_offset"), musicOffsetMs);
-		if (music->has2DMV())
+		if (music->hasMusicVideo())
 			ImGui::Text("%s: %.3f ms", getString("music_video_offset"), 0.0f);
 		else
 			ImGui::TextDisabled("%s: %s", getString("music_video"), getString("none"));

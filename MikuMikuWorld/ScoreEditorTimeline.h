@@ -324,6 +324,7 @@ namespace MikuMikuWorld
 		bool cutSelectedHiSpeed(ScoreContext& context);
 		bool cutSelectedSEVolume(ScoreContext& context);
 		bool pasteHiSpeed(ScoreContext& context, bool flip);
+		bool interpolateSelectedHiSpeeds(ScoreContext& context);
 		bool pasteSEVolume(ScoreContext& context, bool flip);
 
 		ScoreEditorTimeline();

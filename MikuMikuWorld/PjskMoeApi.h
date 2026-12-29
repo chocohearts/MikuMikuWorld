@@ -32,6 +32,9 @@ namespace MikuMikuWorld::PjskMoe
 
 		bool hasCategory(const char* name) const;
 		bool has2DMV() const { return hasCategory("mv_2d"); }
+		bool hasOriginalMV() const { return hasCategory("original"); }
+		// Songs with a 2DMV or an original MV have a 2D video that can be downloaded and played.
+		bool hasMusicVideo() const { return has2DMV() || hasOriginalMV(); }
 		std::string getArtist() const;
 	};
 
@@ -95,8 +98,8 @@ namespace MikuMikuWorld::PjskMoe
 	std::vector<const DifficultyInfo*> getDifficulties(const ServerData& data, int musicId);
 	const VocalInfo* getPrimaryVocal(const ServerData& data, int musicId);
 
-	// Downloads the chart, music, jacket and 2DMV (if the song has one), then parses the chart.
+	// Downloads the chart, music, jacket and 2D video (2DMV or original MV, if the song has one), then parses the chart.
 	// The music offset is the negative of the song's delay (fillerSec) so the leading filler is skipped.
-	// The 2DMV has the same leading filler and shares the music offset, so its own offset is 0.
+	// The video has the same leading filler and shares the music offset, so its own offset is 0.
 	ImportResult importChart(const ImportRequest& request, const std::shared_ptr<ImportProgress>& progress);
 }
