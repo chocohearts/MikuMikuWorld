@@ -13,9 +13,7 @@
 
 ### Score preview
 
-- Add a **Preview Judgement** option to select the judgement shown in the preview: Perfect, Great, Good, Bad, Miss, or Auto.
-- Add preview HUD options for score, life, combo, and judgement.
-- Add an **MV Line** overlay option for 2DMV playback in the preview.
+- Add a **Preview Judgement** option to select the judgement shown in the preview: Perfect, Great, Good, Bad, Miss, or Auto. If you wanna be like Nexint and play with the judgement and do sort of "judgement gimmicks"
 - Add an **Interpolate Hi-Speeds** option in the score editor.
 
 ### Chart metadata and serializers
@@ -26,6 +24,7 @@
 ### Browse pjsk.moe
 
 - Download original MVs when a 2DMV is not available, with a fallback through the available video sources.
+- Choose a singer version for your chart.
 
 ### Timeline
 
