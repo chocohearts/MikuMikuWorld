@@ -102,6 +102,28 @@ namespace MikuMikuWorld
 			uploadFrame(pixels);
 	}
 
+	void MusicVideo::updateSync(double seconds)
+	{
+		if (!decoder || decoder->getStatus() == VideoDecoderStatus::Failed)
+		{
+			inRange = false;
+			return;
+		}
+
+		// A negative time keeps the video hidden, so decode the first frame instead.
+		const unsigned char* pixels = decoder->decodeFrameSync(std::max(seconds, 0.0));
+		if (!pixels)
+		{
+			inRange = false;
+			return;
+		}
+
+		const double duration = decoder->getDuration();
+		inRange = seconds >= 0.0 && (duration <= 0.0 || seconds <= duration);
+		if (inRange)
+			uploadFrame(pixels);
+	}
+
 	void MusicVideo::uploadFrame(const unsigned char* pixels)
 	{
 		const int width = decoder->getWidth();

@@ -183,10 +183,12 @@ namespace MikuMikuWorld
 		std::vector<SpeedRatioLabelDrawData> drawSpeedRatioLabels;
 		std::vector<HiSpeedControlDrawData> hiSpeedControlRects;
 		std::vector<HiSpeedControlDrawData> seVolumeControlRects;
+		std::vector<HiSpeedControlDrawData> judgeTypeControlRects;
 		std::unordered_set<std::string> playingNoteSounds;
 		std::array<char, 32> noteSpeedRatioInput{};
 		std::unordered_set<int> selectedHiSpeedTicks;
 		std::unordered_set<int> selectedSEVolumeTicks;
+		std::unordered_set<int> selectedJudgeTypeTicks;
 		static constexpr float audioLookAhead = 0.05f;
 
 		Debug::DebugRenderStats renderStats;
@@ -219,6 +221,8 @@ namespace MikuMikuWorld
 		bool hiSpeedControl(ScoreContext& context, int tick, float speed, bool enabled);
 		bool seVolumeControl(ScoreContext& context, const SEVolumeChange& seVolume);
 		bool seVolumeControl(ScoreContext& context, int tick, float volume, bool enabled);
+		bool judgeTypeControl(ScoreContext& context, const JudgeTypeChange& judgeType);
+		bool judgeTypeControl(ScoreContext& context, int tick, int judgeType, bool enabled);
 
 		void drawInputNote(Renderer* renderer);
 		void previewInput(EditArgs& edit, Renderer* renderer);
@@ -238,6 +242,7 @@ namespace MikuMikuWorld
 		void contextMenu(ScoreContext& context);
 		std::vector<int> getSelectedHiSpeedIndices(const ScoreContext& context) const;
 		std::vector<int> getSelectedSEVolumeIndices(const ScoreContext& context) const;
+		std::vector<int> getSelectedJudgeTypeIndices(const ScoreContext& context) const;
 
 		int getStopTick(const Score& score) const;
 		float getStopTime(const ScoreContext& context);
@@ -259,6 +264,7 @@ namespace MikuMikuWorld
 			int editTimeSignatureDenominator = 4;
 			std::string editHiSpeed = "1.00";
 			std::string editSEVolume = "1.00";
+			int editJudgeType = 0;
 
 			inline void setEditHispeed(float value) { editHiSpeed = IO::formatFixedFloatTrimmed(value); }
 			inline void setEditSEVolume(float value) { editSEVolume = IO::formatFixedFloatTrimmed(value); }
@@ -317,15 +323,20 @@ namespace MikuMikuWorld
 		void endInsertFever(ScoreContext& context, int tick);
 		bool hasSelectedHiSpeed(const ScoreContext& context) const;
 		bool hasSelectedSEVolume(const ScoreContext& context) const;
+		bool hasSelectedJudgeType(const ScoreContext& context) const;
 		bool copySelectedHiSpeed(const ScoreContext& context);
 		bool copySelectedSEVolume(const ScoreContext& context);
+		bool copySelectedJudgeType(const ScoreContext& context);
 		bool deleteSelectedHiSpeed(ScoreContext& context);
 		bool deleteSelectedSEVolume(ScoreContext& context);
+		bool deleteSelectedJudgeType(ScoreContext& context);
 		bool cutSelectedHiSpeed(ScoreContext& context);
 		bool cutSelectedSEVolume(ScoreContext& context);
+		bool cutSelectedJudgeType(ScoreContext& context);
 		bool pasteHiSpeed(ScoreContext& context, bool flip);
 		bool interpolateSelectedHiSpeeds(ScoreContext& context);
 		bool pasteSEVolume(ScoreContext& context, bool flip);
+		bool pasteJudgeType(ScoreContext& context, bool flip);
 
 		ScoreEditorTimeline();
 	};

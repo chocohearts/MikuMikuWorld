@@ -62,6 +62,7 @@ namespace MikuMikuWorld::Engine
 		std::vector<char> hudRanks;
 		std::vector<float> hudScoreBars;
 		std::vector<float> hudJudgeTimes;
+		std::vector<int> hudJudgeTicks;
 		Effect::EffectView effectView;
 
 		void clear();

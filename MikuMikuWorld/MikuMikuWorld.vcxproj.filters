@@ -108,6 +108,12 @@
     <ClCompile Include="VideoDecoder.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="PreviewExporter.cpp">
+      <Filter>Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="ExportOverlay.cpp">
+      <Filter>Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Background.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
@@ -342,6 +348,12 @@
       <Filter>Graphics</Filter>
     </ClInclude>
     <ClInclude Include="VideoDecoder.h">
+      <Filter>Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="PreviewExporter.h">
+      <Filter>Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="ExportOverlay.h">
       <Filter>Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Background.h">

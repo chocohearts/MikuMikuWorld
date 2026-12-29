@@ -136,9 +136,9 @@ namespace MikuMikuWorld::Effect
 		void addAuraEffect(EffectType effect, const Note& note, const ScoreContext& context, float time);
 		void addLaneEffect(EffectType effect, const Note& note, const ScoreContext& context, float time);
 
-		void drawUnderNoteEffects(Renderer* renderer, float time);
+		void drawUnderNoteEffects(Renderer* renderer, float time, float alpha = 1.0f);
 		void updateEffects(const ScoreContext& context, const Camera& camera, float time);
-		void drawEffects(Renderer* renderer, float time);
+		void drawEffects(Renderer* renderer, float time, float alpha = 1.0f);
 		void update(const ScoreContext& context);
 
 		void reset();
@@ -157,8 +157,8 @@ namespace MikuMikuWorld::Effect
 		std::map<EffectType, EffectPool> effectPools;
 		std::set<int> playedEffectsNoteIds;
 
-		void drawEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time);
-		void drawUnderNoteEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time);
-		void drawParticles(const std::vector<ParticleInstance>& particles, const Particle& ref, Renderer* renderer, float time);
+		void drawEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time, float alpha);
+		void drawUnderNoteEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time, float alpha);
+		void drawParticles(const std::vector<ParticleInstance>& particles, const Particle& ref, Renderer* renderer, float time, float alpha);
 	};
 }

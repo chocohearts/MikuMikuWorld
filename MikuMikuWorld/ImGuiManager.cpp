@@ -9,6 +9,7 @@
 #include "Utilities.h"
 #include "IconsFontAwesome5.h"
 #include "Colors.h"
+#include "ExportOverlay.h"
 
 namespace MikuMikuWorld
 {
@@ -216,6 +217,7 @@ namespace MikuMikuWorld
 
 		loadFont(Application::getAppDir() + "res/fonts/NotoSansCJK-Regular.ttc", 16 * dpiScale);
 		loadIconFont(Application::getAppDir() + "res/fonts/fa-solid-900.ttf", ICON_MIN_FA, ICON_MAX_FA, 12 * dpiScale);
+		ExportOverlay::loadFonts(io.Fonts);
 	}
 
 	void ImGuiManager::initializeLayout()

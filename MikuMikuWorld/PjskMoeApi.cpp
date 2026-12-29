@@ -831,6 +831,7 @@ namespace MikuMikuWorld::PjskMoe
 		score.metadata.composer = music.composer;
 		score.metadata.arranger = music.arranger;
 		score.metadata.lyricist = music.lyricist;
+		score.metadata.vocal = request.hasVocal ? request.vocal.caption : std::string();
 		score.metadata.difficulty = normalizeDifficulty(request.difficulty);
 		score.metadata.musicFile = audioPath;
 		score.metadata.jacketFile = jacketPath;

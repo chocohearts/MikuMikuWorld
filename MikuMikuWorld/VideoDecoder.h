@@ -28,6 +28,10 @@ namespace MikuMikuWorld
 		// Returns nullptr when no new frame has arrived. The pixels stay valid until the next call.
 		const uint8_t* acquireFrame(double* framePts = nullptr);
 
+		// Decodes the frame at the given time and waits until it is ready. Use for offline export.
+		// The pixels stay valid until the next call. Returns nullptr when no frame is available.
+		const uint8_t* decodeFrameSync(double seconds, double* framePts = nullptr);
+
 		VideoDecoderStatus getStatus() const;
 
 		// The values below are only meaningful once the status is Ready

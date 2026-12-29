@@ -16,6 +16,42 @@ namespace Audio
 {
 	namespace mmw = MikuMikuWorld;
 
+	namespace
+	{
+		constexpr size_t soundEffectsCount = sizeof(mmw::SE_NAMES) / sizeof(const char*);
+		constexpr std::array<SoundFlags, soundEffectsCount> soundEffectsFlags =
+		{
+			NONE, NONE, NONE, NONE, LOOP | EXTENDABLE, NONE, NONE, NONE, NONE, LOOP | EXTENDABLE
+		};
+
+		constexpr std::array<float, soundEffectsCount> soundEffectsVolumes =
+		{
+			0.75f, 0.75f, 0.90f, 0.80f, 0.70f, 0.75f, 0.80f, 0.92f, 0.82f, 0.70f
+		};
+
+		int findSoundEffectIndex(std::string_view name)
+		{
+			for (size_t i = 0; i < soundEffectsCount; ++i)
+			{
+				if (name == mmw::SE_NAMES[i])
+					return static_cast<int>(i);
+			}
+			return -1;
+		}
+	}
+
+	float AudioManager::getSoundEffectVolume(std::string_view name)
+	{
+		const int index = findSoundEffectIndex(name);
+		return index >= 0 ? soundEffectsVolumes[index] : 1.0f;
+	}
+
+	bool AudioManager::isSoundEffectLooping(std::string_view name)
+	{
+		const int index = findSoundEffectIndex(name);
+		return index >= 0 && (soundEffectsFlags[index] & SoundFlags::LOOP) != 0;
+	}
+
 	void AudioManager::initializeAudioEngine()
 	{
 		std::string err = "";
@@ -70,17 +106,6 @@ namespace Audio
 
 	void AudioManager::loadSoundEffects()
 	{
-		constexpr size_t soundEffectsCount = sizeof(mmw::SE_NAMES) / sizeof(const char*);
-		constexpr std::array<SoundFlags, soundEffectsCount> soundEffectsFlags =
-		{
-			NONE, NONE, NONE, NONE, LOOP | EXTENDABLE, NONE, NONE, NONE, NONE, LOOP | EXTENDABLE
-		};
-
-		constexpr std::array<float, soundEffectsCount> soundEffectsVolumes =
-		{
-			0.75f, 0.75f, 0.90f, 0.80f, 0.70f, 0.75f, 0.80f, 0.92f, 0.82f, 0.70f
-		};
-
 		debugSounds.resize(soundEffectsCount * soundEffectsProfileCount);
 		
 		for (size_t index = 0; index < soundEffectsProfileCount; index++)
@@ -114,8 +139,8 @@ namespace Audio
 			// Adjust hold SE loop times for gapless playback
 			ma_uint64 holdNrmDuration = sounds[index].pool[mmw::SE_CONNECT]->getDurationInFrames();
 			ma_uint64 holdCrtDuration = sounds[index].pool[mmw::SE_CRITICAL_CONNECT]->getDurationInFrames();
-			sounds[index].pool[mmw::SE_CONNECT]->setLoopTime(3000, holdNrmDuration - 3000);
-			sounds[index].pool[mmw::SE_CRITICAL_CONNECT]->setLoopTime(3000, holdCrtDuration - 3000);
+			sounds[index].pool[mmw::SE_CONNECT]->setLoopTime(holdSoundEffectLoopMargin, holdNrmDuration - holdSoundEffectLoopMargin);
+			sounds[index].pool[mmw::SE_CRITICAL_CONNECT]->setLoopTime(holdSoundEffectLoopMargin, holdCrtDuration - holdSoundEffectLoopMargin);
 		}
 	}
 

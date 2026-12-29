@@ -181,6 +181,7 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClCompile Include="CustomScoreJsonSerializer.cpp" />
     <ClCompile Include="DebugEffectView.cpp" />
     <ClCompile Include="EffectView.cpp" />
+    <ClCompile Include="ExportOverlay.cpp" />
     <ClCompile Include="File.cpp" />
     <ClCompile Include="HistoryManager.cpp" />
     <ClCompile Include="ImGuiManager.cpp" />
@@ -199,6 +200,7 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClCompile Include="VideoDecoder.cpp">
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
+    <ClCompile Include="PreviewExporter.cpp" />
     <ClCompile Include="JsonIO.cpp" />
     <ClCompile Include="Language.cpp" />
     <ClCompile Include="Localization.cpp" />
@@ -254,6 +256,7 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClInclude Include="CustomScoreJsonSerializer.h" />
     <ClInclude Include="DebugEffectView.h" />
     <ClInclude Include="EffectView.h" />
+    <ClInclude Include="ExportOverlay.h" />
     <ClInclude Include="MinMax.h" />
     <ClInclude Include="Colors.h" />
     <ClInclude Include="Constants.h" />
@@ -286,6 +289,7 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClInclude Include="Jacket.h" />
     <ClInclude Include="MusicVideo.h" />
     <ClInclude Include="VideoDecoder.h" />
+    <ClInclude Include="PreviewExporter.h" />
     <ClInclude Include="JsonIO.h" />
     <ClInclude Include="Language.h" />
     <ClInclude Include="Localization.h" />

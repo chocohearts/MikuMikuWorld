@@ -95,6 +95,43 @@ namespace MikuMikuWorld
 		return seVolumes;
 	}
 
+	static json judgeTypeSelectionToJson(const std::vector<JudgeTypeChange>& judgeChanges)
+	{
+		json data;
+		data["judgeTypeChanges"] = json::array();
+		if (judgeChanges.empty())
+			return data;
+
+		const int baseTick = judgeChanges.front().tick;
+		for (const JudgeTypeChange& judgeType : judgeChanges)
+			data["judgeTypeChanges"].push_back({ {"tick", judgeType.tick - baseTick}, {"judgeType", judgeType.judgeType} });
+		return data;
+	}
+
+	static std::vector<JudgeTypeChange> judgeTypeSelectionFromJson(std::string_view content)
+	{
+		std::vector<JudgeTypeChange> judgeChanges;
+		if (content.empty())
+			return judgeChanges;
+
+		const json data = json::parse(content, nullptr, false);
+		if (data.is_discarded() || !jsonIO::arrayHasData(data, "judgeTypeChanges"))
+			return judgeChanges;
+
+		for (const auto& entry : data["judgeTypeChanges"])
+		{
+			if (!entry.is_object())
+				continue;
+
+			judgeChanges.push_back({
+				std::max(0, jsonIO::tryGetValue<int>(entry, "tick", 0)),
+				std::clamp(jsonIO::tryGetValue<int>(entry, "judgeType", 0), 0, judgeTypeCount - 1)
+			});
+		}
+
+		return judgeChanges;
+	}
+
 	static void drawEventControl(const EventControlDrawData& eventData)
 	{
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -421,39 +458,41 @@ namespace MikuMikuWorld
 
 			const bool hasHiSpeedSelection = this->hasSelectedHiSpeed(context);
 			const bool hasSEVolumeSelection = this->hasSelectedSEVolume(context);
+			const bool hasJudgeTypeSelection = this->hasSelectedJudgeType(context);
 			const bool hasNoteSelection = !context.selectedNotes.empty();
-			const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || hasNoteSelection;
+			const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || hasJudgeTypeSelection || hasNoteSelection;
 
 			if (ImGui::MenuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
 			{
 				const bool deletedHiSpeed = deleteSelectedHiSpeed(context);
 				const bool deletedSEVolume = deleteSelectedSEVolume(context);
-				if (!deletedHiSpeed && !deletedSEVolume)
+				const bool deletedJudgeType = deleteSelectedJudgeType(context);
+				if (!deletedHiSpeed && !deletedSEVolume && !deletedJudgeType)
 					context.deleteSelection();
 			}
 
 			ImGui::Separator();
 			if (ImGui::MenuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
 			{
-				if (!cutSelectedHiSpeed(context) && !cutSelectedSEVolume(context))
+				if (!cutSelectedHiSpeed(context) && !cutSelectedSEVolume(context) && !cutSelectedJudgeType(context))
 					context.cutSelection();
 			}
 
 			if (ImGui::MenuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
 			{
-				if (!copySelectedHiSpeed(context) && !copySelectedSEVolume(context))
+				if (!copySelectedHiSpeed(context) && !copySelectedSEVolume(context) && !copySelectedJudgeType(context))
 					context.copySelection();
 			}
 
 			if (ImGui::MenuItem(getString("paste"), ToShortcutString(config.input.paste)))
 			{
-				if (!pasteHiSpeed(context, false) && !pasteSEVolume(context, false))
+				if (!pasteHiSpeed(context, false) && !pasteSEVolume(context, false) && !pasteJudgeType(context, false))
 					context.paste(false);
 			}
 
 			if (ImGui::MenuItem(getString("flip_paste"), ToShortcutString(config.input.flipPaste)))
 			{
-				if (!pasteHiSpeed(context, true) && !pasteSEVolume(context, true))
+				if (!pasteHiSpeed(context, true) && !pasteSEVolume(context, true) && !pasteJudgeType(context, true))
 					context.paste(true);
 			}
 
@@ -632,6 +671,7 @@ namespace MikuMikuWorld
 							context.selectedNotes.clear();
 							selectedHiSpeedTicks.clear();
 							selectedSEVolumeTicks.clear();
+							selectedJudgeTypeTicks.clear();
 						}
 					}
 
@@ -671,6 +711,7 @@ namespace MikuMikuWorld
 					context.selectedNotes.clear();
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 				}
 
 				for (const auto& [id, note] : context.score.notes)
@@ -710,11 +751,23 @@ namespace MikuMikuWorld
 								selectedSEVolumeTicks.insert(seVolumeRect.tick);
 						}
 					}
+
+					for (const HiSpeedControlDrawData& judgeRect : judgeTypeControlRects)
+					{
+						if (right > judgeRect.minX && left < judgeRect.maxX && isWithinRange(judgeRect.tick, startTick, endTick))
+						{
+							if (io.KeyAlt)
+								selectedJudgeTypeTicks.erase(judgeRect.tick);
+							else
+								selectedJudgeTypeTicks.insert(judgeRect.tick);
+						}
+					}
 				}
 				else
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 				}
 
 				dragging = false;
@@ -826,6 +879,7 @@ namespace MikuMikuWorld
 			eventControlCursor.clear();
 			hiSpeedControlRects.clear();
 			seVolumeControlRects.clear();
+			judgeTypeControlRects.clear();
 
 			// Update bpm changes
 			for (int index = 0; index < context.score.tempoChanges.size(); ++index)
@@ -835,6 +889,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					eventEdit.editIndex = index;
 					eventEdit.editBpm = tempo.bpm;
 					eventEdit.type = EventType::Bpm;
@@ -849,6 +904,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					eventEdit.editIndex = measure;
 					eventEdit.editTimeSignatureNumerator = ts.numerator;
 					eventEdit.editTimeSignatureDenominator = ts.denominator;
@@ -864,6 +920,7 @@ namespace MikuMikuWorld
 				if (hiSpeedControl(context, hiSpeed))
 				{
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					eventEdit.editIndex = index;
 					eventEdit.editTick = hiSpeed.tick;
 					eventEdit.setEditHispeed(hiSpeed.speed);
@@ -887,6 +944,23 @@ namespace MikuMikuWorld
 				}
 			}
 
+			// Update judgement type changes
+			for (int index = 0; index < context.score.judgeTypeChanges.size(); ++index)
+			{
+				JudgeTypeChange& judgeType = context.score.judgeTypeChanges[index];
+				if (judgeTypeControl(context, judgeType))
+				{
+					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
+					eventEdit.editIndex = index;
+					eventEdit.editTick = judgeType.tick;
+					eventEdit.editJudgeType = judgeType.judgeType;
+					eventEdit.type = EventType::JudgeType;
+					ImGui::OpenPopup("edit_event");
+				}
+			}
+
 			// Update song boundaries
 			if (context.audio.isMusicInitialized())
 			{
@@ -906,6 +980,7 @@ namespace MikuMikuWorld
 			{
 				selectedHiSpeedTicks.clear();
 				selectedSEVolumeTicks.clear();
+				selectedJudgeTypeTicks.clear();
 				eventEdit.editIndex = -1;
 				eventEdit.type = EventType::Fever;
 				ImGui::OpenPopup("edit_event");
@@ -918,6 +993,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					eventEdit.editIndex = index;
 					eventEdit.type = EventType::Skill;
 					ImGui::OpenPopup("edit_event");
@@ -942,6 +1018,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 				}
 				context.currentTick = hoverTick;
 				lastSelectedTick = context.currentTick;
@@ -1400,6 +1477,18 @@ namespace MikuMikuWorld
 				[](const auto& a, const auto& b) { return a.tick < b.tick; });
 			context.pushHistory("Insert SE volume change", prev, context.score);
 		}
+		else if (currentMode == TimelineMode::InsertJudgeType)
+		{
+			for (const auto& judgeType : context.score.judgeTypeChanges)
+				if (judgeType.tick == hoverTick)
+					return;
+
+			Score prev = context.score;
+			context.score.judgeTypeChanges.push_back({ hoverTick, std::clamp(edit.judgeType, 0, judgeTypeCount - 1) });
+			std::sort(context.score.judgeTypeChanges.begin(), context.score.judgeTypeChanges.end(),
+				[](const auto& a, const auto& b) { return a.tick < b.tick; });
+			context.pushHistory("Insert judgement type change", prev, context.score);
+		}
 	}
 
 	void ScoreEditorTimeline::insertSkill(ScoreContext& context, int tick)
@@ -1517,6 +1606,9 @@ namespace MikuMikuWorld
 		case TimelineMode::InsertSEVolume:
 			eventControl(hoverTick, seVolumeColor, IO::formatString("SE %s", IO::formatFixedFloatTrimmed(edit.seVolume).c_str()).c_str(), true, false);
 			break;
+		case TimelineMode::InsertJudgeType:
+			eventControl(hoverTick, judgeColor, IO::formatString("JUDGE %s", getString(judgeTypes[std::clamp(edit.judgeType, 0, judgeTypeCount - 1)])).c_str(), true, false);
+			break;
 		default:
 			drawNote(inputNotes.tap, renderer, hoverTint);
 			break;
@@ -1559,6 +1651,7 @@ namespace MikuMikuWorld
 		case TimelineMode::InsertTimeSign:
 		case TimelineMode::InsertHiSpeed:
 		case TimelineMode::InsertSEVolume:
+		case TimelineMode::InsertJudgeType:
 			insertEvent(context, edit);
 			break;
 
@@ -1724,6 +1817,7 @@ namespace MikuMikuWorld
 
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					context.selectedNotes.insert(note.ID);
 
 					if (io.KeyAlt && context.isNoteSelected(note))
@@ -2379,6 +2473,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					return false;
 				}
 
@@ -2386,6 +2481,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					selectedHiSpeedTicks.insert(tick);
 				}
 				else if (io.KeyAlt)
@@ -2434,6 +2530,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					return false;
 				}
 
@@ -2441,6 +2538,7 @@ namespace MikuMikuWorld
 				{
 					selectedHiSpeedTicks.clear();
 					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
 					selectedSEVolumeTicks.insert(tick);
 				}
 				else if (io.KeyAlt)
@@ -2450,6 +2548,64 @@ namespace MikuMikuWorld
 				else
 				{
 					selectedSEVolumeTicks.insert(tick);
+				}
+			}
+
+			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+				return true;
+		}
+
+		return false;
+	}
+
+	bool ScoreEditorTimeline::judgeTypeControl(ScoreContext& context, const JudgeTypeChange& judgeType)
+	{
+		return judgeTypeControl(context, judgeType.tick, judgeType.judgeType, !playing);
+	}
+
+	bool ScoreEditorTimeline::judgeTypeControl(ScoreContext& context, int tick, int judgeType, bool enabled)
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { 1, 0 });
+		const float frameHeight = ImGui::GetFrameHeightWithSpacing();
+		ImGui::PopStyleVar();
+		const float posY = floorf(position.y - tickToPosition(tick) + visualOffset - frameHeight);
+		if (posY + frameHeight < boundaries.Min.y || posY > boundaries.Max.y)
+			return false;
+
+		const int type = std::clamp(judgeType, 0, judgeTypeCount - 1);
+		std::string txt = IO::formatString("JUDGE %s", getString(judgeTypes[type]));
+		eventControl(tick, judgeColor, txt.c_str(), true, enabled, selectedJudgeTypeTicks.find(tick) != selectedJudgeTypeTicks.end() && !playing);
+		const ImVec2 rectMin = ImGui::GetItemRectMin();
+		const ImVec2 rectMax = ImGui::GetItemRectMax();
+		judgeTypeControlRects.push_back({ tick, rectMin.x - position.x, rectMax.x - position.x });
+
+		if (enabled && ImGui::IsItemHovered())
+		{
+			if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+			{
+				const ImGuiIO& io = ImGui::GetIO();
+				if (!context.selectedNotes.empty())
+				{
+					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
+					return false;
+				}
+
+				if (!io.KeyCtrl && !io.KeyAlt)
+				{
+					selectedHiSpeedTicks.clear();
+					selectedSEVolumeTicks.clear();
+					selectedJudgeTypeTicks.clear();
+					selectedJudgeTypeTicks.insert(tick);
+				}
+				else if (io.KeyAlt)
+				{
+					selectedJudgeTypeTicks.erase(tick);
+				}
+				else
+				{
+					selectedJudgeTypeTicks.insert(tick);
 				}
 			}
 
@@ -2649,6 +2805,48 @@ namespace MikuMikuWorld
 					selectedSEVolumeTicks.erase(seVolume.tick);
 					context.score.seVolumeChanges.erase(seVolumeIt);
 					context.pushHistory("Remove SE volume change", prev, context.score);
+				}
+			}
+			else if (eventEdit.type == EventType::JudgeType)
+			{
+				auto judgeTypeIt = std::find_if(context.score.judgeTypeChanges.begin(), context.score.judgeTypeChanges.end(),
+					[this](const JudgeTypeChange& judgeType)
+					{
+						return judgeType.tick == eventEdit.editTick;
+					});
+				if (judgeTypeIt == context.score.judgeTypeChanges.end())
+				{
+					ImGui::CloseCurrentPopup();
+					ImGui::EndPopup();
+					return;
+				}
+
+				UI::beginPropertyColumns();
+				label = getString("judge_type");
+				if (appearing)
+					ImGui::SetColumnWidth(0, ImGui::CalcTextSize(label).x + ImGui::GetCursorPosX() + style.ItemSpacing.x);
+				ImGui::PushID(eventEdit.editTick);
+				const int prevJudgeType = judgeTypeIt->judgeType;
+				UI::addSelectProperty(label, eventEdit.editJudgeType, judgeTypes, judgeTypeCount);
+				JudgeTypeChange& judgeType = *judgeTypeIt;
+				if (eventEdit.editJudgeType != prevJudgeType)
+				{
+					Score prev = context.score;
+					judgeType.judgeType = std::clamp(eventEdit.editJudgeType, 0, judgeTypeCount - 1);
+					eventEdit.editJudgeType = judgeType.judgeType;
+					context.pushHistory("Change judgement type", prev, context.score);
+				}
+				ImGui::PopID();
+				UI::endPropertyColumns();
+
+				ImGui::Separator();
+				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				{
+					ImGui::CloseCurrentPopup();
+					Score prev = context.score;
+					selectedJudgeTypeTicks.erase(judgeType.tick);
+					context.score.judgeTypeChanges.erase(judgeTypeIt);
+					context.pushHistory("Remove judgement type change", prev, context.score);
 				}
 			}
 			else if (eventEdit.type == EventType::Skill)
@@ -3102,6 +3300,7 @@ namespace MikuMikuWorld
 				}),
 			context.score.seVolumeChanges.end());
 		selectedSEVolumeTicks.clear();
+		selectedJudgeTypeTicks.clear();
 		context.pushHistory("Remove SE volume change", prev, context.score);
 		return true;
 	}
@@ -3120,6 +3319,66 @@ namespace MikuMikuWorld
 			return false;
 
 		return deleteSelectedSEVolume(context);
+	}
+
+	std::vector<int> ScoreEditorTimeline::getSelectedJudgeTypeIndices(const ScoreContext& context) const
+	{
+		std::vector<int> indices;
+		if (!context.selectedNotes.empty() || selectedJudgeTypeTicks.empty())
+			return indices;
+
+		for (int index = 0; index < context.score.judgeTypeChanges.size(); ++index)
+			if (selectedJudgeTypeTicks.find(context.score.judgeTypeChanges[index].tick) != selectedJudgeTypeTicks.end())
+				indices.push_back(index);
+
+		return indices;
+	}
+
+	bool ScoreEditorTimeline::hasSelectedJudgeType(const ScoreContext& context) const
+	{
+		return !getSelectedJudgeTypeIndices(context).empty();
+	}
+
+	bool ScoreEditorTimeline::copySelectedJudgeType(const ScoreContext& context)
+	{
+		const std::vector<int> indices = getSelectedJudgeTypeIndices(context);
+		if (indices.empty())
+			return false;
+
+		std::vector<JudgeTypeChange> judgeChanges;
+		judgeChanges.reserve(indices.size());
+		for (int index : indices)
+			judgeChanges.push_back(context.score.judgeTypeChanges[index]);
+
+		Clipboard::store(judgeTypeSelectionToJson(judgeChanges).dump());
+		return true;
+	}
+
+	bool ScoreEditorTimeline::deleteSelectedJudgeType(ScoreContext& context)
+	{
+		const std::vector<int> indices = getSelectedJudgeTypeIndices(context);
+		if (indices.empty())
+			return false;
+
+		Score prev = context.score;
+		context.score.judgeTypeChanges.erase(
+			std::remove_if(context.score.judgeTypeChanges.begin(), context.score.judgeTypeChanges.end(),
+				[this](const JudgeTypeChange& judgeType)
+				{
+					return selectedJudgeTypeTicks.find(judgeType.tick) != selectedJudgeTypeTicks.end();
+				}),
+			context.score.judgeTypeChanges.end());
+		selectedJudgeTypeTicks.clear();
+		context.pushHistory("Remove judgement type change", prev, context.score);
+		return true;
+	}
+
+	bool ScoreEditorTimeline::cutSelectedJudgeType(ScoreContext& context)
+	{
+		if (!copySelectedJudgeType(context))
+			return false;
+
+		return deleteSelectedJudgeType(context);
 	}
 
 	bool ScoreEditorTimeline::pasteHiSpeed(ScoreContext& context, bool flip)
@@ -3157,6 +3416,7 @@ namespace MikuMikuWorld
 		context.selectedNotes.clear();
 		selectedHiSpeedTicks = pastedTicks;
 		selectedSEVolumeTicks.clear();
+		selectedJudgeTypeTicks.clear();
 
 		if (changed)
 		{
@@ -3259,6 +3519,7 @@ namespace MikuMikuWorld
 
 		context.selectedNotes.clear();
 		selectedHiSpeedTicks.clear();
+		selectedJudgeTypeTicks.clear();
 		selectedSEVolumeTicks = pastedTicks;
 
 		if (changed)
@@ -3266,6 +3527,54 @@ namespace MikuMikuWorld
 			std::sort(context.score.seVolumeChanges.begin(), context.score.seVolumeChanges.end(),
 				[](const SEVolumeChange& left, const SEVolumeChange& right) { return left.tick < right.tick; });
 			context.pushHistory("Paste SE volume change", prev, context.score);
+		}
+
+		return true;
+	}
+
+	bool ScoreEditorTimeline::pasteJudgeType(ScoreContext& context, bool flip)
+	{
+		(void)flip;
+
+		const std::vector<JudgeTypeChange> judgeChanges = judgeTypeSelectionFromJson(Clipboard::get());
+		if (judgeChanges.empty())
+			return false;
+
+		Score prev = context.score;
+		bool changed = false;
+		std::unordered_set<int> pastedTicks;
+
+		for (const JudgeTypeChange& judgeType : judgeChanges)
+		{
+			const int targetTick = std::max(0, context.currentTick + judgeType.tick);
+			const int type = std::clamp(judgeType.judgeType, 0, judgeTypeCount - 1);
+			auto it = std::find_if(context.score.judgeTypeChanges.begin(), context.score.judgeTypeChanges.end(),
+				[targetTick](const JudgeTypeChange& current) { return current.tick == targetTick; });
+
+			if (it == context.score.judgeTypeChanges.end())
+			{
+				context.score.judgeTypeChanges.push_back({ targetTick, type });
+				changed = true;
+			}
+			else if (it->judgeType != type)
+			{
+				it->judgeType = type;
+				changed = true;
+			}
+
+			pastedTicks.insert(targetTick);
+		}
+
+		context.selectedNotes.clear();
+		selectedHiSpeedTicks.clear();
+		selectedSEVolumeTicks.clear();
+		selectedJudgeTypeTicks = pastedTicks;
+
+		if (changed)
+		{
+			std::sort(context.score.judgeTypeChanges.begin(), context.score.judgeTypeChanges.end(),
+				[](const JudgeTypeChange& left, const JudgeTypeChange& right) { return left.tick < right.tick; });
+			context.pushHistory("Paste judgement type change", prev, context.score);
 		}
 
 		return true;

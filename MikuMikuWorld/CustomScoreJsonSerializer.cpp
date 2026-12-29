@@ -651,6 +651,7 @@ namespace MikuMikuWorld
 			score.tempoChanges.clear();
 			score.hiSpeedChanges.clear();
 			score.seVolumeChanges.clear();
+			score.judgeTypeChanges.clear();
 
 			const auto eventList = root.find("MusicScoreEventDataList");
 			if (eventList != root.end() && eventList->is_array())
@@ -665,6 +666,8 @@ namespace MikuMikuWorld
 						score.hiSpeedChanges.push_back({ tick, toFloat(event, "changeValue", 1.0f) });
 					else if (type == 2)
 						score.seVolumeChanges.push_back({ tick, toFloat(event, "changeValue", 1.0f) });
+					else if (type == 4)
+						score.judgeTypeChanges.push_back({ tick, std::clamp(toInt(event, "changeValue", 0), 0, 5) });
 				}
 			}
 
@@ -677,6 +680,8 @@ namespace MikuMikuWorld
 				[](const HiSpeedChange& left, const HiSpeedChange& right) { return left.tick < right.tick; });
 			std::stable_sort(score.seVolumeChanges.begin(), score.seVolumeChanges.end(),
 				[](const SEVolumeChange& left, const SEVolumeChange& right) { return left.tick < right.tick; });
+			std::stable_sort(score.judgeTypeChanges.begin(), score.judgeTypeChanges.end(),
+				[](const JudgeTypeChange& left, const JudgeTypeChange& right) { return left.tick < right.tick; });
 
 			std::vector<RawNote> notes;
 			const auto noteList = root.find("NoteList");
@@ -724,7 +729,7 @@ namespace MikuMikuWorld
 		using namespace custom_score_json;
 
 		std::vector<ExportEvent> events;
-		events.reserve(2 + score.timeSignatures.size() + score.tempoChanges.size() + score.hiSpeedChanges.size() + score.seVolumeChanges.size());
+		events.reserve(2 + score.timeSignatures.size() + score.tempoChanges.size() + score.hiSpeedChanges.size() + score.seVolumeChanges.size() + score.judgeTypeChanges.size());
 
 		int nextEventId = 1;
 		if (score.hiSpeedChanges.empty() || score.hiSpeedChanges.front().tick != 0)
@@ -773,6 +778,11 @@ namespace MikuMikuWorld
 		for (const auto& seVolume : score.seVolumeChanges)
 		{
 			events.push_back({ nextEventId++, 2, seVolume.tick, roundFloatForJson(seVolume.volume) });
+		}
+
+		for (const auto& judgeType : score.judgeTypeChanges)
+		{
+			events.push_back({ nextEventId++, 4, judgeType.tick, std::clamp(judgeType.judgeType, 0, 5) });
 		}
 
 		std::vector<ExportNote> notes;

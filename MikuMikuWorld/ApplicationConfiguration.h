@@ -51,6 +51,7 @@ namespace MikuMikuWorld
 		MultiInputBinding timelineTimeSignature = { "timeline_time_signature", {ImGuiKey_9}, {ImGuiKey_Keypad9} };
 		MultiInputBinding timelineHiSpeed = { "timeline_hi_speed", {ImGuiKey_0}, {ImGuiKey_Keypad0} };
 		MultiInputBinding timelineSEVolume = { "timeline_se_volume", {} };
+		MultiInputBinding timelineJudgeType = { "timeline_judge_type", {} };
 		
 		MultiInputBinding insertSkill = { "insert_skill", {ImGuiKey_1, ImGuiMod_Alt} };
 		MultiInputBinding insertFever = { "insert_fever", {} };
@@ -181,6 +182,7 @@ namespace MikuMikuWorld
 		&config.input.timelineTimeSignature,
 		&config.input.timelineHiSpeed,
 		&config.input.timelineSEVolume,
+		&config.input.timelineJudgeType,
 		
 		&config.input.insertSkill,
 		&config.input.insertFever,

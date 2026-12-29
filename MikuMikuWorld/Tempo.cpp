@@ -55,6 +55,12 @@ namespace MikuMikuWorld
 
 	double accumulateScaledDuration(int tick, int ticksPerBeat, const std::vector<Tempo>& bpms, const std::vector<HiSpeedChange>& hispeeds)
 	{
+		if (bpms.empty())
+			return 0;
+		// Before tick 0 the chart uses the first tempo and the default speed (1x).
+		if (tick < 0)
+			return ticksToSec(tick, ticksPerBeat, bpms[0].bpm);
+
 		int prvBpm = 0, prvSpd = -1;
 		int accTicks = 0;
 		double totalDuration = 0;
@@ -181,6 +187,17 @@ namespace MikuMikuWorld
 		for (int i = seVolumes.size() - 1; i >= 0; --i)
 		{
 			if (seVolumes[i].tick <= tick)
+				return i;
+		}
+
+		return -1;
+	}
+
+	int findJudgeTypeChange(int tick, const std::vector<JudgeTypeChange>& judgeChanges)
+	{
+		for (int i = judgeChanges.size() - 1; i >= 0; --i)
+		{
+			if (judgeChanges[i].tick <= tick)
 				return i;
 		}
 

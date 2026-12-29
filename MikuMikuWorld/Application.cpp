@@ -447,6 +447,15 @@ namespace MikuMikuWorld
 		for (const char* judgeName : { "perfect", "great", "good", "bad", "miss", "auto" })
 			ResourceManager::loadTexture(hudAssetsDir + "judge/" + judgeName + ".png");
 
+		const std::string overlayAssetsDir = editorAssetsDir + "overlay/";
+		ResourceManager::loadTexture(overlayAssetsDir + "start_grad.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "all-perfect.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "all-perfect-line.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "flare.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "flash.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "sparkle.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "all-perfect-circle.png");
+
 		ResourceManager::loadTransforms(appDir + "res/effect/transform.txt");
 
 		// Load more languages here

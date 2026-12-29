@@ -176,6 +176,7 @@ artist, 演奏者
 composer, 作曲
 arranger, 編曲
 lyricist, 作詞
+vocal, 演唱
 difficulty, 難度
 music_id, 音樂 ID
 jacket, 封面
@@ -219,6 +220,8 @@ hi_speed_speed, 高速倍率
 se_volume, SE 音量
 edit_se_volume, 編輯 SE 音量
 se_volume_value, SE 音量
+judge_type, 判定類型
+edit_judge_type, 編輯判定類型
 edit_skill, 編輯技能
 edit_fever, 編輯FEVER
 edit_none, 編輯
@@ -259,6 +262,7 @@ timeline_bpm, 時間軸「BPM」
 timeline_time_signature, 時間軸「拍子」
 timeline_hi_speed, 時間軸「高速」
 timeline_se_volume, 時間軸「SE音量」
+timeline_judge_type, 時間軸「判定類型」
 zoom_in, 縮小
 zoom_out, 放大
 pjsk_moe, pjsk.moe
@@ -284,3 +288,11 @@ pjsk_moe_import_failed, 匯入失敗：%s
 pjsk_moe_import_cancelled, 已取消匯入。
 pjsk_moe_warning, 警告
 pjsk_moe_credits, 資料與資源：Moesekai (pjsk.moe)
+export_mp4, 匯出 MP4...
+mp4_export_unavailable, 此版本不支援匯出 MP4。
+mp4_export_empty, 沒有可匯出的內容。請先新增音符或載入音樂。
+mp4_export_start_failed, 無法開始匯出 MP4。
+mp4_export_in_progress, 正在將預覽匯出為 MP4...
+mp4_export_hint, 匯出期間預覽會暫停。這可能需要一些時間。
+mp4_export_complete, MP4 匯出完成。
+mp4_export_failed, MP4 匯出失敗。

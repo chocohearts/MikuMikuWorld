@@ -21,6 +21,7 @@ namespace IO
 	FileDialogFilter imageFilter{ "Image Files", "*.jpg;*.jpeg;*.png" };
 	FileDialogFilter audioFilter{ "Audio Files", "*.mp3;*.wav;*.flac;*.ogg" };
 	FileDialogFilter videoFilter{ "Video Files", "*.mp4;*.m4v;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.asf;*.flv;*.mpg;*.mpeg;*.vob;*.ts;*.m2ts;*.mts;*.ogv;*.3gp" };
+	FileDialogFilter mp4Filter{ "MP4 Video", "*.mp4" };
 	FileDialogFilter presetFilter{ "Notes Preset", "*.json" };
 	FileDialogFilter allFilter{ "All Files", "*.*" };
 

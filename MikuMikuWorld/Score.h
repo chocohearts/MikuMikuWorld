@@ -33,6 +33,12 @@ namespace MikuMikuWorld
 		float volume;
 	};
 
+	struct JudgeTypeChange
+	{
+		int tick;
+		int judgeType;
+	};
+
 	struct ScoreMetadata
 	{
 		std::string title;
@@ -41,6 +47,7 @@ namespace MikuMikuWorld
 		std::string composer;
 		std::string arranger;
 		std::string lyricist;
+		std::string vocal;
 		std::string difficulty;
 		std::string musicFile;
 		std::string jacketFile;
@@ -71,6 +78,7 @@ namespace MikuMikuWorld
 		std::map<int, TimeSignature> timeSignatures;
 		std::vector<HiSpeedChange> hiSpeedChanges;
 		std::vector<SEVolumeChange> seVolumeChanges;
+		std::vector<JudgeTypeChange> judgeTypeChanges;
 		std::vector<SkillTrigger> skills;
 		Fever fever;
 

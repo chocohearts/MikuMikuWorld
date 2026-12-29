@@ -17,6 +17,7 @@ namespace MikuMikuWorld
 		InsertTimeSign,
 		InsertHiSpeed,
 		InsertSEVolume,
+		InsertJudgeType,
 		TimelineModeMax
 	};
 
@@ -33,8 +34,21 @@ namespace MikuMikuWorld
 		"bpm",
 		"time_signature",
 		"hi_speed",
-		"se_volume"
+		"se_volume",
+		"judge_type"
 	};
+
+	constexpr const char* judgeTypes[]
+	{
+		"judge_perfect",
+		"judge_great",
+		"judge_good",
+		"judge_bad",
+		"judge_miss",
+		"judge_auto"
+	};
+
+	constexpr int judgeTypeCount = 6;
 
 	constexpr int divisions[]
 	{
@@ -53,6 +67,7 @@ namespace MikuMikuWorld
 		TimeSignature,
 		HiSpeed,
 		SEVolume,
+		JudgeType,
 		Skill,
 		Fever,
 		EventTypeMax
@@ -65,6 +80,7 @@ namespace MikuMikuWorld
 		"time_signature",
 		"hi_speed",
 		"se_volume",
+		"judge_type",
 		"skill",
 		"fever",
 		"event"

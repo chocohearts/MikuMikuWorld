@@ -26,6 +26,9 @@ namespace MikuMikuWorld
 		// Call once per frame on the UI thread. Time is relative to the start of the video file.
 		void update(double seconds);
 
+		// Shows the frame for the exact time and waits until it is decoded. Use for offline export.
+		void updateSync(double seconds);
+
 		const std::string& getFilename() const { return filename; }
 		bool hasLoadFailed() const;
 

@@ -87,6 +87,7 @@ namespace MikuMikuWorld::Engine
 			hudRanks.reserve(comboEvents.size());
 			hudScoreBars.reserve(comboEvents.size());
 			hudJudgeTimes.reserve(comboEvents.size());
+			hudJudgeTicks.reserve(comboEvents.size());
 
 			float weightedCount = 0.0f;
 			for (const ComboEvent& event : comboEvents)
@@ -122,7 +123,10 @@ namespace MikuMikuWorld::Engine
 				hudRanks.push_back(rank);
 				hudScoreBars.push_back(scoreBar);
 				if (event.showJudge)
+				{
 					hudJudgeTimes.push_back(timeSec);
+					hudJudgeTicks.push_back(event.tick);
+				}
 			}
 
 			std::map<int, Range> simBuilder;
@@ -197,6 +201,7 @@ namespace MikuMikuWorld::Engine
 		hudRanks.clear();
 		hudScoreBars.clear();
 		hudJudgeTimes.clear();
+		hudJudgeTicks.clear();
 		effectView.reset();
 
 		maxTicks = 1;

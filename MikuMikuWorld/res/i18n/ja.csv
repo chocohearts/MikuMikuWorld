@@ -173,6 +173,7 @@ artist, アーティスト
 composer, 作曲
 arranger, 編曲
 lyricist, 作詞
+vocal, ボーカル
 difficulty, 難易度
 jacket, ジャケット
 music_video, 2DMV
@@ -215,6 +216,8 @@ hi_speed_speed, ハイスピード速度
 se_volume, SE音量
 edit_se_volume, SE音量を編集
 se_volume_value, SE音量
+judge_type, 判定タイプ
+edit_judge_type, 判定タイプを編集
 edit_skill, スキル発動を編集
 edit_fever, FEVER発動を編集
 edit_none, 編集
@@ -255,6 +258,7 @@ timeline_bpm, タイムライン「BPM」
 timeline_time_signature, タイムライン「拍子」
 timeline_hi_speed, タイムライン「ハイスピード」
 timeline_se_volume, タイムライン「SE音量」
+timeline_judge_type, タイムライン「判定タイプ」
 zoom_in, ズームイン
 zoom_out, ズームアウト
 pjsk_moe, pjsk.moe
@@ -281,3 +285,11 @@ pjsk_moe_import_cancelled, インポートをキャンセルしました。
 pjsk_moe_warning, 警告
 pjsk_moe_credits, データと素材：Moesekai (pjsk.moe)
 music_id, 楽曲ID
+export_mp4, MP4をエクスポート...
+mp4_export_unavailable, このビルドではMP4エクスポートを利用できません。
+mp4_export_empty, エクスポートする内容がありません。先にノーツを追加するか音楽を読み込んでください。
+mp4_export_start_failed, MP4エクスポートを開始できませんでした。
+mp4_export_in_progress, プレビューをMP4にエクスポート中...
+mp4_export_hint, エクスポート中はプレビューが一時停止します。時間がかかる場合があります。
+mp4_export_complete, MP4エクスポートが完了しました。
+mp4_export_failed, MP4エクスポートに失敗しました。

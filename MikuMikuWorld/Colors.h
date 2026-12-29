@@ -12,6 +12,7 @@ namespace MikuMikuWorld
 	const ImU32 timeColor		= ImGui::ColorConvertFloat4ToU32(ImVec4(0.85f, 0.71f, 0.05f, 1.00f));
 	const ImU32 speedColor		= ImGui::ColorConvertFloat4ToU32(ImVec4(0.84f, 0.25f, 0.16f, 1.00f));
 	const ImU32 seVolumeColor	= ImGui::ColorConvertFloat4ToU32(ImVec4(0.34f, 0.78f, 0.86f, 1.00f));
+	const ImU32 judgeColor		= ImGui::ColorConvertFloat4ToU32(ImVec4(0.93f, 0.45f, 0.72f, 1.00f));
 	const ImU32 skillColor		= ImGui::ColorConvertFloat4ToU32(ImVec4(0.20f, 0.58f, 1.00f, 1.00f));
 	const ImU32 feverColor		= ImGui::ColorConvertFloat4ToU32(ImVec4(0.90f, 0.54f, 0.28f, 1.00f));
 	const ImU32 selectionColor1 = ImGui::ColorConvertFloat4ToU32(ImVec4(0.40f, 0.40f, 0.40f, 0.45f));

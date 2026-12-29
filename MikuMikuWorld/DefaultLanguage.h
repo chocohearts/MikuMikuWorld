@@ -181,6 +181,7 @@ namespace MikuMikuWorld
 		{"composer", "Composer"},
 		{"arranger", "Arranger"},
 		{"lyricist", "Lyricist"},
+		{"vocal", "Vocal"},
 		{"difficulty", "Difficulty"},
 		{"music_id", "Music ID"},
 		{"jacket", "Jacket"},
@@ -247,11 +248,21 @@ namespace MikuMikuWorld
 		{"se_volume", "SE Volume"},
 		{"edit_se_volume", "Edit SE Volume"},
 		{"se_volume_value", "Volume"},
+		{"judge_type", "Judgement Type"},
+		{"edit_judge_type", "Edit Judgement Type"},
 		{"edit_skill", "Edit Skill Trigger"},
 		{"edit_fever", "Edit FEVER Trigger"},
 		{"edit_none", "Edit"},
 		{"edit_event", "Edit Event"},
 		{"fullscreen_preview", "Fullscreen Preview"},
+		{"export_mp4", "Export MP4..."},
+		{"mp4_export_unavailable", "MP4 export is not available in this build."},
+		{"mp4_export_empty", "There is nothing to export. Add notes or load music first."},
+		{"mp4_export_start_failed", "Could not start the MP4 export."},
+		{"mp4_export_in_progress", "Exporting preview to MP4..."},
+		{"mp4_export_hint", "The preview is paused during export. This can take some time."},
+		{"mp4_export_complete", "MP4 export complete."},
+		{"mp4_export_failed", "MP4 export failed."},
 
 		// Presets
 		{"presets", "Presets"},
@@ -287,6 +298,7 @@ namespace MikuMikuWorld
 		{"timeline_time_signature", "Timeline - Insert Time Signature"},
 		{"timeline_hi_speed", "Timeline - Insert Hi-Speed Change"},
 		{"timeline_se_volume", "Timeline - Insert SE Volume Change"},
+		{"timeline_judge_type", "Timeline - Insert Judgement Type Change"},
 		{"zoom_in", "Zoom In"},
 		{"zoom_out", "Zoom Out"}
 	};

@@ -4,12 +4,26 @@
 #include "Rendering/Framebuffer.h"
 #include "Rendering/Renderer.h"
 #include "Rendering/Camera.h"
+#include "ExportOverlay.h"
+#include <memory>
+#include <string>
 
 struct ImDrawList;
 struct ImVec2;
 
 namespace MikuMikuWorld
 {
+	class PreviewExporter;
+
+	// Overlay timing and text used while the MP4 exporter renders a frame.
+	struct ExportOverlayDrawState
+	{
+		double outputTimeSeconds{ 0.0 };
+		double apStartSeconds{ 0.0 };
+		float hudAlpha{ 1.0f };
+		const ExportOverlay::IntroCardData* intro{ nullptr };
+	};
+
 	class ScorePreviewBackground
 	{
 		std::string backgroundFile;
@@ -40,12 +54,33 @@ namespace MikuMikuWorld
 
 	class ScorePreviewWindow
 	{
+		enum class Mp4ExportState
+		{
+			None,
+			Exporting,
+			Succeeded,
+			Failed,
+			Cancelled
+		};
+
 		Framebuffer previewBuffer;
 		ScorePreviewBackground background;
 		float scaledAspectRatio;
 		Camera noteEffectsCamera;
 
 		mutable bool fullWindow{};
+		std::unique_ptr<PreviewExporter> exporter;
+		Mp4ExportState mp4ExportState{ Mp4ExportState::None };
+		int mp4ExportNextFrame{};
+		int mp4ExportTotalFrames{};
+		bool mp4ExportWarmedUp{};
+		int mp4ExportSavedTick{};
+		bool mp4ExportOpenDialog{ false };
+		std::string mp4ExportFilename;
+		std::string mp4ExportError;
+		double mp4ExportLeadIn{};
+		double mp4ExportApStart{};
+		ExportOverlay::IntroCardData mp4ExportIntro{};
 
 		const Texture& getNoteTexture();
 
@@ -57,14 +92,27 @@ namespace MikuMikuWorld
 		void drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size);
 
 		void updateHudControls(ScoreEditorTimeline& timeline, ScoreContext& context) const;
-		void updateToolbar(ScoreEditorTimeline& timeline, ScoreContext& context) const;
+		void updateToolbar(ScoreEditorTimeline& timeline, ScoreContext& context);
 		float getScrollbarWidth() const;
 		void updateScrollbar(ScoreEditorTimeline& timeline, ScoreContext& context) const;
+
+		void renderPreviewContent(ScoreContext& context, Renderer* renderer, float width, float height, bool includeHud,
+			float playfieldVisibility = 1.0f, const ExportOverlayDrawState* overlay = nullptr);
+		void drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay = nullptr);
+		void updateMp4Export(ScoreContext& context, Renderer* renderer);
+		void startMp4Export(ScoreContext& context, const std::string& filename);
+		void finishMp4Export(ScoreContext& context);
+		void closeMp4Export(ScoreContext& context);
 	public:
 		ScorePreviewWindow(); 
 		~ScorePreviewWindow();
 		void update(ScoreContext& context, Renderer* renderer);
 		void updateUI(ScoreEditorTimeline& timeline, ScoreContext& context);
+		void updateMp4ExportDialog(ScoreContext& context);
+		void openMp4ExportDialog(ScoreContext& context, ScoreEditorTimeline& timeline);
+		void cancelMp4Export();
+		static bool isMp4ExportAvailable();
+		bool isMp4Exporting() const { return mp4ExportState == Mp4ExportState::Exporting; }
 
 		void drawNotes(const ScoreContext& context, Renderer* renderer);
 		void drawLines(const ScoreContext& context, Renderer* renderer);

@@ -176,6 +176,7 @@ artist, 艺术家
 composer, 作曲
 arranger, 编曲
 lyricist, 作词
+vocal, 演唱
 difficulty, 难度
 music_id, 音乐 ID
 jacket, 封面
@@ -219,6 +220,8 @@ hi_speed_speed, 变速倍率
 se_volume, SE 音量
 edit_se_volume, 编辑 SE 音量
 se_volume_value, SE 音量
+judge_type, 判定类型
+edit_judge_type, 编辑判定类型
 edit_skill, 编辑技能
 edit_fever, 编辑FEVER
 edit_none, 编辑
@@ -259,6 +262,7 @@ timeline_bpm, 时间轴「BPM」
 timeline_time_signature, 时间轴「拍号」
 timeline_hi_speed, 时间轴「高速」
 timeline_se_volume, 时间轴「SE音量」
+timeline_judge_type, 时间轴「判定类型」
 zoom_in, 放大
 zoom_out, 缩小
 pjsk_moe, pjsk.moe
@@ -284,3 +288,11 @@ pjsk_moe_import_failed, 导入失败：%s
 pjsk_moe_import_cancelled, 已取消导入。
 pjsk_moe_warning, 警告
 pjsk_moe_credits, 数据与资源：Moesekai (pjsk.moe)
+export_mp4, 导出 MP4...
+mp4_export_unavailable, 此版本不支持导出 MP4。
+mp4_export_empty, 没有可导出的内容。请先添加音符或加载音乐。
+mp4_export_start_failed, 无法开始导出 MP4。
+mp4_export_in_progress, 正在将预览导出为 MP4...
+mp4_export_hint, 导出期间预览会暂停。这可能需要一些时间。
+mp4_export_complete, MP4 导出完成。
+mp4_export_failed, MP4 导出失败。

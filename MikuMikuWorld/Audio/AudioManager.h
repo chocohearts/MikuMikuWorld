@@ -48,6 +48,10 @@ namespace Audio
 		void loadSoundEffects();
 		MikuMikuWorld::Result loadMusic(const std::string& filename);
 
+		static float getSoundEffectVolume(std::string_view name);
+		static bool isSoundEffectLooping(std::string_view name);
+		static constexpr ma_uint64 holdSoundEffectLoopMargin = 3000;
+
 		void setMasterVolume(float volume);
 		float getMasterVolume() const;
 

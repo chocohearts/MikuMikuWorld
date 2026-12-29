@@ -452,8 +452,11 @@ namespace MikuMikuWorld::Effect
 		}
 	}
 
-	void EffectView::drawUnderNoteEffects(Renderer* renderer, float time)
+	void EffectView::drawUnderNoteEffects(Renderer* renderer, float time, float alpha)
 	{
+		if (alpha <= 0.001f)
+			return;
+
 		static constexpr EffectType underNoteEffects[] =
 		{
 			fx_lane_critical,
@@ -472,13 +475,16 @@ namespace MikuMikuWorld::Effect
 			for (auto& controller : effectPools[effect].pool)
 			{
 				if (controller.active)
-					drawUnderNoteEffectsInternal(controller.effectRoot, renderer, time);
+					drawUnderNoteEffectsInternal(controller.effectRoot, renderer, time, alpha);
 			}
 		}
 	}
 
-	void EffectView::drawEffects(Renderer* renderer, float time)
+	void EffectView::drawEffects(Renderer* renderer, float time, float alpha)
 	{
+		if (alpha <= 0.001f)
+			return;
+
 		std::vector<ParticleController*> drawingControllers;
 		for (int i = 3; i < fx_count; i++)
 		{
@@ -493,30 +499,30 @@ namespace MikuMikuWorld::Effect
 			[](const ParticleController* c1, const ParticleController* c2) { return c1->time.min < c2->time.min; });
 
 		for (auto c : drawingControllers)
-			drawEffectsInternal(c->effectRoot, renderer, time);
+			drawEffectsInternal(c->effectRoot, renderer, time, alpha);
 	}
 
-	void EffectView::drawUnderNoteEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time)
+	void EffectView::drawUnderNoteEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time, float alpha)
 	{
 		const Particle& ref = ResourceManager::getParticleEffect(emitter.getRefID());
 		if (ref.order <= UNDER_NOTE_ORDER_THRESHOLD)
-			drawParticles(emitter.particles, ref, renderer, time);
+			drawParticles(emitter.particles, ref, renderer, time, alpha);
 
 		for (auto& child : emitter.children)
-			drawUnderNoteEffectsInternal(child, renderer, time);
+			drawUnderNoteEffectsInternal(child, renderer, time, alpha);
 	}
 	
-	void EffectView::drawEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time)
+	void EffectView::drawEffectsInternal(EmitterInstance& emitter, Renderer* renderer, float time, float alpha)
 	{
 		const Particle& ref = ResourceManager::getParticleEffect(emitter.getRefID());
 		if (ref.order > UNDER_NOTE_ORDER_THRESHOLD)
-			drawParticles(emitter.particles, ref, renderer, time);
+			drawParticles(emitter.particles, ref, renderer, time, alpha);
 
 		for (auto& child : emitter.children)
-			drawEffectsInternal(child, renderer, time);
+			drawEffectsInternal(child, renderer, time, alpha);
 	}
 
-	void EffectView::drawParticles(const std::vector<ParticleInstance>& particles, const Particle& ref, Renderer* renderer, float time)
+	void EffectView::drawParticles(const std::vector<ParticleInstance>& particles, const Particle& ref, Renderer* renderer, float time, float alpha)
 	{
 		int flipUVs = ref.renderMode == RenderMode::StretchedBillboard ? 1 : 0;
 		float blend = ref.blend == BlendMode::Additive ? 1.f : 0.f;
@@ -529,7 +535,7 @@ namespace MikuMikuWorld::Effect
 			int frame = ref.textureSplitX * ref.textureSplitY * ref.startFrame.evaluate(p.time, p.spriteSheetLerpRatio);
 			frame += ref.textureSplitX * ref.textureSplitY * ref.frameOverTime.evaluate(normalizedTime, p.spriteSheetLerpRatio);
 
-			Color color = p.startColor * ref.colorOverLifetime.evaluate(normalizedTime, p.colorLerpRatio);
+			Color color = (p.startColor * ref.colorOverLifetime.evaluate(normalizedTime, p.colorLerpRatio)).scaleAlpha(alpha);
 
 			renderer->drawQuadWithBlend(p.matrix, *effectsTex, ref.textureSplitX, ref.textureSplitY, frame, color, ref.order, blend, flipUVs);
 		}

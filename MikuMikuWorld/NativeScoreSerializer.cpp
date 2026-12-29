@@ -14,7 +14,7 @@ namespace MikuMikuWorld
 {
 	using namespace IO;
 
-	const int NativeScoreSerializer::SCORE_VERSION = 8;
+	const int NativeScoreSerializer::SCORE_VERSION = 9;
 
 	namespace
 	{
@@ -140,6 +140,7 @@ namespace MikuMikuWorld
 			bool hasVideo{};
 			bool hasHiSpeed{};
 			bool hasSeVolume{};
+			bool hasJudgeType{};
 			bool hasSkills{};
 			bool hasCheer{};
 			bool hasSpeedRatio{};
@@ -236,13 +237,14 @@ namespace MikuMikuWorld
 				return layouts;
 			}
 
-			auto addLocal = [&](int priority, bool seVolume, bool speedRatio, bool floatLane, bool holdFlags = true)
+			auto addLocal = [&](int priority, bool seVolume, bool speedRatio, bool floatLane, bool holdFlags = true, bool judgeType = false)
 			{
 				Layout layout = makeLayout(version, false);
 				layout.hasSeVolume = seVolume;
 				layout.hasSpeedRatio = speedRatio;
 				layout.floatLaneWidth = floatLane;
 				layout.hasHoldFlags = holdFlags;
+				layout.hasJudgeType = judgeType;
 				layout.priority = priority;
 				layouts.push_back(layout);
 			};
@@ -250,10 +252,14 @@ namespace MikuMikuWorld
 			const bool defaultSeVolume = version > 6;
 			const bool defaultSpeedRatio = version > 5;
 			const bool defaultFloatLane = version >= 13;
+			const bool defaultJudgeType = version > 8;
 
 			// Upstream / local fork lineage.
-			addLocal(100, defaultSeVolume, defaultSpeedRatio, defaultFloatLane);
-			addLocal(90, defaultSeVolume, defaultSpeedRatio, !defaultFloatLane);
+			addLocal(100, defaultSeVolume, defaultSpeedRatio, defaultFloatLane, true, defaultJudgeType);
+			addLocal(90, defaultSeVolume, defaultSpeedRatio, !defaultFloatLane, true, defaultJudgeType);
+			// Older files from forks that reused version numbers above 8 have no judgement type events.
+			if (defaultJudgeType)
+				addLocal(98, defaultSeVolume, defaultSpeedRatio, defaultFloatLane, true, false);
 			addLocal(75, false, defaultSpeedRatio, defaultFloatLane);
 			addLocal(70, false, defaultSpeedRatio, !defaultFloatLane);
 			addLocal(65, defaultSeVolume, false, false);
@@ -541,32 +547,45 @@ namespace MikuMikuWorld
 					return false;
 			}
 
-			// Optional song credits and difficulty stored after the MV data, up to the events section.
+			// Optional song credits, difficulty and vocal stored after the MV data, up to the events section.
 			if (layout.hasOffsets && reader.pos < header.eventsAddress)
 			{
 				const size_t creditsStart = reader.pos;
-				std::string composer, arranger, lyricist, difficulty;
+				std::string composer, arranger, lyricist, difficulty, vocal;
 				if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
-					reader.readString(difficulty) && reader.pos == header.eventsAddress)
+					reader.readString(difficulty) && reader.readString(vocal) && reader.pos == header.eventsAddress)
 				{
 					metadata.composer = std::move(composer);
 					metadata.arranger = std::move(arranger);
 					metadata.lyricist = std::move(lyricist);
 					metadata.difficulty = normalizeDifficulty(difficulty);
+					metadata.vocal = std::move(vocal);
 				}
 				else
 				{
 					reader.seek(creditsStart);
 					if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
-						reader.pos == header.eventsAddress)
+						reader.readString(difficulty) && reader.pos == header.eventsAddress)
 					{
 						metadata.composer = std::move(composer);
 						metadata.arranger = std::move(arranger);
 						metadata.lyricist = std::move(lyricist);
+						metadata.difficulty = normalizeDifficulty(difficulty);
 					}
 					else
 					{
 						reader.seek(creditsStart);
+						if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
+							reader.pos == header.eventsAddress)
+						{
+							metadata.composer = std::move(composer);
+							metadata.arranger = std::move(arranger);
+							metadata.lyricist = std::move(lyricist);
+						}
+						else
+						{
+							reader.seek(creditsStart);
+						}
 					}
 				}
 			}
@@ -731,6 +750,30 @@ namespace MikuMikuWorld
 					if (!reader.readI32(tick) || tick < 0 || tick > MAX_TICK)
 						return false;
 				}
+			}
+
+			if (layout.hasJudgeType)
+			{
+				int32_t judgeChangeCount{};
+				if (!reader.readI32(judgeChangeCount) || judgeChangeCount < 0 || judgeChangeCount > MAX_EVENT_COUNT ||
+					!reader.canRead(static_cast<size_t>(judgeChangeCount) * 8))
+					return false;
+
+				for (int32_t i = 0; i < judgeChangeCount; ++i)
+				{
+					int32_t tick{};
+					int32_t judgeType{};
+					if (!reader.readI32(tick) || !reader.readI32(judgeType))
+						return false;
+
+					if (tick < 0 || tick > MAX_TICK || judgeType < 0 || judgeType > 5)
+						return false;
+
+					score.judgeTypeChanges.push_back({ tick, judgeType });
+				}
+
+				std::stable_sort(score.judgeTypeChanges.begin(), score.judgeTypeChanges.end(),
+					[](const JudgeTypeChange& lhs, const JudgeTypeChange& rhs) { return lhs.tick < rhs.tick; });
 			}
 
 			if (layout.hasOffsets && reader.pos != header.tapsAddress)
@@ -931,6 +974,7 @@ namespace MikuMikuWorld
 		writer->writeString(metadata.arranger);
 		writer->writeString(metadata.lyricist);
 		writer->writeString(metadata.difficulty);
+		writer->writeString(metadata.vocal);
 	}
 
 	void NativeScoreSerializer::writeScoreEvents(const Score& score, IO::BinaryWriter* writer)
@@ -970,6 +1014,13 @@ namespace MikuMikuWorld
 
 		writer->writeInt32(score.fever.startTick);
 		writer->writeInt32(score.fever.endTick);
+
+		writer->writeInt32(score.judgeTypeChanges.size());
+		for (const auto& judgeType : score.judgeTypeChanges)
+		{
+			writer->writeInt32(judgeType.tick);
+			writer->writeInt32(judgeType.judgeType);
+		}
 	}
 
 	void NativeScoreSerializer::serialize(const Score& score, std::string filename)

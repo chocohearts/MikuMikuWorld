@@ -1,17 +1,25 @@
 #include "Application.h"
 #include "ScorePreview.h"
 #include "PreviewEngine.h"
+#include "PreviewExporter.h"
 #include "Rendering/Camera.h"
 #include "ResourceManager.h"
 #include "Colors.h"
 #include "ImageCrop.h"
 #include "NoteSkin.h"
 #include "ApplicationConfiguration.h"
+#include "File.h"
+#include "UI.h"
+#include "ImGui/imgui_impl_opengl3.h"
+#include <glad/glad.h>
 #include <algorithm>
+#include <cctype>
 #include <cfloat>
 #include <cmath>
 #include <iterator>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace MikuMikuWorld
 {
@@ -21,6 +29,10 @@ namespace MikuMikuWorld
 	} playbackState;
 
 	constexpr float EFFECTS_TARGET_ASPECT = 16.f / 9.f;
+	constexpr int MP4_EXPORT_WIDTH = 1920;
+	constexpr int MP4_EXPORT_HEIGHT = 1080;
+	constexpr int MP4_EXPORT_FPS = 60;
+	constexpr int MP4_EXPORT_FRAMES_PER_UPDATE = 2;
 
 	namespace Utils
 	{
@@ -411,6 +423,7 @@ namespace MikuMikuWorld
 
 	ScorePreviewWindow::~ScorePreviewWindow()
 	{
+		cancelMp4Export();
 	}
 
 	// screenWidth/screenHeight are in stage units. The 2DMV keeps its aspect ratio and is never stretched.
@@ -441,9 +454,211 @@ namespace MikuMikuWorld
 		}
 	}
 
+	void ScorePreviewWindow::renderPreviewContent(ScoreContext& context, Renderer* renderer, float previewWidth, float previewHeight, bool includeHud,
+		float playfieldVisibility, const ExportOverlayDrawState* overlay)
+	{
+		if (previewWidth <= 0.0f || previewHeight <= 0.0f)
+			return;
+
+		const float visibility = clamp01(playfieldVisibility);
+		static int shaderId = ResourceManager::getShader("basic2d");
+		static int pteShaderId = ResourceManager::getShader("particles");
+		if (shaderId == -1 || pteShaderId == -1)
+			return;
+
+		Shader* shader = ResourceManager::shaders[shaderId];
+		Shader* pteShader = ResourceManager::shaders[pteShaderId];
+		shader->use();
+
+		// Create a projection to the engine coordinate system
+		float width = previewWidth, height = previewHeight;
+		float scaledWidth = Engine::STAGE_TARGET_WIDTH * Engine::STAGE_WIDTH_RATIO;
+		float scaledHeight = Engine::STAGE_TARGET_HEIGHT * Engine::STAGE_HEIGHT_RATIO;
+		float scrTop = Engine::STAGE_TARGET_HEIGHT * Engine::STAGE_TOP_RATIO;
+		Utils::fillRect(Engine::STAGE_TARGET_WIDTH, Engine::STAGE_TARGET_HEIGHT, previewWidth / previewHeight, width, height);
+
+		float aspectRatio = width / height;
+		scaledAspectRatio = scaledWidth / scaledHeight;
+
+		auto view = DirectX::XMMatrixScaling(scaledWidth, scaledHeight, 1.f) * DirectX::XMMatrixTranslation(0.f, -scrTop, 0.f);
+		auto projection = Camera::getOffCenterOrthographicProjection(-width / 2, width / 2, height / 2, -height / 2);
+		auto viewProjection = view * projection;
+
+		const auto pView = noteEffectsCamera.getViewMatrix();
+		auto pProjection = noteEffectsCamera.getProjectionMatrix(aspectRatio, 0.3, 1000);
+		float projectionScale = std::min(aspectRatio / EFFECTS_TARGET_ASPECT, 1.f);
+		pProjection = DirectX::XMMatrixScaling(projectionScale, projectionScale, 1.f) * pProjection;
+
+		shader->setMatrix4("projection", viewProjection);
+		float currentTime = context.getTimeAtCurrentTick();
+
+		const unsigned int bufferWidth = static_cast<unsigned int>(previewWidth);
+		const unsigned int bufferHeight = static_cast<unsigned int>(previewHeight);
+		if (previewBuffer.getWidth() != bufferWidth || previewBuffer.getHeight() != bufferHeight)
+			previewBuffer.resize(bufferWidth, bufferHeight);
+		previewBuffer.bind();
+		previewBuffer.clear();
+
+		const MusicVideo& musicVideo = context.workingData.musicVideo;
+		renderer->beginBatch();
+		if (musicVideo.hasVideo())
+		{
+			if (musicVideo.isVisible())
+				drawMusicVideo(renderer, musicVideo, width, height);
+		}
+		else if (config.drawBackground)
+		{
+			background.setBrightness(config.pvBackgroundBrightness);
+			background.draw(renderer, width, height);
+		}
+		renderer->endBatch();
+
+		// The lane, notes, effects and HUD fade in after the info card.
+		if (visibility > 0.001f)
+		{
+			const Color savedTint = defaultTint;
+			defaultTint = Color{ 1.0f, 1.0f, 1.0f, visibility };
+
+			shader->setMatrix4("projection", viewProjection);
+			renderer->beginBatch();
+			drawStage(renderer);
+			renderer->endBatch();
+
+			context.scorePreviewDrawData.effectView.updateEffects(context, noteEffectsCamera, currentTime);
+
+			shader->use();
+			shader->setMatrix4("projection", viewProjection);
+			renderer->beginBatch();
+			drawLines(context, renderer);
+			drawHoldCurves(context, renderer);
+			if (config.pvStageCover != 0) {
+				drawStageCoverMask(renderer);
+				renderer->endBatchWithDepthTest(GL_LEQUAL); // using depth test to cull the notes drawn
+			}
+			else
+				renderer->endBatch();
+
+			pteShader->use();
+			pteShader->setMatrix4("projection", pProjection);
+			pteShader->setMatrix4("view", pView);
+			renderer->beginBatch();
+			context.scorePreviewDrawData.effectView.drawUnderNoteEffects(renderer, currentTime, visibility);
+			renderer->endBatchWithBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+
+			shader->use();
+			shader->setMatrix4("projection", viewProjection);
+			renderer->beginBatch();
+
+			drawHoldTicks(context, renderer);
+			drawNotes(context, renderer);
+			if (config.pvStageCover != 0) {
+				drawStageCoverMask(renderer);
+				drawStageCover(renderer);
+				drawStageCoverDecoration(renderer);
+				renderer->endBatchWithDepthTest(GL_LEQUAL); // using depth test to cull the notes drawn
+			}
+			else
+				renderer->endBatch();
+
+			pteShader->use();
+			pteShader->setMatrix4("projection", pProjection);
+			pteShader->setMatrix4("view", pView);
+			renderer->beginBatch();
+			context.scorePreviewDrawData.effectView.drawEffects(renderer, currentTime, visibility);
+			renderer->endBatchWithBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+
+			defaultTint = savedTint;
+		}
+
+		if (includeHud || overlay)
+			drawHudToBuffer(context, previewWidth, previewHeight, overlay);
+		previewBuffer.unblind();
+	}
+
+	void ScorePreviewWindow::drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay)
+	{
+		const bool drawHud = config.pvDrawScoreHud || config.pvDrawLifeHud || config.pvDrawCombo || config.pvDrawPerfect;
+		if (!drawHud && !overlay)
+			return;
+
+		ImDrawList drawList{ ImGui::GetDrawListSharedData() };
+		drawList._ResetForNewFrame();
+		drawList.PushTexture(ImGui::GetIO().Fonts->TexRef);
+		drawList.PushClipRect(ImVec2(0.0f, 0.0f), ImVec2(width, height), false);
+
+		const float hudAlpha = overlay ? clamp01(overlay->hudAlpha) : 1.0f;
+		if (drawHud && hudAlpha > 0.001f)
+		{
+			const int vtxStart = drawList.VtxBuffer.Size;
+			drawHudOverlay(context, &drawList, ImVec2(0.0f, 0.0f), ImVec2(width, height));
+			if (hudAlpha < 0.999f)
+			{
+				for (int i = vtxStart; i < drawList.VtxBuffer.Size; ++i)
+				{
+					ImDrawVert& vtx = drawList.VtxBuffer[i];
+					const float alpha = static_cast<float>((vtx.col & IM_COL32_A_MASK) >> IM_COL32_A_SHIFT) * hudAlpha;
+					const ImU32 value = static_cast<ImU32>(std::lround(std::max(0.0f, std::min(255.0f, alpha))));
+					vtx.col = (vtx.col & ~IM_COL32_A_MASK) | (value << IM_COL32_A_SHIFT);
+				}
+			}
+		}
+
+		if (overlay)
+		{
+			if (overlay->intro)
+				ExportOverlay::drawIntro(&drawList, *overlay->intro, overlay->outputTimeSeconds, width, height);
+			ExportOverlay::drawAllPerfect(&drawList, overlay->outputTimeSeconds, overlay->apStartSeconds, width, height);
+		}
+
+		drawList.PopClipRect();
+		drawList.PopTexture();
+
+		// Include the font atlas textures so glyphs rasterized for the overlay are uploaded before rendering.
+		ImVector<ImTextureData*> textures;
+		for (ImTextureData* texture : ImGui::GetPlatformIO().Textures)
+			textures.push_back(texture);
+		if (ImFontAtlas* atlas = ImGui::GetIO().Fonts)
+		{
+			for (ImTextureData* texture : atlas->TexList)
+			{
+				if (textures.find(texture) == NULL)
+					textures.push_back(texture);
+			}
+		}
+
+		ImDrawData drawData;
+		drawData.Valid = true;
+		drawData.DisplayPos = ImVec2(0.0f, 0.0f);
+		drawData.DisplaySize = ImVec2(width, height);
+		drawData.FramebufferScale = ImVec2(1.0f, 1.0f);
+		drawData.Textures = &textures;
+		drawData.AddDrawList(&drawList);
+		if (drawData.CmdListsCount > 0)
+			ImGui_ImplOpenGL3_RenderDrawData(&drawData);
+	}
+
 	void ScorePreviewWindow::update(ScoreContext& context, Renderer* renderer)
 	{
-		bool isWindowActive =  !ImGui::IsWindowDocked() || ImGui::GetCurrentWindow()->TabId == ImGui::GetWindowDockNode()->SelectedTabId;
+		const bool isWindowActive = !ImGui::IsWindowDocked() || ImGui::GetCurrentWindow()->TabId == ImGui::GetWindowDockNode()->SelectedTabId;
+		if (mp4ExportState == Mp4ExportState::Exporting)
+		{
+			ImVec2 size{}, position{};
+			ImDrawList* drawList = nullptr;
+			if (isWindowActive)
+			{
+				size = ImGui::GetContentRegionAvail() - ImVec2{ this->getScrollbarWidth(), 0 };
+				position = ImGui::GetCursorScreenPos();
+				drawList = ImGui::GetWindowDrawList();
+				drawList->AddRectFilled(position, position + size, 0xff202020);
+			}
+
+			updateMp4Export(context, renderer);
+
+			if (isWindowActive && previewBuffer.getTexture() != 0 && size.x > 1.0f && size.y > 1.0f)
+				drawList->AddImage((ImTextureID)(size_t)previewBuffer.getTexture(), position, position + size, { 0, 1 }, { 1, 0 });
+			return;
+		}
+
 		if (!isWindowActive)
 			// Don't draw anything if the window is not active.
 			// SFX and music updates are handled in the timeline
@@ -456,7 +671,7 @@ namespace MikuMikuWorld
 
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
 		drawList->AddRectFilled(boundaries.Min, boundaries.Max, 0xff202020);
-		
+
 		const MusicVideo& musicVideo = context.workingData.musicVideo;
 		if (config.drawBackground && !musicVideo.hasVideo() && background.shouldUpdate(context.workingData.jacket))
 			background.update(renderer, context.workingData.jacket);
@@ -473,106 +688,468 @@ namespace MikuMikuWorld
 			context.scorePreviewDrawData.effectView.reset();
 		}
 
-		static int shaderId = ResourceManager::getShader("basic2d");
-		static int pteShaderId = ResourceManager::getShader("particles");
-		if (shaderId == -1 || pteShaderId == -1)
+		renderPreviewContent(context, renderer, size.x, size.y, false);
+		drawList->AddImage((ImTextureID)(size_t)previewBuffer.getTexture(), position, position + size, { 0, 1 }, { 1, 0 });
+		drawHudOverlay(context, drawList, position, size);
+	}
+
+	bool ScorePreviewWindow::isMp4ExportAvailable()
+	{
+		return PreviewExporter::isAvailable();
+	}
+
+	void ScorePreviewWindow::openMp4ExportDialog(ScoreContext& context, ScoreEditorTimeline& timeline)
+	{
+		if (isMp4Exporting())
 			return;
 
-		Shader* shader = ResourceManager::shaders[shaderId];
-		Shader* pteShader = ResourceManager::shaders[pteShaderId];
-		shader->use();
-
-		// Create a projection to the engine coordinate system
-		float width  = size.x, height = size.y;
-		float scaledWidth = Engine::STAGE_TARGET_WIDTH * Engine::STAGE_WIDTH_RATIO;
-		float scaledHeight = Engine::STAGE_TARGET_HEIGHT * Engine::STAGE_HEIGHT_RATIO;
-		float scrTop  = Engine::STAGE_TARGET_HEIGHT * Engine::STAGE_TOP_RATIO;
-		Utils::fillRect(Engine::STAGE_TARGET_WIDTH, Engine::STAGE_TARGET_HEIGHT, size.x / size.y, width, height);
-		
-		float aspectRatio = width / height;
-		scaledAspectRatio = scaledWidth / scaledHeight;
-
-		auto view = DirectX::XMMatrixScaling(scaledWidth, scaledHeight, 1.f) * DirectX::XMMatrixTranslation(0.f, -scrTop, 0.f);
-		auto projection = Camera::getOffCenterOrthographicProjection(-width / 2, width / 2, height / 2, -height / 2);
-		auto viewProjection = view * projection;
-
-		const auto pView = noteEffectsCamera.getViewMatrix();
-		auto pProjection = noteEffectsCamera.getProjectionMatrix(aspectRatio, 0.3, 1000);
-		float projectionScale = std::min(aspectRatio / EFFECTS_TARGET_ASPECT, 1.f);
-		pProjection = DirectX::XMMatrixScaling(projectionScale, projectionScale, 1.f) * pProjection;
-		
-		shader->setMatrix4("projection", viewProjection);
-		float currentTime = context.getTimeAtCurrentTick();
-
-		if (previewBuffer.getWidth() != size.x || previewBuffer.getHeight() != size.y)
-			previewBuffer.resize(size.x, size.y);
-		previewBuffer.bind();
-		previewBuffer.clear();
-
-		renderer->beginBatch();
-		if (musicVideo.hasVideo())
+		if (!isMp4ExportAvailable())
 		{
-			if (musicVideo.isVisible())
-				drawMusicVideo(renderer, musicVideo, width, height);
+			IO::messageBox(APP_NAME, getString("mp4_export_unavailable"), IO::MessageBoxButtons::Ok,
+				IO::MessageBoxIcon::Warning, Application::windowState.windowHandle);
+			return;
 		}
-		else if (config.drawBackground)
+
+		if (context.score.tempoChanges.empty() || (context.score.notes.empty() && !context.audio.isMusicInitialized()))
 		{
-			background.setBrightness(config.pvBackgroundBrightness);
-			background.draw(renderer, width, height);
+			IO::messageBox(APP_NAME, getString("mp4_export_empty"), IO::MessageBoxButtons::Ok,
+				IO::MessageBoxIcon::Warning, Application::windowState.windowHandle);
+			return;
 		}
-		renderer->endBatch();
 
-		shader->setMatrix4("projection", viewProjection);
-		renderer->beginBatch();
-		drawStage(renderer);
-		renderer->endBatch();
+		if (timeline.isPlaying())
+			timeline.setPlaying(context, false);
 
-		context.scorePreviewDrawData.effectView.updateEffects(context, noteEffectsCamera, currentTime);
-
-		shader->use();
-		shader->setMatrix4("projection", viewProjection);
-		renderer->beginBatch();
-		drawLines(context, renderer);
-		drawHoldCurves(context, renderer);
-		if (config.pvStageCover != 0) {
-			drawStageCoverMask(renderer);
-			renderer->endBatchWithDepthTest(GL_LEQUAL); // using depth test to cull the notes drawn
+		std::string baseName = !context.workingData.filename.empty()
+			? IO::File::getFilenameWithoutExtension(context.workingData.filename)
+			: context.workingData.title;
+		for (char& character : baseName)
+		{
+			const unsigned char value = static_cast<unsigned char>(character);
+			if (value < 0x20 || std::string("<>:\"/\\|?*").find(character) != std::string::npos)
+				character = '_';
 		}
-		else
-			renderer->endBatch();
+		while (!baseName.empty() && (baseName.back() == ' ' || baseName.back() == '.'))
+			baseName.pop_back();
+		if (baseName.empty())
+			baseName = "preview";
 
-		pteShader->use();
-		pteShader->setMatrix4("projection", pProjection);
-		pteShader->setMatrix4("view", pView);
-		renderer->beginBatch();
-		context.scorePreviewDrawData.effectView.drawUnderNoteEffects(renderer, currentTime);
-		renderer->endBatchWithBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+		IO::FileDialog fileDialog{};
+		fileDialog.title = getString("export_mp4");
+		fileDialog.filters = { IO::mp4Filter };
+		fileDialog.defaultExtension = "mp4";
+		fileDialog.parentWindowHandle = Application::windowState.windowHandle;
+		fileDialog.inputFilename = baseName;
+		if (fileDialog.saveFile() != IO::FileDialogResult::OK)
+			return;
 
-		shader->use();
-		shader->setMatrix4("projection", viewProjection);
-		renderer->beginBatch();
+		std::string filename = fileDialog.outputFilename;
+		std::string extension = IO::File::getFileExtension(filename);
+		std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		if (extension != ".mp4")
+			filename += ".mp4";
 
-		drawHoldTicks(context, renderer);
-		drawNotes(context, renderer);
-		if (config.pvStageCover != 0) {
-			drawStageCoverMask(renderer);
-			drawStageCover(renderer);
-			drawStageCoverDecoration(renderer);
-			renderer->endBatchWithDepthTest(GL_LEQUAL); // using depth test to cull the notes drawn
+		startMp4Export(context, filename);
+	}
+
+	static void addMp4ExportSoundEffects(ScoreContext& context, PreviewExportAudio& audio, double leadInSeconds, double apStartSeconds)
+	{
+		struct SoundEventRequest
+		{
+			std::string_view name;
+			double startSeconds{};
+			double endSeconds{ -1.0 };
+		};
+
+		const Score& score = context.score;
+		std::vector<SoundEventRequest> requests;
+
+		auto addSingleNoteSE = [&](const Note& note, double noteTime)
+		{
+			bool playSE = true;
+			if (note.getType() == NoteType::Hold)
+			{
+				const auto holdIt = score.holdNotes.find(note.ID);
+				playSE = holdIt != score.holdNotes.end() && holdIt->second.startType == HoldNoteType::Normal;
+			}
+			else if (note.getType() == NoteType::HoldEnd)
+			{
+				const auto holdIt = score.holdNotes.find(note.parentID);
+				playSE = holdIt != score.holdNotes.end() && holdIt->second.endType == HoldNoteType::Normal;
+			}
+
+			if (!playSE)
+				return;
+
+			const std::string_view se = getNoteSE(note, score);
+			if (!se.empty())
+				requests.push_back({ se, noteTime, -1.0 });
+		};
+
+		for (const auto& [id, note] : score.notes)
+		{
+			const double noteTime = accumulateDuration(note.tick, TICKS_PER_BEAT, score.tempoChanges);
+			addSingleNoteSE(note, noteTime);
+
+			if (note.getType() != NoteType::Hold)
+				continue;
+
+			const auto holdIt = score.holdNotes.find(note.ID);
+			if (holdIt == score.holdNotes.end() || holdIt->second.isGuide())
+				continue;
+
+			const auto endIt = score.notes.find(holdIt->second.end);
+			if (endIt == score.notes.end())
+				continue;
+
+			const double endTime = accumulateDuration(endIt->second.tick, TICKS_PER_BEAT, score.tempoChanges);
+			if (endTime <= noteTime)
+				continue;
+
+			const std::string_view connectSE = note.critical ? std::string_view{ SE_CRITICAL_CONNECT } : std::string_view{ SE_CONNECT };
+			requests.push_back({ connectSE, noteTime, endTime });
 		}
-		else
-			renderer->endBatch();
 
-		pteShader->use();
-		pteShader->setMatrix4("projection", pProjection);
-		pteShader->setMatrix4("view", pView);
-		renderer->beginBatch();
-		context.scorePreviewDrawData.effectView.drawEffects(renderer, currentTime);
-		renderer->endBatchWithBlending(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+		// The ALL PERFECT sound plays at full volume when the result animation starts.
+		{
+			Audio::SoundBuffer buffer{};
+			const std::string soundFilename = Application::getAppDir() + "res/sound/se_live_all_perfect.mp3";
+			if (Audio::decodeAudioFile(soundFilename, buffer).isOk() && buffer.isValid())
+			{
+				PreviewExportSound sound{};
+				sound.sampleRate = buffer.sampleRate;
+				sound.channelCount = buffer.channelCount;
+				sound.frameCount = buffer.frameCount;
+				sound.samples.assign(buffer.samples.get(), buffer.samples.get() + buffer.frameCount * buffer.channelCount);
+				sound.volume = 1.0f;
+				sound.ignoreSeGain = true;
+				const int soundIndex = static_cast<int>(audio.sounds.size());
+				audio.sounds.push_back(std::move(sound));
+				buffer.dispose();
+				audio.soundEvents.push_back({ apStartSeconds, -1.0, soundIndex });
+			}
+		}
 
-		previewBuffer.unblind();
-		drawList->AddImage((ImTextureID)(size_t)previewBuffer.getTexture(), position, position + size, {0, 1}, {1, 0});
-		drawHudOverlay(context, drawList, position, size);
+		if (requests.empty())
+			return;
+
+		const size_t profileIndex = context.audio.getSoundEffectsProfileIndex();
+		const std::string soundDir = IO::formatString("%sres/sound/%02d/", Application::getAppDir().c_str(), static_cast<int>(profileIndex + 1));
+		std::map<std::string, int> soundIndexByName;
+		for (const SoundEventRequest& request : requests)
+		{
+			const std::string name{ request.name };
+			auto found = soundIndexByName.find(name);
+			if (found == soundIndexByName.end())
+			{
+				int soundIndex = -1;
+				Audio::SoundBuffer buffer{};
+				const std::string soundFilename = soundDir + name + ".mp3";
+				if (Audio::decodeAudioFile(soundFilename, buffer).isOk() && buffer.isValid())
+				{
+					PreviewExportSound sound{};
+					sound.sampleRate = buffer.sampleRate;
+					sound.channelCount = buffer.channelCount;
+					sound.frameCount = buffer.frameCount;
+					sound.samples.assign(buffer.samples.get(), buffer.samples.get() + buffer.frameCount * buffer.channelCount);
+					sound.volume = Audio::AudioManager::getSoundEffectVolume(name);
+					if (Audio::AudioManager::isSoundEffectLooping(name))
+					{
+						const ma_uint64 margin = Audio::AudioManager::holdSoundEffectLoopMargin;
+						if (buffer.frameCount > margin * 2)
+						{
+							sound.loopBegin = margin;
+							sound.loopEnd = buffer.frameCount - margin;
+						}
+					}
+					soundIndex = static_cast<int>(audio.sounds.size());
+					audio.sounds.push_back(std::move(sound));
+					buffer.dispose();
+				}
+
+				found = soundIndexByName.emplace(name, soundIndex).first;
+			}
+
+			if (found->second >= 0)
+			{
+				audio.soundEvents.push_back({
+					request.startSeconds + leadInSeconds,
+					request.endSeconds >= 0.0 ? request.endSeconds + leadInSeconds : -1.0,
+					found->second
+				});
+			}
+		}
+
+		audio.soundEffectsGain = context.audio.getMasterVolume() * context.audio.getSoundEffectsVolume();
+		for (const SEVolumeChange& change : score.seVolumeChanges)
+		{
+			const double time = accumulateDuration(change.tick, TICKS_PER_BEAT, score.tempoChanges) + leadInSeconds;
+			audio.seVolumeChanges.push_back({ time, change.volume });
+		}
+		std::sort(audio.seVolumeChanges.begin(), audio.seVolumeChanges.end(),
+			[](const PreviewExportSEVolumeChange& left, const PreviewExportSEVolumeChange& right) { return left.timeSeconds < right.timeSeconds; });
+	}
+
+	void ScorePreviewWindow::startMp4Export(ScoreContext& context, const std::string& filename)
+	{
+		if (context.audio.isMusicInitialized())
+			context.audio.stopMusic();
+
+		if (context.scorePreviewDrawData.noteSpeed != config.pvNoteSpeed)
+			context.scorePreviewDrawData.calculateDrawData(context.score);
+		if (!context.scorePreviewDrawData.effectView.isInitialized())
+			context.scorePreviewDrawData.effectView.init();
+
+		const int maxTick = std::max(0, context.scorePreviewDrawData.maxTicks);
+		const int maxMeasure = context.score.tempoChanges.empty() ? 0 : accumulateMeasures(maxTick, TICKS_PER_BEAT, context.score.timeSignatures) + 1;
+		const double chartEnd = context.score.tempoChanges.empty() ? 0.0
+			: static_cast<double>(accumulateDuration(measureToTicks(maxMeasure, TICKS_PER_BEAT, context.score.timeSignatures), TICKS_PER_BEAT, context.score.tempoChanges));
+		const double musicEnd = context.audio.isMusicInitialized() ? static_cast<double>(context.audio.getMusicEndTime()) : 0.0;
+		const double musicOffsetSec = static_cast<double>(context.workingData.musicOffset) / 1000.0;
+		// The info card plays first, then chart time 0 starts after the lead-in.
+		const double leadIn = ExportOverlay::getLeadInSeconds(context);
+		const double contentEnd = std::max(chartEnd, musicEnd);
+		// The ALL PERFECT animation starts 1 s after the last note.
+		double lastNoteTime = -1.0;
+		for (const auto& [id, note] : context.score.notes)
+		{
+			const double noteTime = static_cast<double>(accumulateDuration(note.tick, TICKS_PER_BEAT, context.score.tempoChanges));
+			if (noteTime > lastNoteTime)
+				lastNoteTime = noteTime;
+		}
+		if (lastNoteTime < 0.0)
+			lastNoteTime = contentEnd;
+		const double apStart = leadIn + lastNoteTime + 1.0;
+		const double duration = std::max(apStart + ExportOverlay::AP_EFFECT_DURATION_SEC, leadIn + contentEnd);
+		if (!std::isfinite(duration) || duration <= 0.0)
+		{
+			IO::messageBox(APP_NAME, getString("mp4_export_empty"), IO::MessageBoxButtons::Ok,
+				IO::MessageBoxIcon::Warning, Application::windowState.windowHandle);
+			return;
+		}
+
+		PreviewExportAudio audio{};
+		if (context.audio.musicBuffer.isValid())
+		{
+			audio.sampleRate = context.audio.musicBuffer.sampleRate;
+			audio.channelCount = context.audio.musicBuffer.channelCount;
+			audio.frameCount = context.audio.musicBuffer.frameCount;
+			audio.samples = context.audio.musicBuffer.samples.get();
+			audio.offsetSeconds = static_cast<float>(leadIn + musicOffsetSec);
+			audio.gain = context.audio.getMasterVolume() * context.audio.getMusicVolume();
+		}
+		addMp4ExportSoundEffects(context, audio, leadIn, apStart);
+
+		auto newExporter = std::make_unique<PreviewExporter>();
+		if (!newExporter->start(filename, MP4_EXPORT_WIDTH, MP4_EXPORT_HEIGHT, MP4_EXPORT_FPS, duration, audio))
+		{
+			IO::messageBox(APP_NAME, getString("mp4_export_start_failed"), IO::MessageBoxButtons::Ok,
+				IO::MessageBoxIcon::Error, Application::windowState.windowHandle);
+			return;
+		}
+
+		exporter = std::move(newExporter);
+		mp4ExportFilename = filename;
+		mp4ExportError.clear();
+		mp4ExportNextFrame = 0;
+		mp4ExportTotalFrames = exporter->getTotalFrames();
+		mp4ExportWarmedUp = false;
+		mp4ExportSavedTick = context.currentTick;
+		mp4ExportLeadIn = leadIn;
+		mp4ExportApStart = apStart;
+		mp4ExportIntro = ExportOverlay::buildIntroCard(context);
+		mp4ExportState = Mp4ExportState::Exporting;
+		mp4ExportOpenDialog = true;
+		playbackState.isPlaying = false;
+		playbackState.wasLastFramePlaying = false;
+		context.scorePreviewDrawData.effectView.reset();
+	}
+
+	void ScorePreviewWindow::updateMp4Export(ScoreContext& context, Renderer* renderer)
+	{
+		if (!exporter)
+		{
+			mp4ExportState = Mp4ExportState::None;
+			return;
+		}
+
+		if (exporter->hasFailed())
+		{
+			finishMp4Export(context);
+			return;
+		}
+
+		MusicVideo& musicVideo = context.workingData.musicVideo;
+		if (config.drawBackground && !musicVideo.hasVideo() && background.shouldUpdate(context.workingData.jacket))
+			background.update(renderer, context.workingData.jacket);
+
+		// The first overlay draw can rasterize new glyphs into the ImGui font atlas. ImGui 1.92 then
+		// swaps the atlas texture, and a frame drawn in the same update with the new texture is black.
+		// Draw one throw-away frame first so the font atlas is ready before the first exported frame.
+		if (!mp4ExportWarmedUp)
+		{
+			mp4ExportWarmedUp = true;
+			ExportOverlayDrawState warmupState{};
+			warmupState.outputTimeSeconds = 0.0;
+			warmupState.apStartSeconds = mp4ExportApStart;
+			warmupState.hudAlpha = 0.0f;
+			warmupState.intro = &mp4ExportIntro;
+			const int savedTick = context.currentTick;
+			context.currentTick = accumulateTicks(static_cast<float>(-mp4ExportLeadIn), TICKS_PER_BEAT, context.score.tempoChanges);
+			renderPreviewContent(context, renderer, static_cast<float>(MP4_EXPORT_WIDTH), static_cast<float>(MP4_EXPORT_HEIGHT), true, 0.0f, &warmupState);
+			context.currentTick = savedTick;
+			return;
+		}
+
+		int renderedThisUpdate = 0;
+		while (mp4ExportNextFrame < mp4ExportTotalFrames && renderedThisUpdate < MP4_EXPORT_FRAMES_PER_UPDATE && exporter->canAcceptFrame())
+		{
+			const int frameIndex = mp4ExportNextFrame;
+			const double frameTime = static_cast<double>(frameIndex) / MP4_EXPORT_FPS;
+			const double chartTime = frameTime - mp4ExportLeadIn;
+			const int frameTick = accumulateTicks(static_cast<float>(chartTime), TICKS_PER_BEAT, context.score.tempoChanges);
+			const int savedTick = context.currentTick;
+			context.currentTick = frameTick;
+			if (musicVideo.hasVideo())
+				musicVideo.updateSync(chartTime - (context.workingData.musicOffset + context.workingData.musicVideoOffset) / 1000.0);
+			context.scorePreviewDrawData.effectView.update(context);
+			const float visibility = ExportOverlay::getPlayfieldVisibility(frameTime);
+			ExportOverlayDrawState overlayState{};
+			overlayState.outputTimeSeconds = frameTime;
+			overlayState.apStartSeconds = mp4ExportApStart;
+			overlayState.hudAlpha = visibility;
+			overlayState.intro = &mp4ExportIntro;
+			renderPreviewContent(context, renderer, static_cast<float>(MP4_EXPORT_WIDTH), static_cast<float>(MP4_EXPORT_HEIGHT), true, visibility, &overlayState);
+			context.currentTick = savedTick;
+
+			if (exporter->hasFailed())
+			{
+				finishMp4Export(context);
+				return;
+			}
+
+			std::vector<uint8_t> pixels(static_cast<size_t>(MP4_EXPORT_WIDTH) * MP4_EXPORT_HEIGHT * 4);
+			previewBuffer.bind();
+			glPixelStorei(GL_PACK_ALIGNMENT, 1);
+			glReadPixels(0, 0, MP4_EXPORT_WIDTH, MP4_EXPORT_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			previewBuffer.unblind();
+
+			if (!exporter->submitFrame(std::move(pixels)))
+				break;
+			++mp4ExportNextFrame;
+			++renderedThisUpdate;
+		}
+
+		if (exporter && (exporter->hasFailed() || mp4ExportNextFrame >= mp4ExportTotalFrames))
+			finishMp4Export(context);
+	}
+
+	void ScorePreviewWindow::finishMp4Export(ScoreContext& context)
+	{
+		std::string error;
+		const bool succeeded = exporter && exporter->finish(error);
+		if (!error.empty())
+			mp4ExportError = error;
+		else if (!succeeded)
+			mp4ExportError = getString("mp4_export_failed");
+
+		mp4ExportState = succeeded ? Mp4ExportState::Succeeded : Mp4ExportState::Failed;
+		exporter.reset();
+		context.scorePreviewDrawData.effectView.reset();
+		context.currentTick = mp4ExportSavedTick;
+	}
+
+	void ScorePreviewWindow::closeMp4Export(ScoreContext& context)
+	{
+		if (exporter)
+		{
+			exporter->cancel();
+			exporter.reset();
+		}
+		if (mp4ExportState == Mp4ExportState::Exporting)
+			mp4ExportState = Mp4ExportState::Cancelled;
+		context.scorePreviewDrawData.effectView.reset();
+		context.currentTick = mp4ExportSavedTick;
+	}
+
+	void ScorePreviewWindow::cancelMp4Export()
+	{
+		if (exporter)
+		{
+			exporter->cancel();
+			exporter.reset();
+		}
+		if (mp4ExportState == Mp4ExportState::Exporting)
+			mp4ExportState = Mp4ExportState::Cancelled;
+		mp4ExportOpenDialog = false;
+	}
+
+	void ScorePreviewWindow::updateMp4ExportDialog(ScoreContext& context)
+	{
+		const char* modalTitle = MODAL_TITLE("export_mp4");
+		if (mp4ExportOpenDialog)
+		{
+			ImGui::OpenPopup(modalTitle);
+			mp4ExportOpenDialog = false;
+		}
+
+		ImGui::SetNextWindowSize(ImVec2(470.0f, 0.0f), ImGuiCond_Always);
+		if (!ImGui::BeginPopupModal(modalTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings))
+			return;
+
+		switch (mp4ExportState)
+		{
+		case Mp4ExportState::Exporting:
+		{
+			ImGui::TextWrapped("%s", getString("mp4_export_in_progress"));
+			ImGui::TextWrapped("%s", mp4ExportFilename.c_str());
+			ImGui::Spacing();
+			const int encoded = exporter ? exporter->getEncodedFrames() : 0;
+			const float progress = exporter ? static_cast<float>(exporter->getProgress()) : 0.0f;
+			const std::string overlay = IO::formatString("%d / %d", encoded, mp4ExportTotalFrames);
+			ImGui::ProgressBar(progress, ImVec2(-FLT_MIN, 0.0f), overlay.c_str());
+			ImGui::TextDisabled("%s", getString("mp4_export_hint"));
+			ImGui::Spacing();
+			if (ImGui::Button(getString("cancel"), ImVec2(120.0f, 0.0f)))
+			{
+				closeMp4Export(context);
+				mp4ExportState = Mp4ExportState::None;
+				ImGui::CloseCurrentPopup();
+			}
+			break;
+		}
+		case Mp4ExportState::Succeeded:
+		{
+			ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.55f, 1.0f), "%s", getString("mp4_export_complete"));
+			ImGui::TextWrapped("%s", mp4ExportFilename.c_str());
+			ImGui::Spacing();
+			if (ImGui::Button(getString("close"), ImVec2(120.0f, 0.0f)))
+			{
+				mp4ExportState = Mp4ExportState::None;
+				ImGui::CloseCurrentPopup();
+			}
+			break;
+		}
+		case Mp4ExportState::Failed:
+		{
+			ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f), "%s", getString("mp4_export_failed"));
+			if (!mp4ExportError.empty())
+				ImGui::TextWrapped("%s", mp4ExportError.c_str());
+			ImGui::Spacing();
+			if (ImGui::Button(getString("close"), ImVec2(120.0f, 0.0f)))
+			{
+				mp4ExportState = Mp4ExportState::None;
+				ImGui::CloseCurrentPopup();
+			}
+			break;
+		}
+		default:
+			mp4ExportState = Mp4ExportState::None;
+			ImGui::CloseCurrentPopup();
+			break;
+		}
+
+		ImGui::EndPopup();
 	}
 
 	void ScorePreviewWindow::updateUI(ScoreEditorTimeline& timeline, ScoreContext& context)
@@ -605,6 +1182,9 @@ namespace MikuMikuWorld
 				ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
 				ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
 				ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
+				ImGui::Separator();
+				if (ImGui::MenuItem(getString("export_mp4"), nullptr, false, isMp4ExportAvailable() && !isMp4Exporting()))
+					openMp4ExportDialog(context, timeline);
 				ImGui::EndPopup();
 			}
 		}
@@ -1004,7 +1584,13 @@ namespace MikuMikuWorld
 						"judge/perfect.png", "judge/great.png", "judge/good.png",
 						"judge/bad.png", "judge/miss.png", "judge/auto.png"
 					};
-					const int judgeType = std::clamp(config.pvJudgeType, 0, 5);
+					const int judgeTick = latestJudgeIndex < static_cast<int>(drawData.hudJudgeTicks.size())
+						? drawData.hudJudgeTicks[latestJudgeIndex]
+						: 0;
+					const int judgeChangeIndex = findJudgeTypeChange(judgeTick, context.score.judgeTypeChanges);
+					const int judgeType = judgeChangeIndex == -1
+						? std::clamp(config.pvJudgeType, 0, 5)
+						: std::clamp(context.score.judgeTypeChanges[judgeChangeIndex].judgeType, 0, 5);
 					const Texture* judgeTexture = getHudTexture(judgeTextures[judgeType]);
 					if (!judgeTexture)
 						judgeTexture = getHudTexture("judge/perfect.png");
@@ -1090,7 +1676,7 @@ namespace MikuMikuWorld
 		renderer->drawQuad(
 			Engine::quadvPos(stageLeft, stageRight, stageTop + stageHeight, stageTop), model, stage,
 			stageSprite.getX1(), stageSprite.getX2(), stageSprite.getY1(), stageSprite.getY1() + spriteHeight,
-			Color{0.f, 0.f, 0.f, config.pvStageOpacity}, 0
+			Color{0.f, 0.f, 0.f, config.pvStageOpacity * defaultTint.a}, 0
 		);
 	}
 
@@ -1497,11 +2083,11 @@ namespace MikuMikuWorld
 		}
 	}
 
-	void ScorePreviewWindow::updateToolbar(ScoreEditorTimeline &timeline, ScoreContext &context) const
+	void ScorePreviewWindow::updateToolbar(ScoreEditorTimeline &timeline, ScoreContext &context)
 	{
 		static float lastHoveredTime = -1;
 		constexpr float MAX_NO_HOVER_TIME = 1.5f;
-		static float toolBarWidth = UI::btnNormal.x * 2;
+		static float toolBarWidth = UI::btnNormal.x * 4;
 		if (!config.pvDrawToolbar)
 			return;
 		ImGuiIO io = ImGui::GetIO();
@@ -1567,6 +2153,12 @@ namespace MikuMikuWorld
 		ImGui::SetCursorPosX(centeredXBtn);
 		if (UI::transparentButton(isFullWindow() ? ICON_FA_COMPRESS : ICON_FA_EXPAND))
 			fullWindow = !isFullWindow();
+
+		ImGui::SetCursorPosX(centeredXBtn);
+		if (UI::transparentButton(ICON_FA_FILE_VIDEO, UI::btnNormal, false, isMp4ExportAvailable() && !isMp4Exporting()))
+			openMp4ExportDialog(context, timeline);
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			ImGui::SetTooltip("%s", getString("export_mp4"));
 
 		ImGui::SeparatorEx(ImGuiSeparatorFlags_Horizontal);
 

@@ -119,6 +119,7 @@ namespace IO
 	extern FileDialogFilter imageFilter;
 	extern FileDialogFilter audioFilter;
 	extern FileDialogFilter videoFilter;
+	extern FileDialogFilter mp4Filter;
 	extern FileDialogFilter presetFilter;
 	extern FileDialogFilter allFilter;
 }

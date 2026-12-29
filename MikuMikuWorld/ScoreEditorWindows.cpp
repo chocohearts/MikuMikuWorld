@@ -50,6 +50,7 @@ namespace MikuMikuWorld
 			UI::addStringProperty(getString("composer"), context.workingData.composer);
 			UI::addStringProperty(getString("arranger"), context.workingData.arranger);
 			UI::addStringProperty(getString("lyricist"), context.workingData.lyricist);
+			UI::addStringProperty(getString("vocal"), context.workingData.vocal);
 			UI::addSelectStringProperty(getString("difficulty"), context.workingData.difficulty, difficultyNames, arrayLength(difficultyNames));
 			UI::addIntProperty(getString("music_id"), context.workingData.musicId);
 
@@ -237,6 +238,11 @@ namespace MikuMikuWorld
 
 		case TimelineMode::InsertSEVolume:
 			UI::addFloatProperty(getString("se_volume_value"), edit.seVolume, "%g");
+			break;
+
+		case TimelineMode::InsertJudgeType:
+			UI::addSelectProperty(getString("judge_type"), edit.judgeType, judgeTypes, judgeTypeCount);
+			edit.judgeType = std::clamp(edit.judgeType, 0, judgeTypeCount - 1);
 			break;
 
 		default:

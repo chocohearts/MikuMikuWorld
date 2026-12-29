@@ -97,6 +97,8 @@ namespace MikuMikuWorld
 
 		double publishedPts{ -std::numeric_limits<double>::infinity() };
 		std::chrono::steady_clock::time_point lastPublish{};
+		uint64_t syncRequested{};
+		uint64_t syncCompleted{};
 
 		Impl(const std::string& file, double initialTime) : filename{ file }, target{ std::max(initialTime, 0.0) } {}
 
@@ -394,32 +396,51 @@ namespace MikuMikuWorld
 		{
 			if (!open())
 			{
-				status = VideoDecoderStatus::Failed;
+				{
+					std::lock_guard lock{ mutex };
+					status = VideoDecoderStatus::Failed;
+				}
+				wake.notify_all();
 				return;
 			}
 
-			status = VideoDecoderStatus::Ready;
+			{
+				std::lock_guard lock{ mutex };
+				status = VideoDecoderStatus::Ready;
+			}
+			wake.notify_all();
 
 			double handled = std::numeric_limits<double>::quiet_NaN();
 			while (!stopRequested)
 			{
 				double seconds;
+				uint64_t syncRequest = 0;
 				{
 					std::unique_lock lock{ mutex };
-					wake.wait(lock, [&] { return stopRequested.load() || target != handled; });
+					wake.wait(lock, [&] { return stopRequested.load() || target != handled || syncRequested != syncCompleted; });
+					if (stopRequested)
+						break;
 					seconds = target;
+					syncRequest = syncRequested;
 				}
-
-				if (stopRequested)
-					break;
 
 				handled = seconds;
 				showTime(seconds);
 
 				if (!hasDecodedAnyFrame && !stopRequested)
 				{
+					std::lock_guard lock{ mutex };
 					status = VideoDecoderStatus::Failed;
+					syncCompleted = syncRequest;
+					wake.notify_all();
 					return;
+				}
+
+				if (syncRequest != 0)
+				{
+					std::lock_guard lock{ mutex };
+					syncCompleted = syncRequest;
+					wake.notify_all();
 				}
 			}
 		}
@@ -480,6 +501,30 @@ namespace MikuMikuWorld
 		return impl->front;
 	}
 
+	const uint8_t* VideoDecoder::decodeFrameSync(double seconds, double* framePts)
+	{
+		std::unique_lock lock{ impl->mutex };
+		impl->wake.wait(lock, [&] { return impl->status != VideoDecoderStatus::Opening || impl->stopRequested.load(); });
+		if (impl->status == VideoDecoderStatus::Failed || impl->stopRequested.load())
+			return nullptr;
+
+		impl->target = std::max(seconds, 0.0);
+		const uint64_t request = ++impl->syncRequested;
+		impl->wake.notify_all();
+		impl->wake.wait(lock, [&] { return impl->syncCompleted >= request || impl->status == VideoDecoderStatus::Failed || impl->stopRequested.load(); });
+		if (impl->syncCompleted < request || impl->status == VideoDecoderStatus::Failed || impl->stopRequested.load() || !impl->currentValid)
+			return nullptr;
+
+		if (impl->readyIsNew)
+		{
+			std::swap(impl->ready, impl->front);
+			impl->readyIsNew = false;
+			if (framePts)
+				*framePts = impl->readyPts;
+		}
+		return impl->front;
+	}
+
 	VideoDecoderStatus VideoDecoder::getStatus() const { return impl->status; }
 	int VideoDecoder::getWidth() const { return impl->outputWidth; }
 	int VideoDecoder::getHeight() const { return impl->outputHeight; }
@@ -504,6 +549,7 @@ namespace MikuMikuWorld
 
 	void VideoDecoder::setTargetTime(double) {}
 	const uint8_t* VideoDecoder::acquireFrame(double*) { return nullptr; }
+	const uint8_t* VideoDecoder::decodeFrameSync(double, double*) { return nullptr; }
 	VideoDecoderStatus VideoDecoder::getStatus() const { return VideoDecoderStatus::Failed; }
 	int VideoDecoder::getWidth() const { return 0; }
 	int VideoDecoder::getHeight() const { return 0; }
