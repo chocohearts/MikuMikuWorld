@@ -1000,16 +1000,27 @@ namespace MikuMikuWorld
 						rawScale = (2.0f / 3.0f) - std::pow(-1.45f + progressFrames / 4.0f, 4.0f) * (2.0f / 3.0f);
 
 					const float scale = std::max(0.01f, rawScale * 1.5f);
-					const float judgeWidth = 310.0f * scale;
-					const float judgeHeight = 81.0f * scale;
-					drawImage(
-						getHudTexture("judge/perfect.png"),
-						960.0f - judgeWidth * 0.5f,
-						667.5f - judgeHeight * 0.5f,
-						judgeWidth,
-						judgeHeight,
-						alpha
-					);
+					static const std::string judgeTextures[] = {
+						"judge/perfect.png", "judge/great.png", "judge/good.png",
+						"judge/bad.png", "judge/miss.png", "judge/auto.png"
+					};
+					const int judgeType = std::clamp(config.pvJudgeType, 0, 5);
+					const Texture* judgeTexture = getHudTexture(judgeTextures[judgeType]);
+					if (!judgeTexture)
+						judgeTexture = getHudTexture("judge/perfect.png");
+					if (judgeTexture)
+					{
+						const float judgeHeight = 81.0f * scale;
+						const float judgeWidth = judgeHeight * static_cast<float>(judgeTexture->getWidth()) / static_cast<float>(judgeTexture->getHeight());
+						drawImage(
+							judgeTexture,
+							960.0f - judgeWidth * 0.5f,
+							667.5f - judgeHeight * 0.5f,
+							judgeWidth,
+							judgeHeight,
+							alpha
+						);
+					}
 				}
 			}
 		}

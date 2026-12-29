@@ -100,6 +100,13 @@ preview_draw_score_hud, 绘制分数条
 preview_draw_life_hud, 绘制 Life
 preview_draw_combo, 绘制 Combo
 preview_draw_perfect, 绘制 Perfect 判定
+preview_judge, 预览判定
+judge_perfect, Perfect
+judge_great, Great
+judge_good, Good
+judge_bad, Bad
+judge_miss, Miss
+judge_auto, Auto
 notes_speed, 音符速度
 mirror_score, 镜像谱面
 flicks_animation, Flick 动画

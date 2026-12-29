@@ -122,6 +122,7 @@ namespace MikuMikuWorld
 		bool pvDrawLifeHud;
 		bool pvDrawCombo;
 		bool pvDrawPerfect;
+		int pvJudgeType;
 
 		InputConfiguration input;
 

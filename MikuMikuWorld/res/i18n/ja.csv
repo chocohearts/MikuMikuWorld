@@ -101,6 +101,13 @@ preview_draw_score_hud, スコアバーを描く
 preview_draw_life_hud, Lifeを描く
 preview_draw_combo, Comboを描く
 preview_draw_perfect, Perfect判定を描く
+preview_judge, プレビュー判定
+judge_perfect, Perfect
+judge_great, Great
+judge_good, Good
+judge_bad, Bad
+judge_miss, Miss
+judge_auto, Auto
 notes_speed, ノーツの速さ
 mirror_score, ミラー譜面
 flicks_animation, マーカーのアニメーション

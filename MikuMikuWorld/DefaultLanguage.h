@@ -123,6 +123,13 @@ namespace MikuMikuWorld
 		{"preview_draw_life_hud", "Draw Preview Life HUD"},
 		{"preview_draw_combo", "Draw Preview Combo"},
 		{"preview_draw_perfect", "Draw Preview Judgement"},
+		{"preview_judge", "Preview Judgement"},
+		{"judge_perfect", "Perfect"},
+		{"judge_great", "Great"},
+		{"judge_good", "Good"},
+		{"judge_bad", "Bad"},
+		{"judge_miss", "Miss"},
+		{"judge_auto", "Auto"},
 
 		// Score editor
 		{"chart_properties", "Chart Properties"},

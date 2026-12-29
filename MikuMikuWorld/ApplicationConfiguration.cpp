@@ -110,6 +110,7 @@ namespace MikuMikuWorld
 			pvDrawLifeHud = jsonIO::tryGetValue<bool>(previewObj, "draw_life_hud", drawHud);
 			pvDrawCombo = jsonIO::tryGetValue<bool>(previewObj, "draw_combo", true);
 			pvDrawPerfect = jsonIO::tryGetValue<bool>(previewObj, "draw_perfect", true);
+			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
 		}
 
 		if (jsonIO::keyExists(config, "theme"))
@@ -217,7 +218,8 @@ namespace MikuMikuWorld
 			{"draw_score_hud", pvDrawScoreHud},
 			{"draw_life_hud", pvDrawLifeHud},
 			{"draw_combo", pvDrawCombo},
-			{"draw_perfect", pvDrawPerfect}
+			{"draw_perfect", pvDrawPerfect},
+			{"judge_type", pvJudgeType}
 		};
 
 		config["theme"] = {
@@ -321,6 +323,7 @@ namespace MikuMikuWorld
 		pvDrawLifeHud = true;
 		pvDrawCombo = true;
 		pvDrawPerfect = true;
+		pvJudgeType = 0;
 
 		seProfileIndex = 0;
 		masterVolume = 1.0f;

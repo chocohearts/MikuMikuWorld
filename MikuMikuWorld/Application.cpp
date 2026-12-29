@@ -444,7 +444,8 @@ namespace MikuMikuWorld
 		}
 		ResourceManager::loadTexture(hudAssetsDir + "life/bg.png");
 		ResourceManager::loadTexture(hudAssetsDir + "life/normal.png");
-		ResourceManager::loadTexture(hudAssetsDir + "judge/perfect.png");
+		for (const char* judgeName : { "perfect", "great", "good", "bad", "miss", "auto" })
+			ResourceManager::loadTexture(hudAssetsDir + "judge/" + judgeName + ".png");
 
 		ResourceManager::loadTransforms(appDir + "res/effect/transform.txt");
 
