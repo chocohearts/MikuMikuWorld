@@ -566,6 +566,11 @@ namespace MikuMikuWorld::PjskMoe
 		std::string categoriesError;
 		const bool hasCategoriesFile = server == "jp" && fetchMasterData(server, "musicCategories.json", categoriesText, categoriesError);
 
+		// Collaboration labels are optional. When the file is missing, songs have no label.
+		std::string collaborationsText;
+		std::string collaborationsError;
+		const bool hasCollaborationsFile = fetchMasterData(server, "musicCollaborations.json", collaborationsText, collaborationsError);
+
 		// Character names are resolved from each vocal's characters list. These files are optional:
 		// when they are missing, vocals fall back to their captions.
 		const std::map<int, std::string> gameCharacterNames = loadCharacterNames(server, "gameCharacters.json", true);
@@ -582,6 +587,22 @@ namespace MikuMikuWorld::PjskMoe
 				return false;
 			}
 
+			std::map<int, std::string> collaborationLabels;
+			if (hasCollaborationsFile)
+			{
+				const json collaborationsJson = json::parse(collaborationsText);
+				if (collaborationsJson.is_array())
+				{
+					for (const auto& collaboration : collaborationsJson)
+					{
+						const int id = jsonInt(collaboration, "id");
+						std::string label = jsonString(collaboration, "label");
+						if (id > 0 && !label.empty())
+							collaborationLabels[id] = std::move(label);
+					}
+				}
+			}
+
 			ServerData data;
 			data.musics.reserve(musicsJson.size());
 			for (const auto& m : musicsJson)
@@ -592,6 +613,9 @@ namespace MikuMikuWorld::PjskMoe
 				music.composer = jsonString(m, "composer");
 				music.lyricist = jsonString(m, "lyricist");
 				music.arranger = jsonString(m, "arranger");
+				const auto collaborationIt = collaborationLabels.find(jsonInt(m, "musicCollaborationId"));
+				if (collaborationIt != collaborationLabels.end())
+					music.collaborationLabel = collaborationIt->second;
 				music.assetbundleName = jsonString(m, "assetbundleName");
 				music.fillerSec = jsonFloat(m, "fillerSec", 0.0f);
 				if (music.id <= 0 || music.title.empty())
@@ -983,6 +1007,7 @@ namespace MikuMikuWorld::PjskMoe
 		score.metadata.arranger = music.arranger;
 		score.metadata.lyricist = music.lyricist;
 		score.metadata.vocal = request.hasVocal ? request.vocal.getVocalMetadata() : std::string();
+		score.metadata.collaborationLabel = music.collaborationLabel;
 		score.metadata.difficulty = normalizeDifficulty(request.difficulty);
 		score.metadata.musicFile = audioPath;
 		score.metadata.jacketFile = jacketPath;

@@ -26,6 +26,8 @@ namespace MikuMikuWorld::PjskMoe
 		std::string composer;
 		std::string lyricist;
 		std::string arranger;
+		// Collaboration ribbon label from the master musicCollaborations data. Empty when the song is not a collaboration.
+		std::string collaborationLabel;
 		std::string assetbundleName;
 		float fillerSec{};
 		std::vector<std::string> categories;

@@ -26,6 +26,7 @@ namespace MikuMikuWorld
 		metadata.arranger = "";
 		metadata.lyricist = "";
 		metadata.vocal = "";
+		metadata.collaborationLabel = "";
 		metadata.difficulty = "";
 		metadata.musicOffset = 0;
 		metadata.musicId = 0;

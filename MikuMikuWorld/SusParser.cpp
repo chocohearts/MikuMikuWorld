@@ -320,6 +320,8 @@ namespace MikuMikuWorld
 			lyricist = value;
 		else if (key == "VOCAL")
 			vocal = value;
+		else if (key == "COLLABORATIONLABEL")
+			collaborationLabel = value;
 		else if (key == "DIFFICULTY")
 			difficulty = value;
 		else if (key == "WAVEOFFSET")
@@ -455,6 +457,7 @@ namespace MikuMikuWorld
 		sus.metadata.data["arranger"] = arranger;
 		sus.metadata.data["lyricist"] = lyricist;
 		sus.metadata.data["vocal"] = vocal;
+		sus.metadata.data["collaborationLabel"] = collaborationLabel;
 		sus.metadata.data["difficulty"] = difficulty;
 		sus.metadata.waveOffset = waveOffset;
 

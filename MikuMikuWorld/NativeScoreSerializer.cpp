@@ -14,7 +14,7 @@ namespace MikuMikuWorld
 {
 	using namespace IO;
 
-	const int NativeScoreSerializer::SCORE_VERSION = 9;
+	const int NativeScoreSerializer::SCORE_VERSION = 10;
 
 	namespace
 	{
@@ -138,6 +138,7 @@ namespace MikuMikuWorld
 			bool hasMusicId{};
 			bool hasSubtitle{};
 			bool hasVideo{};
+			bool hasCollaborationLabel{};
 			bool hasHiSpeed{};
 			bool hasSeVolume{};
 			bool hasJudgeType{};
@@ -192,6 +193,7 @@ namespace MikuMikuWorld
 			layout.hasSkills = version > 1;
 			layout.hasHoldFlags = version > 3;
 			layout.hasVideo = version > 7;
+			layout.hasCollaborationLabel = version >= 10;
 
 			if (withMV)
 			{
@@ -547,45 +549,61 @@ namespace MikuMikuWorld
 					return false;
 			}
 
-			// Optional song credits, difficulty and vocal stored after the MV data, up to the events section.
+			// Optional song credits, difficulty, vocal and collaboration label stored after the MV data, up to the events section.
 			if (layout.hasOffsets && reader.pos < header.eventsAddress)
 			{
 				const size_t creditsStart = reader.pos;
-				std::string composer, arranger, lyricist, difficulty, vocal;
-				if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
-					reader.readString(difficulty) && reader.readString(vocal) && reader.pos == header.eventsAddress)
+				auto readCredits = [&](bool withVocal, bool withCollaborationLabel) -> bool
 				{
+					std::string composer, arranger, lyricist, difficulty, vocal, collaborationLabel;
+					if (!reader.readString(composer) || !reader.readString(arranger) || !reader.readString(lyricist) ||
+						!reader.readString(difficulty))
+						return false;
+					if (withVocal && !reader.readString(vocal))
+						return false;
+					if (withCollaborationLabel && !reader.readString(collaborationLabel))
+						return false;
+					if (reader.pos != header.eventsAddress)
+						return false;
+
 					metadata.composer = std::move(composer);
 					metadata.arranger = std::move(arranger);
 					metadata.lyricist = std::move(lyricist);
 					metadata.difficulty = normalizeDifficulty(difficulty);
-					metadata.vocal = std::move(vocal);
-				}
-				else
+					if (withVocal)
+						metadata.vocal = std::move(vocal);
+					if (withCollaborationLabel)
+						metadata.collaborationLabel = std::move(collaborationLabel);
+					return true;
+				};
+
+				bool creditsRead = false;
+				if (layout.hasCollaborationLabel)
+					creditsRead = readCredits(true, true);
+				if (!creditsRead)
 				{
 					reader.seek(creditsStart);
+					creditsRead = readCredits(true, false);
+				}
+				if (!creditsRead)
+				{
+					reader.seek(creditsStart);
+					creditsRead = readCredits(false, false);
+				}
+				if (!creditsRead)
+				{
+					reader.seek(creditsStart);
+					std::string composer, arranger, lyricist;
 					if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
-						reader.readString(difficulty) && reader.pos == header.eventsAddress)
+						reader.pos == header.eventsAddress)
 					{
 						metadata.composer = std::move(composer);
 						metadata.arranger = std::move(arranger);
 						metadata.lyricist = std::move(lyricist);
-						metadata.difficulty = normalizeDifficulty(difficulty);
 					}
 					else
 					{
 						reader.seek(creditsStart);
-						if (reader.readString(composer) && reader.readString(arranger) && reader.readString(lyricist) &&
-							reader.pos == header.eventsAddress)
-						{
-							metadata.composer = std::move(composer);
-							metadata.arranger = std::move(arranger);
-							metadata.lyricist = std::move(lyricist);
-						}
-						else
-						{
-							reader.seek(creditsStart);
-						}
 					}
 				}
 			}
@@ -975,6 +993,7 @@ namespace MikuMikuWorld
 		writer->writeString(metadata.lyricist);
 		writer->writeString(metadata.difficulty);
 		writer->writeString(metadata.vocal);
+		writer->writeString(metadata.collaborationLabel);
 	}
 
 	void NativeScoreSerializer::writeScoreEvents(const Score& score, IO::BinaryWriter* writer)

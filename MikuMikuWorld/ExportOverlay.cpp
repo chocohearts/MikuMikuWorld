@@ -37,7 +37,15 @@ namespace MikuMikuWorld
 		constexpr float INTRO_DIFF_DRAW_SIZE_PX = 28.0f;
 		// The difficulty card slides out from under the jacket while the white cover fades to the intro card.
 		constexpr float INTRO_DIFF_SLIDE_DURATION_SEC = 2.0f;
-		// Custom-SEKAI LiveResultView: black fade lasts 0.2 s, then the result prefab spawns.
+		// PJSK UIPartsMusicCollaborationRibbon: a 40 px ribbon above the title.
+		constexpr float INTRO_COLLAB_RIBBON_TOP_PX = 737.0f;
+		constexpr float INTRO_COLLAB_RIBBON_HEIGHT_PX = 40.0f;
+		// The ribbon starts 40 px left of the title text and pads its label by 40 px on the left.
+		constexpr float INTRO_COLLAB_RIBBON_BACK_EXTEND_PX = 40.0f;
+		constexpr float INTRO_COLLAB_RIBBON_TEXT_PADDING_PX = 46.0f;
+		constexpr float INTRO_COLLAB_RIBBON_MAX_WIDTH_PX = 548.0f;
+		constexpr float INTRO_COLLAB_TEXT_SIZE_PX = 28.0f;
+		// PJSK LiveResultView: black fade lasts 0.2 s, then the result prefab spawns.
 		constexpr float AP_EFFECT_DELAY_SEC = 0.2f;
 		constexpr float AP_DIM_ALPHA = 0.5f;
 		constexpr float UI_BASE_WIDTH = 1920.0f;
@@ -287,7 +295,7 @@ namespace MikuMikuWorld
 			drawList->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
 		}
 
-		// Custom-SEKAI grd_append.png (512 px horizontal gradient), sampled at 17 stops.
+		// PJSK grd_append.png (512 px horizontal gradient), sampled at 17 stops.
 		constexpr int APPEND_GRADIENT_STOP_COUNT = 17;
 		constexpr unsigned char APPEND_GRADIENT_STOPS[APPEND_GRADIENT_STOP_COUNT][3] =
 		{
@@ -298,7 +306,7 @@ namespace MikuMikuWorld
 			{ 255, 124, 217 }
 		};
 
-		// Custom-SEKAI MusicDifficultyAppend_Circle.mat: UIGradient shader with _Angle 315.
+		// PJSK MusicDifficultyAppend_Circle.mat: UIGradient shader with _Angle 315.
 		// u runs from 0 (left) to 1 (right), v runs from 0 (bottom) to 1 (top).
 		ImU32 appendGradientColor(float u, float v, int alpha)
 		{
@@ -316,7 +324,46 @@ namespace MikuMikuWorld
 			return IM_COL32(mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2]), alpha);
 		}
 
-		// Custom-SEKAI ColorUtility.GetDifficultyColor / PaletteUtility color codes.
+		// PJSK label_grd_h40_dbl.png: #444466 with alpha fading from 255 on the left to 0 on the right.
+		// Alpha is sampled at 17 columns of the 250 px wide texture.
+		constexpr int COLLAB_GRADIENT_STOP_COUNT = 17;
+		constexpr unsigned char COLLAB_GRADIENT_ALPHA[COLLAB_GRADIENT_STOP_COUNT] =
+		{
+			255, 252, 236, 216, 195, 172, 149, 125, 104,
+			83, 63, 41, 23, 11, 4, 1, 0
+		};
+
+		int collabGradientAlpha(float t)
+		{
+			const float scaled = clamp01(t) * static_cast<float>(COLLAB_GRADIENT_STOP_COUNT - 1);
+			const int index = std::min(static_cast<int>(scaled), COLLAB_GRADIENT_STOP_COUNT - 2);
+			const float f = scaled - static_cast<float>(index);
+			return static_cast<int>(std::lround(
+				COLLAB_GRADIENT_ALPHA[index] + (COLLAB_GRADIENT_ALPHA[index + 1] - COLLAB_GRADIENT_ALPHA[index]) * f));
+		}
+
+		void drawCollabRibbon(ImDrawList* drawList, float x, float y, float width, float height, int alpha)
+		{
+			if (!drawList || width <= 0.1f || height <= 0.1f || alpha <= 0)
+				return;
+
+			constexpr int cells = 32;
+			for (int cell = 0; cell < cells; ++cell)
+			{
+				const float left = static_cast<float>(cell) / static_cast<float>(cells);
+				const float right = static_cast<float>(cell + 1) / static_cast<float>(cells);
+				const int leftAlpha = alpha * collabGradientAlpha(left) / 255;
+				const int rightAlpha = alpha * collabGradientAlpha(right) / 255;
+				const ImU32 leftColor = IM_COL32(68, 68, 102, leftAlpha);
+				const ImU32 rightColor = IM_COL32(68, 68, 102, rightAlpha);
+				drawList->AddRectFilledMultiColor(
+					ImVec2(x + width * left, y),
+					ImVec2(x + width * right, y + height),
+					leftColor, rightColor, rightColor, leftColor);
+			}
+		}
+
+		// PJSK ColorUtility.GetDifficultyColor / PaletteUtility color codes.
 		int difficultyColor(const std::string& upper, int alpha)
 		{
 			if (upper == "EASY")
@@ -333,7 +380,7 @@ namespace MikuMikuWorld
 				return IM_COL32(255, 125, 201, alpha);  // #FF7DC9
 			if (upper == "NONE")
 				return IM_COL32(136, 136, 170, alpha);  // #8888AA
-			// Custom-SEKAI uses the MASTER color when a custom score difficulty is unknown.
+			// PJSK uses the MASTER color when a custom score difficulty is unknown.
 			return IM_COL32(204, 51, 255, alpha);
 		}
 	}
@@ -404,6 +451,7 @@ namespace MikuMikuWorld
 			std::string("\xE3\x80\x80\xE4\xBD\x9C\xE6\x9B\xB2\xEF\xBC\x9A") + composer +
 			std::string("\xE3\x80\x80\xE7\xB7\xA8\xE6\x9B\xB2\xEF\xBC\x9A") + arranger;
 		intro.description2 = "Vo. " + vocal;
+		intro.collaborationLabel = trimText(data.collaborationLabel);
 		intro.difficulty = normalizeDifficultyName(data.difficulty);
 
 		const int jacketTexId = data.jacket.getTexID();
@@ -538,6 +586,26 @@ namespace MikuMikuWorld
 			const int alphaValue = static_cast<int>(std::lround(cardAlpha * 255.0f));
 			const ImU32 titleColor = IM_COL32(246, 251, 255, alphaValue);
 			const ImU32 metaColor = IM_COL32(255, 255, 255, alphaValue);
+
+			if (gBodyFont && !intro.collaborationLabel.empty())
+			{
+				// Custom-SEKAI collaboration ribbon: the background starts 40 px left of the title text.
+				const float labelWidthPx = gBodyFont->CalcTextSizeA(INTRO_COLLAB_TEXT_SIZE_PX, FLT_MAX, 0.0f, intro.collaborationLabel.c_str()).x;
+				const float ribbonWidthPx = std::min(labelWidthPx + INTRO_COLLAB_RIBBON_TEXT_PADDING_PX, INTRO_COLLAB_RIBBON_MAX_WIDTH_PX);
+				const float ribbonLeft = textLeft - INTRO_COLLAB_RIBBON_BACK_EXTEND_PX;
+				drawCollabRibbon(drawList, px(ribbonLeft), py(INTRO_COLLAB_RIBBON_TOP_PX),
+					ps(ribbonWidthPx), ps(INTRO_COLLAB_RIBBON_HEIGHT_PX), alphaValue);
+
+				// Shrink the label only when it reaches the ribbon width limit.
+				const float maxLabelWidthPx = ps(std::max(0.0f, ribbonWidthPx - INTRO_COLLAB_RIBBON_BACK_EXTEND_PX));
+				float fontSize = ps(INTRO_COLLAB_TEXT_SIZE_PX);
+				if (labelWidthPx > 0.0f && ps(labelWidthPx) > maxLabelWidthPx)
+					fontSize *= maxLabelWidthPx / ps(labelWidthPx);
+				const float textHeight = gBodyFont->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, intro.collaborationLabel.c_str()).y;
+				const float ribbonCenterY = py(INTRO_COLLAB_RIBBON_TOP_PX + INTRO_COLLAB_RIBBON_HEIGHT_PX * 0.5f);
+				drawList->AddText(gBodyFont, fontSize, ImVec2(px(textLeft), ribbonCenterY - textHeight * 0.5f),
+					IM_COL32(255, 255, 255, alphaValue), intro.collaborationLabel.c_str());
+			}
 
 			drawSpacedText(drawList, gTitleFont, ps(INTRO_TITLE_DRAW_SIZE_PX),
 				ImVec2(px(textLeft), py(blockTop)), titleColor, intro.title,

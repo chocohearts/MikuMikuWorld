@@ -59,6 +59,7 @@ namespace MikuMikuWorld
 		metadata.arranger = susValue("arranger");
 		metadata.lyricist = susValue("lyricist");
 		metadata.vocal = susValue("vocal");
+		metadata.collaborationLabel = susValue("collaborationLabel");
 		metadata.difficulty = normalizeDifficulty(susValue("difficulty"));
 		metadata.musicOffset = sus.metadata.waveOffset * 1000.0f; // seconds -> milliseconds
 
@@ -540,6 +541,8 @@ namespace MikuMikuWorld
 			metadata.data["lyricist"] = score.metadata.lyricist;
 		if (!score.metadata.vocal.empty())
 			metadata.data["vocal"] = score.metadata.vocal;
+		if (!score.metadata.collaborationLabel.empty())
+			metadata.data["collaborationLabel"] = score.metadata.collaborationLabel;
 		if (!score.metadata.difficulty.empty())
 			metadata.data["difficulty"] = score.metadata.difficulty;
 		metadata.requests.push_back("ticks_per_beat 480");

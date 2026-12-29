@@ -51,6 +51,7 @@ namespace MikuMikuWorld
 			UI::addStringProperty(getString("arranger"), context.workingData.arranger);
 			UI::addStringProperty(getString("lyricist"), context.workingData.lyricist);
 			UI::addStringProperty(getString("vocal"), context.workingData.vocal);
+			UI::addStringProperty(getString("collaboration_label"), context.workingData.collaborationLabel);
 			UI::addSelectStringProperty(getString("difficulty"), context.workingData.difficulty, difficultyNames, arrayLength(difficultyNames));
 			UI::addIntProperty(getString("music_id"), context.workingData.musicId);
 

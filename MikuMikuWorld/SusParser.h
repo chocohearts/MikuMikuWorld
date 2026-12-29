@@ -32,6 +32,7 @@ namespace MikuMikuWorld
 		std::string arranger;
 		std::string lyricist;
 		std::string vocal;
+		std::string collaborationLabel;
 		std::string difficulty;
 		std::map<std::string, float> bpmDefinitions;
 		std::vector<Bar> bars;

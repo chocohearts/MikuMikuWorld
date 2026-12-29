@@ -39,6 +39,7 @@ namespace MikuMikuWorld
 		std::string arranger{};
 		std::string lyricist{};
 		std::string vocal{};
+		std::string collaborationLabel{};
 		std::string difficulty{};
 		std::string filename{};
 		std::string musicFilename{};
@@ -52,7 +53,7 @@ namespace MikuMikuWorld
 		EditorScoreData(const ScoreMetadata& metadata, const std::string& filename) :
 			title{ metadata.title }, designer{ metadata.author }, artist{ metadata.artist },
 			composer{ metadata.composer }, arranger{ metadata.arranger }, lyricist{ metadata.lyricist },
-			vocal{ metadata.vocal }, difficulty{ metadata.difficulty },
+			vocal{ metadata.vocal }, collaborationLabel{ metadata.collaborationLabel }, difficulty{ metadata.difficulty },
 			musicFilename{ metadata.musicFile }, musicOffset{ metadata.musicOffset }, musicId{ metadata.musicId }
 		{
 			this->filename = filename;
@@ -63,7 +64,7 @@ namespace MikuMikuWorld
 
 		ScoreMetadata toScoreMetadata() const
 		{
-			return { title, artist, designer, composer, arranger, lyricist, vocal, difficulty, musicFilename, jacket.getFilename(), musicOffset, musicId, musicVideo.getFilename(), musicVideoOffset };
+			return { title, artist, designer, composer, arranger, lyricist, vocal, collaborationLabel, difficulty, musicFilename, jacket.getFilename(), musicOffset, musicId, musicVideo.getFilename(), musicVideoOffset };
 		}
 	};
 

@@ -182,6 +182,7 @@ namespace MikuMikuWorld
 		{"arranger", "Arranger"},
 		{"lyricist", "Lyricist"},
 		{"vocal", "Vocal"},
+		{"collaboration_label", "Collaboration Label"},
 		{"difficulty", "Difficulty"},
 		{"music_id", "Music ID"},
 		{"jacket", "Jacket"},

@@ -28,6 +28,7 @@ namespace MikuMikuWorld
 			std::string title;
 			std::string description1;
 			std::string description2;
+			std::string collaborationLabel;
 			std::string difficulty;
 			unsigned int coverTexture{ 0 };
 			bool hasMusicVideo{ false };

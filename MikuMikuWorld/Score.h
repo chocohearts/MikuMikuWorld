@@ -48,6 +48,7 @@ namespace MikuMikuWorld
 		std::string arranger;
 		std::string lyricist;
 		std::string vocal;
+		std::string collaborationLabel;
 		std::string difficulty;
 		std::string musicFile;
 		std::string jacketFile;
