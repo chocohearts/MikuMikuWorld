@@ -43,6 +43,33 @@ namespace MikuMikuWorld
 		constexpr int HIGH_QUALITY_BIT_RATE = 20000000;
 		constexpr size_t MAX_QUEUED_FRAMES = 4;
 
+		int clampQuality(int quality)
+		{
+			return std::clamp(quality, 0, 51);
+		}
+
+		std::string normalizeEncoderPreset(std::string preset)
+		{
+			static const char* const presets[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
+			for (const char* value : presets)
+			{
+				if (preset == value)
+					return preset;
+			}
+			return "medium";
+		}
+
+		int getPresetRank(const std::string& preset)
+		{
+			static const char* const presets[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
+			for (int index = 0; index < static_cast<int>(sizeof(presets) / sizeof(presets[0])); ++index)
+			{
+				if (preset == presets[index])
+					return index;
+				}
+			return 3;
+		}
+
 		void removeFile(const std::string& filename)
 		{
 			std::error_code error;
@@ -62,10 +89,21 @@ namespace MikuMikuWorld
 
 		bool codecSupportsPixelFormat(const AVCodec* codec, AVPixelFormat format)
 		{
-			if (!codec || !codec->pix_fmts)
+			if (!codec)
 				return true;
 
-			for (const AVPixelFormat* current = codec->pix_fmts; *current != AV_PIX_FMT_NONE; ++current)
+			const AVPixelFormat* formats = nullptr;
+#if LIBAVCODEC_VERSION_MAJOR >= 62
+			if (avcodec_get_supported_config(nullptr, codec, AV_CODEC_CONFIG_PIX_FORMAT, 0,
+				reinterpret_cast<const void**>(&formats), nullptr) < 0)
+				return true;
+#else
+			formats = codec->pix_fmts;
+#endif
+			if (!formats)
+				return true;
+
+			for (const AVPixelFormat* current = formats; *current != AV_PIX_FMT_NONE; ++current)
 			{
 				if (*current == format)
 					return true;
@@ -95,6 +133,10 @@ namespace MikuMikuWorld
 			int fps{};
 			int totalFrames{};
 			int64_t totalAudioSamples{};
+			int encoderQuality{ 16 };
+			int audioBitRate{ OUTPUT_AUDIO_BIT_RATE };
+			std::string preferredEncoder;
+			std::string encoderPreset{ "medium" };
 			AVRational audioTimeBase{ 1, OUTPUT_AUDIO_SAMPLE_RATE };
 			AVPixelFormat videoPixelFormat{ AV_PIX_FMT_YUV420P };
 
@@ -212,73 +254,132 @@ namespace MikuMikuWorld
 					return openCandidate(avcodec_find_encoder_by_name(name), configure);
 				};
 
+				const int presetRank = getPresetRank(encoderPreset);
+				const int quality = clampQuality(encoderQuality);
+				const std::string crf = std::to_string(quality);
+				const std::string hardwareQp = std::to_string(std::clamp(quality + 2, 0, 51));
+
+				auto tryLibx264 = [&]() -> bool
+				{
+					return tryEncoder("libx264", [&](AVCodecContext* context)
+					{
+						context->max_b_frames = 2;
+						av_opt_set(context->priv_data, "preset", encoderPreset.c_str(), 0);
+						av_opt_set(context->priv_data, "crf", crf.c_str(), 0);
+						av_opt_set(context->priv_data, "profile", "high", 0);
+					});
+				};
+
+				auto tryNvenc = [&]() -> bool
+				{
+					static const char* const nvencPresets[] = { "p7", "p7", "p6", "p5", "p4", "p3", "p2" };
+					const char* preset = nvencPresets[std::clamp(presetRank, 0, 6)];
+					return tryEncoder("h264_nvenc", [&](AVCodecContext* context)
+					{
+						context->max_b_frames = 2;
+						av_opt_set(context->priv_data, "preset", preset, 0);
+						av_opt_set(context->priv_data, "tune", "hq", 0);
+						av_opt_set(context->priv_data, "rc", "constqp", 0);
+						av_opt_set(context->priv_data, "qp", hardwareQp.c_str(), 0);
+						av_opt_set(context->priv_data, "profile", "high", 0);
+						av_opt_set(context->priv_data, "spatial-aq", "1", 0);
+					});
+				};
+
+				auto tryAmf = [&]() -> bool
+				{
+					// AMF has fewer speed levels than x264. Map them from fastest to slowest.
+					const char* qualityPreset = presetRank <= 3 ? "high_quality" : (presetRank <= 5 ? "balanced" : "speed");
+					return tryEncoder("h264_amf", [&](AVCodecContext* context)
+					{
+						av_opt_set(context->priv_data, "usage", "transcoding", 0);
+						av_opt_set(context->priv_data, "quality", qualityPreset, 0);
+						av_opt_set(context->priv_data, "rc", "cqp", 0);
+						av_opt_set(context->priv_data, "qp_i", hardwareQp.c_str(), 0);
+						av_opt_set(context->priv_data, "qp_p", hardwareQp.c_str(), 0);
+						av_opt_set(context->priv_data, "qp_b", hardwareQp.c_str(), 0);
+						av_opt_set(context->priv_data, "profile", "high", 0);
+					});
+				};
+
+				auto tryOpenH264 = [&]() -> bool
+				{
+					return tryEncoder("libopenh264", [](AVCodecContext* context)
+					{
+						context->bit_rate = HIGH_QUALITY_BIT_RATE;
+						context->rc_max_rate = HIGH_QUALITY_BIT_RATE * 3 / 2;
+						av_opt_set(context->priv_data, "profile", "high", 0);
+						av_opt_set(context->priv_data, "coder", "cabac", 0);
+						av_opt_set(context->priv_data, "rc_mode", "quality", 0);
+						av_opt_set(context->priv_data, "allow_skip_frames", "0", 0);
+					});
+				};
+
+				auto tryQsv = [&]() -> bool
+				{
+					return tryEncoder("h264_qsv", [&](AVCodecContext* context)
+					{
+						context->bit_rate = HIGH_QUALITY_BIT_RATE;
+						context->rc_max_rate = HIGH_QUALITY_BIT_RATE * 3 / 2;
+						av_opt_set(context->priv_data, "preset", encoderPreset.c_str(), 0);
+						av_opt_set(context->priv_data, "profile", "high", 0);
+						av_opt_set(context->priv_data, "look_ahead", "1", 0);
+					});
+				};
+
+				auto tryMediaFoundation = [&]() -> bool
+				{
+					return tryEncoder("h264_mf", [](AVCodecContext* context)
+					{
+						context->bit_rate = HIGH_QUALITY_BIT_RATE;
+						av_opt_set(context->priv_data, "rate_control", "quality", 0);
+						av_opt_set(context->priv_data, "quality", "85", 0);
+					});
+				};
+
+				auto tryFallback = [&]() -> bool
+				{
+					return openCandidate(avcodec_find_encoder(AV_CODEC_ID_H264), [](AVCodecContext* context)
+					{
+						context->bit_rate = HIGH_QUALITY_BIT_RATE;
+					});
+				};
+
+				auto tryNamedEncoder = [&](const std::string& name, bool startWithFallback) -> bool
+				{
+					if (name == "libx264")
+						return tryLibx264();
+					if (name == "h264_nvenc")
+						return tryNvenc();
+					if (name == "h264_amf")
+						return tryAmf();
+					if (name == "h264_qsv")
+						return tryQsv();
+					if (name == "libopenh264")
+						return tryOpenH264();
+					if (startWithFallback && name == "h264_mf")
+						return tryMediaFoundation();
+					return false;
+				};
+
+				// Try the encoder selected by the user first. If it cannot open, use the automatic order.
+				if (!preferredEncoder.empty() && tryNamedEncoder(preferredEncoder, true))
+					return true;
+
 				// Prefer encoders with high quality offline settings. Hardware encoders keep full quality with constant QP.
-				if (tryEncoder("libx264", [](AVCodecContext* context)
-				{
-					context->max_b_frames = 2;
-					av_opt_set(context->priv_data, "preset", "medium", 0);
-					av_opt_set(context->priv_data, "crf", "16", 0);
-					av_opt_set(context->priv_data, "profile", "high", 0);
-				}))
+				if (tryLibx264())
 					return true;
-
-				if (tryEncoder("h264_nvenc", [](AVCodecContext* context)
-				{
-					context->max_b_frames = 2;
-					av_opt_set(context->priv_data, "preset", "p6", 0);
-					av_opt_set(context->priv_data, "tune", "hq", 0);
-					av_opt_set(context->priv_data, "rc", "constqp", 0);
-					av_opt_set(context->priv_data, "qp", "18", 0);
-					av_opt_set(context->priv_data, "profile", "high", 0);
-					av_opt_set(context->priv_data, "spatial-aq", "1", 0);
-				}))
+				if (tryNvenc())
 					return true;
-
-				if (tryEncoder("h264_amf", [](AVCodecContext* context)
-				{
-					av_opt_set(context->priv_data, "usage", "transcoding", 0);
-					av_opt_set(context->priv_data, "quality", "high_quality", 0);
-					av_opt_set(context->priv_data, "rc", "cqp", 0);
-					av_opt_set(context->priv_data, "qp_i", "18", 0);
-					av_opt_set(context->priv_data, "qp_p", "20", 0);
-					av_opt_set(context->priv_data, "qp_b", "20", 0);
-					av_opt_set(context->priv_data, "profile", "high", 0);
-				}))
+				if (tryAmf())
 					return true;
-
-				if (tryEncoder("libopenh264", [](AVCodecContext* context)
-				{
-					context->bit_rate = HIGH_QUALITY_BIT_RATE;
-					context->rc_max_rate = HIGH_QUALITY_BIT_RATE * 3 / 2;
-					av_opt_set(context->priv_data, "profile", "high", 0);
-					av_opt_set(context->priv_data, "coder", "cabac", 0);
-					av_opt_set(context->priv_data, "rc_mode", "quality", 0);
-					av_opt_set(context->priv_data, "allow_skip_frames", "0", 0);
-				}))
+				if (tryOpenH264())
 					return true;
-
-				if (tryEncoder("h264_qsv", [](AVCodecContext* context)
-				{
-					context->bit_rate = HIGH_QUALITY_BIT_RATE;
-					context->rc_max_rate = HIGH_QUALITY_BIT_RATE * 3 / 2;
-					av_opt_set(context->priv_data, "preset", "slower", 0);
-					av_opt_set(context->priv_data, "profile", "high", 0);
-					av_opt_set(context->priv_data, "look_ahead", "1", 0);
-				}))
+				if (tryQsv())
 					return true;
-
-				if (tryEncoder("h264_mf", [](AVCodecContext* context)
-				{
-					context->bit_rate = HIGH_QUALITY_BIT_RATE;
-					av_opt_set(context->priv_data, "rate_control", "quality", 0);
-					av_opt_set(context->priv_data, "quality", "85", 0);
-				}))
+				if (tryMediaFoundation())
 					return true;
-
-				if (openCandidate(avcodec_find_encoder(AV_CODEC_ID_H264), [](AVCodecContext* context)
-				{
-					context->bit_rate = HIGH_QUALITY_BIT_RATE;
-				}))
+				if (tryFallback())
 					return true;
 
 				error = "No H.264 encoder is available in FFmpeg. " + getFFmpegError(lastResult);
@@ -303,7 +404,7 @@ namespace MikuMikuWorld
 
 				audioContext->sample_rate = OUTPUT_AUDIO_SAMPLE_RATE;
 				audioContext->sample_fmt = AV_SAMPLE_FMT_FLTP;
-				audioContext->bit_rate = OUTPUT_AUDIO_BIT_RATE;
+				audioContext->bit_rate = std::clamp(audioBitRate, 64000, 512000);
 				audioContext->time_base = { 1, OUTPUT_AUDIO_SAMPLE_RATE };
 				audioContext->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
 				av_channel_layout_default(&audioContext->ch_layout, OUTPUT_AUDIO_CHANNELS);
@@ -343,13 +444,17 @@ namespace MikuMikuWorld
 				return true;
 			}
 
-			bool open(const std::string& outputFilename, int outputWidth, int outputHeight, int outputFps, int frameCount,
+			bool open(const std::string& outputFilename, const PreviewExportOptions& options, int frameCount,
 				double durationSeconds, const PreviewExportAudio& audio, std::string& error)
 			{
 				filename = outputFilename;
-				width = outputWidth;
-				height = outputHeight;
-				fps = outputFps;
+				width = options.width;
+				height = options.height;
+				fps = options.fps;
+				preferredEncoder = options.encoder;
+				encoderPreset = normalizeEncoderPreset(options.encoderPreset);
+				encoderQuality = options.quality;
+				audioBitRate = options.audioBitRate;
 				totalFrames = frameCount;
 				totalAudioSamples = static_cast<int64_t>(std::llround(durationSeconds * OUTPUT_AUDIO_SAMPLE_RATE));
 				audioConfig = &audio;
@@ -775,9 +880,7 @@ namespace MikuMikuWorld
 		struct Settings
 		{
 			std::string filename;
-			int width{};
-			int height{};
-			int fps{};
+			PreviewExportOptions options;
 			double duration{};
 			int totalFrames{};
 			PreviewExportAudio audio;
@@ -821,7 +924,7 @@ namespace MikuMikuWorld
 
 			EncodingSession session;
 			std::string sessionError;
-			if (!session.open(settings.filename, settings.width, settings.height, settings.fps, settings.totalFrames,
+			if (!session.open(settings.filename, settings.options, settings.totalFrames,
 				settings.duration, settings.audio, sessionError))
 			{
 				setFailure(sessionError);
@@ -927,19 +1030,25 @@ namespace MikuMikuWorld
 		cancel();
 	}
 
-	bool PreviewExporter::start(const std::string& filename, int width, int height, int fps, double durationSeconds, const PreviewExportAudio& audio)
+	bool PreviewExporter::start(const std::string& filename, const PreviewExportOptions& options, double durationSeconds, const PreviewExportAudio& audio)
 	{
 		if (impl->worker.joinable())
 			impl->worker.join();
 
+		const int width = options.width;
+		const int height = options.height;
+		const int fps = options.fps;
 		if (filename.empty() || width <= 0 || height <= 0 || (width & 1) != 0 || (height & 1) != 0 || fps <= 0 || !std::isfinite(durationSeconds) || durationSeconds <= 0.0)
 			return false;
 
 		impl->settings = {};
 		impl->settings.filename = filename;
-		impl->settings.width = width;
-		impl->settings.height = height;
-		impl->settings.fps = fps;
+		impl->settings.options = options;
+		impl->settings.options.width = width;
+		impl->settings.options.height = height;
+		impl->settings.options.fps = fps;
+		impl->settings.options.quality = clampQuality(options.quality);
+		impl->settings.options.audioBitRate = std::clamp(options.audioBitRate, 64000, 512000);
 		impl->settings.duration = durationSeconds;
 		impl->settings.totalFrames = std::max(1, static_cast<int>(std::ceil(durationSeconds * fps - 1e-9)));
 		impl->settings.audio = audio;
@@ -1064,7 +1173,7 @@ namespace MikuMikuWorld
 	bool PreviewExporter::isAvailable() { return false; }
 	PreviewExporter::PreviewExporter() : impl{ std::make_unique<Impl>() } {}
 	PreviewExporter::~PreviewExporter() = default;
-	bool PreviewExporter::start(const std::string&, int, int, int, double, const PreviewExportAudio&) { return false; }
+	bool PreviewExporter::start(const std::string&, const PreviewExportOptions&, double, const PreviewExportAudio&) { return false; }
 	bool PreviewExporter::canAcceptFrame() const { return false; }
 	bool PreviewExporter::submitFrame(std::vector<uint8_t>&&) { return false; }
 	bool PreviewExporter::finish(std::string& error) { error = "MP4 export is not available in this build."; return false; }

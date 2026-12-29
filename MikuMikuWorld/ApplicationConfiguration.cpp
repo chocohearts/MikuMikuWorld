@@ -113,6 +113,25 @@ namespace MikuMikuWorld
 			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
 		}
 
+		if (jsonIO::keyExists(config, "mp4_export"))
+		{
+			auto& mp4 = config["mp4_export"];
+			mp4AspectRatio = std::clamp(jsonIO::tryGetValue<int>(mp4, "aspect_ratio", 0), 0, 2);
+			mp4Resolution = std::clamp(jsonIO::tryGetValue<int>(mp4, "resolution", 1), 0, 3);
+			mp4Fps = jsonIO::tryGetValue<int>(mp4, "fps", 60);
+			if (mp4Fps != 30 && mp4Fps != 60 && mp4Fps != 120)
+				mp4Fps = 60;
+			mp4IncludeIntro = jsonIO::tryGetValue<bool>(mp4, "include_intro", true);
+			mp4IncludeAllPerfect = jsonIO::tryGetValue<bool>(mp4, "include_all_perfect", true);
+			mp4IncludeWatermark = jsonIO::tryGetValue<bool>(mp4, "include_watermark", true);
+			mp4Encoder = std::clamp(jsonIO::tryGetValue<int>(mp4, "encoder", 0), 0, 5);
+			mp4EncoderSpeed = std::clamp(jsonIO::tryGetValue<int>(mp4, "encoder_speed", 3), 0, 6);
+			mp4Quality = std::clamp(jsonIO::tryGetValue<int>(mp4, "quality", 16), 0, 51);
+			mp4AudioBitRate = jsonIO::tryGetValue<int>(mp4, "audio_bitrate", 192);
+			if (mp4AudioBitRate != 128 && mp4AudioBitRate != 192 && mp4AudioBitRate != 256 && mp4AudioBitRate != 320)
+				mp4AudioBitRate = 192;
+		}
+
 		if (jsonIO::keyExists(config, "theme"))
 		{
 			accentColor = jsonIO::tryGetValue<int>(config["theme"], "accent_color", 1);
@@ -222,6 +241,19 @@ namespace MikuMikuWorld
 			{"judge_type", pvJudgeType}
 		};
 
+		config["mp4_export"] = {
+			{"aspect_ratio", mp4AspectRatio},
+			{"resolution", mp4Resolution},
+			{"fps", mp4Fps},
+			{"include_intro", mp4IncludeIntro},
+			{"include_all_perfect", mp4IncludeAllPerfect},
+			{"include_watermark", mp4IncludeWatermark},
+			{"encoder", mp4Encoder},
+			{"encoder_speed", mp4EncoderSpeed},
+			{"quality", mp4Quality},
+			{"audio_bitrate", mp4AudioBitRate}
+		};
+
 		config["theme"] = {
 			{"accent_color", accentColor},
 			{"user_color",
@@ -324,6 +356,17 @@ namespace MikuMikuWorld
 		pvDrawCombo = true;
 		pvDrawPerfect = true;
 		pvJudgeType = 0;
+
+		mp4AspectRatio = 0;
+		mp4Resolution = 1;
+		mp4Fps = 60;
+		mp4IncludeIntro = true;
+		mp4IncludeAllPerfect = true;
+		mp4IncludeWatermark = true;
+		mp4Encoder = 0;
+		mp4EncoderSpeed = 3;
+		mp4Quality = 16;
+		mp4AudioBitRate = 192;
 
 		seProfileIndex = 0;
 		masterVolume = 1.0f;

@@ -275,6 +275,7 @@ pjsk_moe_load_failed, 无法加载歌曲
 pjsk_moe_no_songs, 未找到歌曲。
 pjsk_moe_select_song, 选择要导入的歌曲。
 pjsk_moe_difficulty, 难度
+pjsk_moe_vocal, 演唱
 pjsk_moe_delay, 延迟
 pjsk_moe_import, 导入谱面
 pjsk_moe_stage_chart, 正在下载谱面...
@@ -296,3 +297,23 @@ mp4_export_in_progress, 正在将预览导出为 MP4...
 mp4_export_hint, 导出期间预览会暂停。这可能需要一些时间。
 mp4_export_complete, MP4 导出完成。
 mp4_export_failed, MP4 导出失败。
+mp4_aspect_ratio, 画面比例
+mp4_resolution, 分辨率
+mp4_frame_rate, 帧率
+mp4_include_intro, 包含开场卡片
+mp4_include_all_perfect, 包含 ALL PERFECT 结尾
+mp4_include_watermark, 包含水印
+mp4_encoder, 编码器
+mp4_encoder_speed, 编码速度
+mp4_encoder_auto, 自动
+mp4_encoder_cpu, CPU (libx264)
+mp4_encoder_nvenc, NVIDIA NVENC
+mp4_encoder_amf, AMD AMF
+mp4_encoder_qsv, Intel QSV
+mp4_encoder_openh264, Cisco OpenH264
+mp4_quality, 画质 (CRF)
+mp4_quality_hint, 数值越低画质越好，文件越大。
+mp4_audio_bitrate, 音频码率
+mp4_summary_output, 输出
+mp4_summary_duration, 时长
+mp4_frames, 帧

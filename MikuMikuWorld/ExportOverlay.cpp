@@ -42,10 +42,15 @@ namespace MikuMikuWorld
 		constexpr float AP_DIM_ALPHA = 0.5f;
 		constexpr float UI_BASE_WIDTH = 1920.0f;
 		constexpr float UI_BASE_HEIGHT = 1080.0f;
+		constexpr float WATERMARK_ALPHA = 0.5f;
+		constexpr float WATERMARK_DRAW_SIZE_PX = 26.0f;
+		constexpr float WATERMARK_MARGIN_PX = 28.0f;
+		constexpr const char* WATERMARK_TEXT = "Rendered by MikuMikuWorld";
 
 		ImFont* gBodyFont{};
 		ImFont* gTitleFont{};
 		ImFont* gDifficultyFont{};
+		ImFont* gWatermarkFont{};
 
 		float clamp01(float value)
 		{
@@ -338,6 +343,7 @@ namespace MikuMikuWorld
 		gBodyFont = nullptr;
 		gTitleFont = nullptr;
 		gDifficultyFont = nullptr;
+		gWatermarkFont = nullptr;
 		if (!atlas)
 			return;
 
@@ -356,6 +362,7 @@ namespace MikuMikuWorld
 		gBodyFont = loadFontFile("FOT-RodinNTLGPro-DB.ttf", 42.0f);
 		gTitleFont = loadFontFile("FOT-RodinNTLG Pro EB.otf", 38.0f);
 		gDifficultyFont = loadFontFile("FOT-RodinNTLG Pro EB.otf", 20.0f);
+		gWatermarkFont = loadFontFile("FOT-RodinNTLG Pro EB.otf", WATERMARK_DRAW_SIZE_PX);
 
 		if (!gBodyFont && !atlas->Fonts.empty())
 			gBodyFont = atlas->Fonts[0];
@@ -365,6 +372,8 @@ namespace MikuMikuWorld
 			gTitleFont = gBodyFont;
 		if (!gDifficultyFont)
 			gDifficultyFont = gTitleFont;
+		if (!gWatermarkFont)
+			gWatermarkFont = gBodyFont;
 	}
 
 	double ExportOverlay::getLeadInSeconds(const ScoreContext& context)
@@ -424,21 +433,26 @@ namespace MikuMikuWorld
 
 		const UiTransform tx = buildUiTransform(width, height);
 		auto px = [&](float x) { return tx.offsetX + x * tx.scale; };
-		auto py = [&](float y) { return tx.offsetY + y * tx.scale; };
+		// Anchor the card to the bottom edge of the frame so it fits aspect ratios taller than 16:9 (for example 4:3).
+		auto py = [&](float y) { return height - (UI_BASE_HEIGHT - y) * tx.scale; };
 		auto ps = [&](float value) { return value * tx.scale; };
 
 		if (maskAlpha > 0.001f)
 		{
 			drawList->AddRectFilled(
-				ImVec2(px(0.0f), py(0.0f)),
-				ImVec2(px(UI_BASE_WIDTH), py(UI_BASE_HEIGHT)),
+				ImVec2(0.0f, 0.0f),
+				ImVec2(width, height),
 				IM_COL32(104, 104, 156, static_cast<int>(std::lround(clamp01(maskAlpha) * 255.0f))));
 		}
 
-		// The start gradient is not drawn over a 2DMV.
+		// The start gradient is not drawn over a 2DMV. It covers the frame and sweeps up in proportion to the frame height.
 		const Texture* gradTexture = getOverlayTexture("start_grad.png");
 		if (maskAlpha > 0.001f && !intro.hasMusicVideo && gradTexture && gradTexture->getID() != 0)
 		{
+			const float gradScale = std::max(width / INTRO_GRAD_DRAW_WIDTH, height / INTRO_GRAD_DRAW_HEIGHT);
+			const float gradWidth = INTRO_GRAD_DRAW_WIDTH * gradScale;
+			const float gradHeight = INTRO_GRAD_DRAW_HEIGHT * gradScale;
+			const float gradTravelScale = height / UI_BASE_HEIGHT;
 			const float introTimeSec = std::min(
 				HUD_INTRO_DURATION_SEC + INTRO_GRAD_DURATION_SEC * 0.5f,
 				std::max(0.0f, outputTimeSec + INTRO_GRAD_DURATION_SEC * 0.5f));
@@ -450,11 +464,11 @@ namespace MikuMikuWorld
 					continue;
 
 				const float eased = easeOutQuad(normalized);
-				const float offsetY = INTRO_GRAD_START_Y + (INTRO_GRAD_END_Y - INTRO_GRAD_START_Y) * eased;
-				const float drawX = (UI_BASE_WIDTH - INTRO_GRAD_DRAW_WIDTH) * 0.5f;
-				const float drawY = (UI_BASE_HEIGHT - INTRO_GRAD_DRAW_HEIGHT) * 0.5f + offsetY;
+				const float offsetY = (INTRO_GRAD_START_Y + (INTRO_GRAD_END_Y - INTRO_GRAD_START_Y) * eased) * gradTravelScale;
+				const float drawX = (width - gradWidth) * 0.5f;
+				const float drawY = (height - gradHeight) * 0.5f + offsetY;
 				drawImage(drawList, static_cast<unsigned int>(gradTexture->getID()),
-					px(drawX), py(drawY), ps(INTRO_GRAD_DRAW_WIDTH), ps(INTRO_GRAD_DRAW_HEIGHT), INTRO_GRAD_ALPHA);
+					drawX, drawY, gradWidth, gradHeight, INTRO_GRAD_ALPHA);
 			}
 		}
 
@@ -531,16 +545,20 @@ namespace MikuMikuWorld
 
 			if (gBodyFont)
 			{
-				if (!intro.description1.empty())
+				// Shrink each metadata line so that it stays on one line inside the text area.
+				auto drawMetadataLine = [&](const std::string& text, float baseY)
 				{
-					drawList->AddText(gBodyFont, ps(26.0f), ImVec2(px(textLeft), py(blockTop + 88.0f)), metaColor,
-						intro.description1.c_str(), nullptr, ps(textMaxWidth));
-				}
-				if (!intro.description2.empty())
-				{
-					drawList->AddText(gBodyFont, ps(26.0f), ImVec2(px(textLeft), py(blockTop + 136.0f)), metaColor,
-						intro.description2.c_str(), nullptr, ps(textMaxWidth));
-				}
+					if (text.empty())
+						return;
+					const float maxWidthPx = ps(textMaxWidth);
+					float fontSize = ps(26.0f);
+					const float textWidth = gBodyFont->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str()).x;
+					if (textWidth > maxWidthPx && textWidth > 0.0f)
+						fontSize *= maxWidthPx / textWidth;
+					drawList->AddText(gBodyFont, fontSize, ImVec2(px(textLeft), py(baseY)), metaColor, text.c_str());
+				};
+				drawMetadataLine(intro.description1, blockTop + 88.0f);
+				drawMetadataLine(intro.description2, blockTop + 136.0f);
 			}
 		}
 
@@ -548,10 +566,24 @@ namespace MikuMikuWorld
 		if (whiteAlpha > 0.001f)
 		{
 			drawList->AddRectFilled(
-				ImVec2(px(0.0f), py(0.0f)),
-				ImVec2(px(UI_BASE_WIDTH), py(UI_BASE_HEIGHT)),
+				ImVec2(0.0f, 0.0f),
+				ImVec2(width, height),
 				IM_COL32(255, 255, 255, static_cast<int>(std::lround(clamp01(whiteAlpha) * 255.0f))));
 		}
+	}
+
+	void ExportOverlay::drawWatermark(ImDrawList* drawList, float width, float height)
+	{
+		if (!drawList || !gWatermarkFont || width <= 1.0f || height <= 1.0f)
+			return;
+
+		const float scale = std::min(width / UI_BASE_WIDTH, height / UI_BASE_HEIGHT);
+		const float fontSize = WATERMARK_DRAW_SIZE_PX * scale;
+		const float margin = WATERMARK_MARGIN_PX * scale;
+		const ImVec2 textSize = gWatermarkFont->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, WATERMARK_TEXT);
+		const ImVec2 position(margin, height - margin - textSize.y);
+		const int alpha = static_cast<int>(std::lround(WATERMARK_ALPHA * 255.0f));
+		drawList->AddText(gWatermarkFont, fontSize, position, IM_COL32(255, 255, 255, alpha), WATERMARK_TEXT);
 	}
 
 	void ExportOverlay::drawAllPerfect(ImDrawList* drawList, double outputTimeSeconds, double apStartSeconds, float width, float height)
@@ -966,10 +998,8 @@ namespace MikuMikuWorld
 			endAdditive(drawList);
 		}
 
-		// Fade the whole effect to black over the last 2 s, ending when the sound effect reaches 0:05.
-		constexpr float AP_FADE_OUT_END_SEC = 5.0f;
-		constexpr float AP_FADE_OUT_DURATION_SEC = 1.0f;
-		const float fadeOutAlpha = clamp01((resultTime - (AP_FADE_OUT_END_SEC - AP_FADE_OUT_DURATION_SEC)) / AP_FADE_OUT_DURATION_SEC);
+		// Fade the whole effect to black, reaching full black when the sound effect reaches 0:05.
+		const float fadeOutAlpha = clamp01((resultTime - (AP_RESULT_BLACKOUT_SEC - AP_RESULT_FADE_SEC)) / AP_RESULT_FADE_SEC);
 		if (fadeOutAlpha > 0.001f)
 		{
 			drawList->AddRectFilled(

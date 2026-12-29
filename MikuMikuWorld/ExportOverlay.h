@@ -19,6 +19,9 @@ namespace MikuMikuWorld
 		constexpr float INTRO_ENTER_FADE_SEC = 1.0f;
 		constexpr float INTRO_EXIT_FADE_SEC = 0.56f;
 		constexpr float AP_EFFECT_DURATION_SEC = 10.3f;
+		// The ALL PERFECT result fades to full black this many seconds after it starts.
+		constexpr float AP_RESULT_BLACKOUT_SEC = 5.0f;
+		constexpr float AP_RESULT_FADE_SEC = 1.0f;
 
 		struct IntroCardData
 		{
@@ -46,5 +49,8 @@ namespace MikuMikuWorld
 
 		// Draws the result dim and the ALL PERFECT animation. apStartSeconds is the output time where the result starts.
 		void drawAllPerfect(ImDrawList* drawList, double outputTimeSeconds, double apStartSeconds, float width, float height);
+
+		// Draws the "Rendered by MikuMikuWorld" watermark at the bottom left of the frame at 50% opacity.
+		void drawWatermark(ImDrawList* drawList, float width, float height);
 	}
 }

@@ -275,6 +275,7 @@ pjsk_moe_load_failed, 無法載入歌曲
 pjsk_moe_no_songs, 找不到歌曲。
 pjsk_moe_select_song, 選擇要匯入的歌曲。
 pjsk_moe_difficulty, 難度
+pjsk_moe_vocal, 演唱
 pjsk_moe_delay, 延遲
 pjsk_moe_import, 匯入譜面
 pjsk_moe_stage_chart, 正在下載譜面...
@@ -296,3 +297,23 @@ mp4_export_in_progress, 正在將預覽匯出為 MP4...
 mp4_export_hint, 匯出期間預覽會暫停。這可能需要一些時間。
 mp4_export_complete, MP4 匯出完成。
 mp4_export_failed, MP4 匯出失敗。
+mp4_aspect_ratio, 畫面比例
+mp4_resolution, 解析度
+mp4_frame_rate, 影格率
+mp4_include_intro, 包含開場卡片
+mp4_include_all_perfect, 包含 ALL PERFECT 結尾
+mp4_include_watermark, 包含浮水印
+mp4_encoder, 編碼器
+mp4_encoder_speed, 編碼速度
+mp4_encoder_auto, 自動
+mp4_encoder_cpu, CPU (libx264)
+mp4_encoder_nvenc, NVIDIA NVENC
+mp4_encoder_amf, AMD AMF
+mp4_encoder_qsv, Intel QSV
+mp4_encoder_openh264, Cisco OpenH264
+mp4_quality, 畫質 (CRF)
+mp4_quality_hint, 數值越低畫質越好，檔案越大。
+mp4_audio_bitrate, 音訊位元率
+mp4_summary_output, 輸出
+mp4_summary_duration, 長度
+mp4_frames, 影格

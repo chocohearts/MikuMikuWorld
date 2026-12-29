@@ -54,6 +54,21 @@ namespace MikuMikuWorld
 		float soundEffectsGain{ 1.0f };
 	};
 
+	// Video and encoding options used for an MP4 export.
+	struct PreviewExportOptions
+	{
+		int width{ 1920 };
+		int height{ 1080 };
+		int fps{ 60 };
+		// Encoder name from FFmpeg (libx264, h264_nvenc, h264_amf, h264_qsv, libopenh264). Empty selects the best available encoder.
+		std::string encoder;
+		// Encoder speed: veryslow, slower, slow, medium, fast, faster or veryfast.
+		std::string encoderPreset{ "medium" };
+		// Quality from 0 to 51. Lower values give better quality and larger files.
+		int quality{ 16 };
+		int audioBitRate{ 192000 };
+	};
+
 	// Encodes rendered preview frames into an H.264/AAC MP4 file on a worker thread.
 	// Frames are passed as RGBA pixels in OpenGL readback order (bottom row first).
 	class PreviewExporter
@@ -67,7 +82,7 @@ namespace MikuMikuWorld
 		PreviewExporter(const PreviewExporter&) = delete;
 		PreviewExporter& operator=(const PreviewExporter&) = delete;
 
-		bool start(const std::string& filename, int width, int height, int fps, double durationSeconds, const PreviewExportAudio& audio);
+		bool start(const std::string& filename, const PreviewExportOptions& options, double durationSeconds, const PreviewExportAudio& audio);
 		bool canAcceptFrame() const;
 		bool submitFrame(std::vector<uint8_t>&& rgbaBottomUp);
 		bool finish(std::string& error);

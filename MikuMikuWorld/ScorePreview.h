@@ -22,6 +22,8 @@ namespace MikuMikuWorld
 		double apStartSeconds{ 0.0 };
 		float hudAlpha{ 1.0f };
 		const ExportOverlay::IntroCardData* intro{ nullptr };
+		bool showAllPerfect{ true };
+		bool showWatermark{ false };
 	};
 
 	class ScorePreviewBackground
@@ -57,6 +59,7 @@ namespace MikuMikuWorld
 		enum class Mp4ExportState
 		{
 			None,
+			Configuring,
 			Exporting,
 			Succeeded,
 			Failed,
@@ -80,6 +83,12 @@ namespace MikuMikuWorld
 		std::string mp4ExportError;
 		double mp4ExportLeadIn{};
 		double mp4ExportApStart{};
+		int mp4ExportWidth{ 1920 };
+		int mp4ExportHeight{ 1080 };
+		int mp4ExportFps{ 60 };
+		bool mp4ExportIncludeIntro{ true };
+		bool mp4ExportIncludeAllPerfect{ true };
+		bool mp4ExportIncludeWatermark{ true };
 		ExportOverlay::IntroCardData mp4ExportIntro{};
 
 		const Texture& getNoteTexture();
@@ -100,7 +109,8 @@ namespace MikuMikuWorld
 			float playfieldVisibility = 1.0f, const ExportOverlayDrawState* overlay = nullptr);
 		void drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay = nullptr);
 		void updateMp4Export(ScoreContext& context, Renderer* renderer);
-		void startMp4Export(ScoreContext& context, const std::string& filename);
+		bool startMp4Export(ScoreContext& context, const std::string& filename);
+		bool chooseMp4ExportFilename(ScoreContext& context, std::string& filename);
 		void finishMp4Export(ScoreContext& context);
 		void closeMp4Export(ScoreContext& context);
 	public:

@@ -10,6 +10,7 @@
 #include <fstream>
 #include <map>
 #include <system_error>
+#include <utility>
 #ifdef _WIN32
 #include <Windows.h>
 #include <winhttp.h>
@@ -466,6 +467,70 @@ namespace MikuMikuWorld::PjskMoe
 			const auto it = object.find(key);
 			return it != object.end() && it->is_number() ? it->get<float>() : fallback;
 		}
+
+		std::string trimCopy(std::string str)
+		{
+			const auto notSpace = [](unsigned char c) { return !std::isspace(c); };
+			str.erase(str.begin(), std::find_if(str.begin(), str.end(), notSpace));
+			str.erase(std::find_if(str.rbegin(), str.rend(), notSpace).base(), str.end());
+			return str;
+		}
+
+		bool isAsciiName(const std::string& str)
+		{
+			if (str.empty())
+				return false;
+			return std::all_of(str.begin(), str.end(), [](unsigned char c) { return c < 0x80 && std::isalpha(c) != 0; });
+		}
+
+		std::string formatGameCharacterName(const nlohmann::json& character, bool spaceBetweenNames)
+		{
+			const std::string firstName = trimCopy(jsonString(character, "firstName"));
+			const std::string givenName = trimCopy(jsonString(character, "givenName"));
+			if (firstName.empty())
+				return givenName;
+			if (givenName.empty())
+				return firstName;
+
+			// English names put the given name first ("Ichika Hoshino"); the other languages keep the family name first.
+			if (spaceBetweenNames)
+				return firstName + " " + givenName;
+			if (isAsciiName(firstName) && isAsciiName(givenName))
+				return givenName + " " + firstName;
+			return firstName + givenName;
+		}
+
+		std::map<int, std::string> loadCharacterNames(const std::string& server, const char* file, bool gameCharacters)
+		{
+			std::map<int, std::string> names;
+			std::string text;
+			std::string error;
+			if (!fetchMasterData(server, file, text, error))
+				return names;
+
+			try
+			{
+				const nlohmann::json parsed = nlohmann::json::parse(text);
+				if (!parsed.is_array())
+					return names;
+
+				for (const auto& character : parsed)
+				{
+					const int id = jsonInt(character, "id");
+					std::string name = gameCharacters
+						? formatGameCharacterName(character, server == "kr")
+						: trimCopy(jsonString(character, "name"));
+					if (id > 0 && !name.empty())
+						names[id] = std::move(name);
+				}
+			}
+			catch (const std::exception&)
+			{
+				names.clear();
+			}
+
+			return names;
+		}
 	}
 
 	bool MusicInfo::hasCategory(const char* name) const
@@ -500,6 +565,11 @@ namespace MikuMikuWorld::PjskMoe
 		std::string categoriesText;
 		std::string categoriesError;
 		const bool hasCategoriesFile = server == "jp" && fetchMasterData(server, "musicCategories.json", categoriesText, categoriesError);
+
+		// Character names are resolved from each vocal's characters list. These files are optional:
+		// when they are missing, vocals fall back to their captions.
+		const std::map<int, std::string> gameCharacterNames = loadCharacterNames(server, "gameCharacters.json", true);
+		const std::map<int, std::string> outsideCharacterNames = loadCharacterNames(server, "outsideCharacters.json", false);
 
 		try
 		{
@@ -585,6 +655,38 @@ namespace MikuMikuWorld::PjskMoe
 				vocal.musicVocalType = jsonString(v, "musicVocalType");
 				vocal.caption = jsonString(v, "caption");
 				vocal.assetbundleName = jsonString(v, "assetbundleName");
+
+				const auto charactersIt = v.find("characters");
+				if (charactersIt != v.end() && charactersIt->is_array())
+				{
+					std::vector<std::pair<int, std::string>> singerNames;
+					for (const auto& character : *charactersIt)
+					{
+						const std::string type = jsonString(character, "characterType");
+						const int characterId = jsonInt(character, "characterId");
+						const int characterSeq = jsonInt(character, "seq");
+
+						const std::map<int, std::string>* lookup = nullptr;
+						if (type == "game_character")
+							lookup = &gameCharacterNames;
+						else if (type == "outside_character")
+							lookup = &outsideCharacterNames;
+						if (!lookup)
+							continue;
+
+						const auto nameIt = lookup->find(characterId);
+						if (nameIt != lookup->end() && !nameIt->second.empty())
+							singerNames.emplace_back(characterSeq, nameIt->second);
+					}
+
+					std::stable_sort(singerNames.begin(), singerNames.end(), [](const auto& left, const auto& right) { return left.first < right.first; });
+					for (auto& entry : singerNames)
+					{
+						if (std::find(vocal.singers.begin(), vocal.singers.end(), entry.second) == vocal.singers.end())
+							vocal.singers.push_back(std::move(entry.second));
+					}
+				}
+
 				if (vocal.musicId > 0 && !vocal.assetbundleName.empty())
 					data.vocals.push_back(std::move(vocal));
 			}
@@ -649,19 +751,68 @@ namespace MikuMikuWorld::PjskMoe
 		return result;
 	}
 
-	const VocalInfo* getPrimaryVocal(const ServerData& data, int musicId)
+	std::string VocalInfo::getSingerText() const
 	{
-		const VocalInfo* best = nullptr;
+		if (musicVocalType == "instrumental")
+			return {};
+
+		std::string result;
+		for (const auto& singer : singers)
+		{
+			if (!result.empty())
+				result += ", ";
+			result += singer;
+		}
+		return result;
+	}
+
+	std::string VocalInfo::getLabel() const
+	{
+		const std::string singerText = getSingerText();
+		if (caption.empty())
+			return singerText;
+		if (singerText.empty())
+			return caption;
+		return IO::formatString("%s - %s", caption.c_str(), singerText.c_str());
+	}
+
+	std::string VocalInfo::getVocalMetadata() const
+	{
+		const std::string singerText = getSingerText();
+		return singerText.empty() ? caption : singerText;
+	}
+
+	std::vector<const VocalInfo*> getVocals(const ServerData& data, int musicId)
+	{
+		std::vector<const VocalInfo*> result;
 		for (const auto& vocal : data.vocals)
 		{
-			if (vocal.musicId != musicId)
-				continue;
-
-			if (best == nullptr || vocal.seq < best->seq)
-				best = &vocal;
+			if (vocal.musicId == musicId)
+				result.push_back(&vocal);
 		}
 
-		return best;
+		std::stable_sort(result.begin(), result.end(), [](const VocalInfo* left, const VocalInfo* right)
+		{
+			return left->seq < right->seq;
+		});
+
+		return result;
+	}
+
+	const VocalInfo* findVocal(const ServerData& data, int vocalId)
+	{
+		for (const auto& vocal : data.vocals)
+		{
+			if (vocal.id == vocalId)
+				return &vocal;
+		}
+		return nullptr;
+	}
+
+	const VocalInfo* getPrimaryVocal(const ServerData& data, int musicId)
+	{
+		const std::vector<const VocalInfo*> vocals = getVocals(data, musicId);
+		return vocals.empty() ? nullptr : vocals.front();
 	}
 
 	ImportResult importChart(const ImportRequest& request, const std::shared_ptr<ImportProgress>& progress)
@@ -831,7 +982,7 @@ namespace MikuMikuWorld::PjskMoe
 		score.metadata.composer = music.composer;
 		score.metadata.arranger = music.arranger;
 		score.metadata.lyricist = music.lyricist;
-		score.metadata.vocal = request.hasVocal ? request.vocal.caption : std::string();
+		score.metadata.vocal = request.hasVocal ? request.vocal.getVocalMetadata() : std::string();
 		score.metadata.difficulty = normalizeDifficulty(request.difficulty);
 		score.metadata.musicFile = audioPath;
 		score.metadata.jacketFile = jacketPath;

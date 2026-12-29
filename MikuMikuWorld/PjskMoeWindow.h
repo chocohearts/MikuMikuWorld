@@ -34,7 +34,7 @@ namespace MikuMikuWorld
 
 		void startLoad();
 		void pollLoad();
-		void startImport(const std::string& server, const PjskMoe::ServerData& data, const PjskMoe::MusicInfo& music);
+		void startImport(const std::string& server, const PjskMoe::MusicInfo& music, const PjskMoe::VocalInfo* vocal);
 		void pollImport(ScoreEditor& editor);
 		void drawDetails(ScoreEditor& editor, const std::string& server, const PjskMoe::ServerData& data);
 
@@ -43,6 +43,7 @@ namespace MikuMikuWorld
 		std::string searchText;
 		int selectedMusicId{ -1 };
 		std::string selectedDifficulty;
+		int selectedVocalId{ -1 };
 		bool scrollToSelected{ false };
 
 		std::map<std::string, PjskMoe::ServerData> serverCache;

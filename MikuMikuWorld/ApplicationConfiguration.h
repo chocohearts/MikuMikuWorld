@@ -125,6 +125,18 @@ namespace MikuMikuWorld
 		bool pvDrawPerfect;
 		int pvJudgeType;
 
+		// MP4 export
+		int mp4AspectRatio;
+		int mp4Resolution;
+		int mp4Fps;
+		bool mp4IncludeIntro;
+		bool mp4IncludeAllPerfect;
+		bool mp4IncludeWatermark;
+		int mp4Encoder;
+		int mp4EncoderSpeed;
+		int mp4Quality;
+		int mp4AudioBitRate;
+
 		InputConfiguration input;
 
 		std::vector<std::string> recentFiles;

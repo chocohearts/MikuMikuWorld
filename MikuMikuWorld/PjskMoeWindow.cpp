@@ -113,11 +113,13 @@ namespace MikuMikuWorld
 				{
 					selectedMusicId = -1;
 					selectedDifficulty.clear();
+					selectedVocalId = -1;
 				}
 				else if (!PjskMoe::findMusic(data, selectedMusicId))
 				{
 					selectedMusicId = data.musics.front().id;
 					selectedDifficulty.clear();
+					selectedVocalId = -1;
 					scrollToSelected = true;
 				}
 			}
@@ -128,7 +130,7 @@ namespace MikuMikuWorld
 		}
 	}
 
-	void PjskMoeWindow::startImport(const std::string& server, const PjskMoe::ServerData& data, const PjskMoe::MusicInfo& music)
+	void PjskMoeWindow::startImport(const std::string& server, const PjskMoe::MusicInfo& music, const PjskMoe::VocalInfo* vocal)
 	{
 		if (importing)
 			return;
@@ -136,7 +138,7 @@ namespace MikuMikuWorld
 		PjskMoe::ImportRequest request;
 		request.server = server;
 		request.music = music;
-		if (const PjskMoe::VocalInfo* vocal = PjskMoe::getPrimaryVocal(data, music.id))
+		if (vocal)
 		{
 			request.vocal = *vocal;
 			request.hasVocal = true;
@@ -197,6 +199,7 @@ namespace MikuMikuWorld
 			lastServerIndex = serverIndex;
 			selectedMusicId = -1;
 			selectedDifficulty.clear();
+			selectedVocalId = -1;
 		}
 
 		if (!serverCache.count(server) && !serverErrors.count(server) && !loading)
@@ -253,6 +256,7 @@ namespace MikuMikuWorld
 		{
 			selectedMusicId = data.musics.empty() ? -1 : data.musics.front().id;
 			selectedDifficulty.clear();
+			selectedVocalId = -1;
 		}
 
 		// Filter songs by title, artist, lyrics, arrangement or ID
@@ -273,7 +277,7 @@ namespace MikuMikuWorld
 		}
 
 		const float lineHeight = ImGui::GetTextLineHeightWithSpacing();
-		float detailsHeight = lineHeight * 6.0f + 34.0f;
+		float detailsHeight = lineHeight * 7.0f + 38.0f;
 		if (importing && importProgress)
 			detailsHeight += lineHeight + 26.0f;
 		if (!statusMessage.empty())
@@ -322,6 +326,7 @@ namespace MikuMikuWorld
 						{
 							selectedMusicId = music.id;
 							selectedDifficulty.clear();
+							selectedVocalId = -1;
 						}
 					}
 
@@ -382,6 +387,39 @@ namespace MikuMikuWorld
 		else
 			ImGui::TextDisabled("%s: %s", getString("music_video"), getString("none"));
 
+		// Vocal version
+		const std::vector<const PjskMoe::VocalInfo*> vocals = PjskMoe::getVocals(data, music->id);
+		const PjskMoe::VocalInfo* selectedVocal = PjskMoe::findVocal(data, selectedVocalId);
+		if (!selectedVocal || selectedVocal->musicId != music->id)
+		{
+			selectedVocal = vocals.empty() ? nullptr : vocals.front();
+			selectedVocalId = selectedVocal ? selectedVocal->id : -1;
+		}
+
+		ImGui::BeginDisabled(vocals.empty());
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(getString("pjsk_moe_vocal"));
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-1.0f);
+		const std::string selectedVocalLabel = selectedVocal ? selectedVocal->getLabel() : std::string(getString("none"));
+		if (ImGui::BeginCombo("##pjsk_moe_vocal", selectedVocalLabel.c_str()))
+		{
+			for (const auto* vocal : vocals)
+			{
+				const bool selected = vocal->id == selectedVocalId;
+				const std::string label = vocal->getLabel();
+				if (ImGui::Selectable(label.c_str(), selected))
+				{
+					selectedVocalId = vocal->id;
+					selectedVocal = vocal;
+				}
+				if (selected)
+					ImGui::SetItemDefaultFocus();
+			}
+			ImGui::EndCombo();
+		}
+		ImGui::EndDisabled();
+
 		// Difficulty and import button
 		ImGui::AlignTextToFramePadding();
 		ImGui::TextUnformatted(getString("pjsk_moe_difficulty"));
@@ -409,7 +447,7 @@ namespace MikuMikuWorld
 		const bool canImport = !importing && !loading && selectedInfo != nullptr;
 		ImGui::BeginDisabled(!canImport);
 		if (ImGui::Button(getString("pjsk_moe_import"), ImVec2(150.0f, 0.0f)))
-			startImport(server, data, *music);
+			startImport(server, *music, selectedVocal);
 		ImGui::EndDisabled();
 		ImGui::SameLine();
 		ImGui::TextDisabled("%s", getString("pjsk_moe_credits"));

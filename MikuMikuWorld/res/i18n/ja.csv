@@ -271,6 +271,7 @@ pjsk_moe_load_failed, 曲を読み込めませんでした
 pjsk_moe_no_songs, 曲が見つかりません。
 pjsk_moe_select_song, インポートする曲を選択してください。
 pjsk_moe_difficulty, 難易度
+pjsk_moe_vocal, ボーカル
 pjsk_moe_delay, 遅延
 pjsk_moe_import, 譜面をインポート
 pjsk_moe_stage_chart, 譜面をダウンロード中...
@@ -293,3 +294,23 @@ mp4_export_in_progress, プレビューをMP4にエクスポート中...
 mp4_export_hint, エクスポート中はプレビューが一時停止します。時間がかかる場合があります。
 mp4_export_complete, MP4エクスポートが完了しました。
 mp4_export_failed, MP4エクスポートに失敗しました。
+mp4_aspect_ratio, アスペクト比
+mp4_resolution, 解像度
+mp4_frame_rate, フレームレート
+mp4_include_intro, イントロカードを含める
+mp4_include_all_perfect, ALL PERFECT アウトロを含める
+mp4_include_watermark, ウォーターマークを含める
+mp4_encoder, エンコーダー
+mp4_encoder_speed, エンコード速度
+mp4_encoder_auto, 自動
+mp4_encoder_cpu, CPU (libx264)
+mp4_encoder_nvenc, NVIDIA NVENC
+mp4_encoder_amf, AMD AMF
+mp4_encoder_qsv, Intel QSV
+mp4_encoder_openh264, Cisco OpenH264
+mp4_quality, 画質 (CRF)
+mp4_quality_hint, 小さい値ほど高画質でファイルサイズが大きくなります。
+mp4_audio_bitrate, 音声ビットレート
+mp4_summary_output, 出力
+mp4_summary_duration, 長さ
+mp4_frames, フレーム

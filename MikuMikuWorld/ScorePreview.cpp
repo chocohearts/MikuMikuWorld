@@ -19,6 +19,7 @@
 #include <iterator>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace MikuMikuWorld
@@ -29,9 +30,6 @@ namespace MikuMikuWorld
 	} playbackState;
 
 	constexpr float EFFECTS_TARGET_ASPECT = 16.f / 9.f;
-	constexpr int MP4_EXPORT_WIDTH = 1920;
-	constexpr int MP4_EXPORT_HEIGHT = 1080;
-	constexpr int MP4_EXPORT_FPS = 60;
 	constexpr int MP4_EXPORT_FRAMES_PER_UPDATE = 2;
 
 	namespace Utils
@@ -155,6 +153,81 @@ namespace MikuMikuWorld
 		const Texture* getHudTexture(const std::string& filename)
 		{
 			return getEditorTexture("hud/" + filename);
+		}
+
+		constexpr int MP4_EXPORT_ASPECT_NUMERATORS[] = { 16, 4, 21 };
+		constexpr int MP4_EXPORT_ASPECT_DENOMINATORS[] = { 9, 3, 9 };
+		constexpr int MP4_EXPORT_HEIGHTS[] = { 720, 1080, 1440, 2160 };
+		constexpr int MP4_EXPORT_FPS_VALUES[] = { 30, 60, 120 };
+		constexpr const char* MP4_EXPORT_ENCODERS[] = { "", "libx264", "h264_nvenc", "h264_amf", "h264_qsv", "libopenh264" };
+		constexpr const char* MP4_EXPORT_ENCODER_SPEEDS[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
+		constexpr int MP4_EXPORT_AUDIO_BITRATES[] = { 128, 192, 256, 320 };
+
+		std::pair<int, int> getMp4ExportResolution(int aspectRatio, int resolution)
+		{
+			aspectRatio = std::clamp(aspectRatio, 0, 2);
+			resolution = std::clamp(resolution, 0, 3);
+			const int height = MP4_EXPORT_HEIGHTS[resolution];
+			const int width = height * MP4_EXPORT_ASPECT_NUMERATORS[aspectRatio] / MP4_EXPORT_ASPECT_DENOMINATORS[aspectRatio];
+			return { std::max(2, width & ~1), height };
+		}
+
+		int getMp4ExportFpsIndex(int fps)
+		{
+			for (int index = 0; index < 3; ++index)
+			{
+				if (MP4_EXPORT_FPS_VALUES[index] == fps)
+					return index;
+			}
+			return 1;
+		}
+
+		int getMp4ExportAudioBitRateIndex(int bitRate)
+		{
+			for (int index = 0; index < 4; ++index)
+			{
+				if (MP4_EXPORT_AUDIO_BITRATES[index] == bitRate)
+					return index;
+			}
+			return 1;
+		}
+
+		struct Mp4ExportTimeline
+		{
+			double leadIn{};
+			double apStart{};
+			double duration{};
+			double contentEnd{};
+		};
+
+		Mp4ExportTimeline computeMp4ExportTimeline(const ScoreContext& context, bool includeIntro, bool includeAllPerfect, int fps)
+		{
+			Mp4ExportTimeline timeline;
+			const int maxTick = std::max(0, context.scorePreviewDrawData.maxTicks);
+			const int maxMeasure = context.score.tempoChanges.empty() ? 0 : accumulateMeasures(maxTick, TICKS_PER_BEAT, context.score.timeSignatures) + 1;
+			const double chartEnd = context.score.tempoChanges.empty() ? 0.0
+				: static_cast<double>(accumulateDuration(measureToTicks(maxMeasure, TICKS_PER_BEAT, context.score.timeSignatures), TICKS_PER_BEAT, context.score.tempoChanges));
+			const double musicEnd = context.audio.isMusicInitialized() ? static_cast<double>(context.audio.getMusicEndTime()) : 0.0;
+			const double musicOffsetSec = static_cast<double>(context.workingData.musicOffset) / 1000.0;
+			// The info card plays first, then chart time 0 starts after the lead-in.
+			timeline.leadIn = includeIntro ? ExportOverlay::getLeadInSeconds(context) : std::max(-musicOffsetSec, 0.0);
+			timeline.contentEnd = std::max(chartEnd, musicEnd);
+			// The ALL PERFECT animation starts 1 s after the last note.
+			double lastNoteTime = -1.0;
+			for (const auto& [id, note] : context.score.notes)
+			{
+				const double noteTime = static_cast<double>(accumulateDuration(note.tick, TICKS_PER_BEAT, context.score.tempoChanges));
+				if (noteTime > lastNoteTime)
+					lastNoteTime = noteTime;
+			}
+			if (lastNoteTime < 0.0)
+				lastNoteTime = timeline.contentEnd;
+			timeline.apStart = timeline.leadIn + lastNoteTime + 1.0;
+			// End the video right after the first fully black frame of the ALL PERFECT fade.
+			timeline.duration = includeAllPerfect
+				? std::max(timeline.apStart + ExportOverlay::AP_RESULT_BLACKOUT_SEC + 1.0 / std::max(1, fps), timeline.leadIn + timeline.contentEnd)
+				: timeline.leadIn + timeline.contentEnd;
+			return timeline;
 		}
 
 		std::string scoreDigitsText(int score)
@@ -607,7 +680,10 @@ namespace MikuMikuWorld
 		{
 			if (overlay->intro)
 				ExportOverlay::drawIntro(&drawList, *overlay->intro, overlay->outputTimeSeconds, width, height);
-			ExportOverlay::drawAllPerfect(&drawList, overlay->outputTimeSeconds, overlay->apStartSeconds, width, height);
+			if (overlay->showAllPerfect)
+				ExportOverlay::drawAllPerfect(&drawList, overlay->outputTimeSeconds, overlay->apStartSeconds, width, height);
+			if (overlay->showWatermark)
+				ExportOverlay::drawWatermark(&drawList, width, height);
 		}
 
 		drawList.PopClipRect();
@@ -720,6 +796,13 @@ namespace MikuMikuWorld
 		if (timeline.isPlaying())
 			timeline.setPlaying(context, false);
 
+		mp4ExportError.clear();
+		mp4ExportState = Mp4ExportState::Configuring;
+		mp4ExportOpenDialog = true;
+	}
+
+	bool ScorePreviewWindow::chooseMp4ExportFilename(ScoreContext& context, std::string& filename)
+	{
 		std::string baseName = !context.workingData.filename.empty()
 			? IO::File::getFilenameWithoutExtension(context.workingData.filename)
 			: context.workingData.title;
@@ -741,18 +824,17 @@ namespace MikuMikuWorld
 		fileDialog.parentWindowHandle = Application::windowState.windowHandle;
 		fileDialog.inputFilename = baseName;
 		if (fileDialog.saveFile() != IO::FileDialogResult::OK)
-			return;
+			return false;
 
-		std::string filename = fileDialog.outputFilename;
+		filename = fileDialog.outputFilename;
 		std::string extension = IO::File::getFileExtension(filename);
 		std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		if (extension != ".mp4")
 			filename += ".mp4";
-
-		startMp4Export(context, filename);
+		return true;
 	}
 
-	static void addMp4ExportSoundEffects(ScoreContext& context, PreviewExportAudio& audio, double leadInSeconds, double apStartSeconds)
+	static void addMp4ExportSoundEffects(ScoreContext& context, PreviewExportAudio& audio, double leadInSeconds, double apStartSeconds, bool includeAllPerfect)
 	{
 		struct SoundEventRequest
 		{
@@ -811,6 +893,7 @@ namespace MikuMikuWorld
 		}
 
 		// The ALL PERFECT sound plays at full volume when the result animation starts.
+		if (includeAllPerfect)
 		{
 			Audio::SoundBuffer buffer{};
 			const std::string soundFilename = Application::getAppDir() + "res/sound/se_live_all_perfect.mp3";
@@ -890,7 +973,7 @@ namespace MikuMikuWorld
 			[](const PreviewExportSEVolumeChange& left, const PreviewExportSEVolumeChange& right) { return left.timeSeconds < right.timeSeconds; });
 	}
 
-	void ScorePreviewWindow::startMp4Export(ScoreContext& context, const std::string& filename)
+	bool ScorePreviewWindow::startMp4Export(ScoreContext& context, const std::string& filename)
 	{
 		if (context.audio.isMusicInitialized())
 			context.audio.stopMusic();
@@ -900,32 +983,22 @@ namespace MikuMikuWorld
 		if (!context.scorePreviewDrawData.effectView.isInitialized())
 			context.scorePreviewDrawData.effectView.init();
 
-		const int maxTick = std::max(0, context.scorePreviewDrawData.maxTicks);
-		const int maxMeasure = context.score.tempoChanges.empty() ? 0 : accumulateMeasures(maxTick, TICKS_PER_BEAT, context.score.timeSignatures) + 1;
-		const double chartEnd = context.score.tempoChanges.empty() ? 0.0
-			: static_cast<double>(accumulateDuration(measureToTicks(maxMeasure, TICKS_PER_BEAT, context.score.timeSignatures), TICKS_PER_BEAT, context.score.tempoChanges));
-		const double musicEnd = context.audio.isMusicInitialized() ? static_cast<double>(context.audio.getMusicEndTime()) : 0.0;
+		const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution);
+		const int fps = MP4_EXPORT_FPS_VALUES[getMp4ExportFpsIndex(config.mp4Fps)];
+		const bool includeIntro = config.mp4IncludeIntro;
+		const bool includeAllPerfect = config.mp4IncludeAllPerfect;
+		const bool includeWatermark = config.mp4IncludeWatermark;
+
 		const double musicOffsetSec = static_cast<double>(context.workingData.musicOffset) / 1000.0;
-		// The info card plays first, then chart time 0 starts after the lead-in.
-		const double leadIn = ExportOverlay::getLeadInSeconds(context);
-		const double contentEnd = std::max(chartEnd, musicEnd);
-		// The ALL PERFECT animation starts 1 s after the last note.
-		double lastNoteTime = -1.0;
-		for (const auto& [id, note] : context.score.notes)
-		{
-			const double noteTime = static_cast<double>(accumulateDuration(note.tick, TICKS_PER_BEAT, context.score.tempoChanges));
-			if (noteTime > lastNoteTime)
-				lastNoteTime = noteTime;
-		}
-		if (lastNoteTime < 0.0)
-			lastNoteTime = contentEnd;
-		const double apStart = leadIn + lastNoteTime + 1.0;
-		const double duration = std::max(apStart + ExportOverlay::AP_EFFECT_DURATION_SEC, leadIn + contentEnd);
+		const Mp4ExportTimeline timeline = computeMp4ExportTimeline(context, includeIntro, includeAllPerfect, fps);
+		const double leadIn = timeline.leadIn;
+		const double apStart = timeline.apStart;
+		const double duration = timeline.duration;
 		if (!std::isfinite(duration) || duration <= 0.0)
 		{
 			IO::messageBox(APP_NAME, getString("mp4_export_empty"), IO::MessageBoxButtons::Ok,
 				IO::MessageBoxIcon::Warning, Application::windowState.windowHandle);
-			return;
+			return false;
 		}
 
 		PreviewExportAudio audio{};
@@ -938,14 +1011,23 @@ namespace MikuMikuWorld
 			audio.offsetSeconds = static_cast<float>(leadIn + musicOffsetSec);
 			audio.gain = context.audio.getMasterVolume() * context.audio.getMusicVolume();
 		}
-		addMp4ExportSoundEffects(context, audio, leadIn, apStart);
+		addMp4ExportSoundEffects(context, audio, leadIn, apStart, includeAllPerfect);
+
+		PreviewExportOptions options;
+		options.width = width;
+		options.height = height;
+		options.fps = fps;
+		options.encoder = MP4_EXPORT_ENCODERS[std::clamp(config.mp4Encoder, 0, 5)];
+		options.encoderPreset = MP4_EXPORT_ENCODER_SPEEDS[std::clamp(config.mp4EncoderSpeed, 0, 6)];
+		options.quality = std::clamp(config.mp4Quality, 0, 51);
+		options.audioBitRate = MP4_EXPORT_AUDIO_BITRATES[getMp4ExportAudioBitRateIndex(config.mp4AudioBitRate)] * 1000;
 
 		auto newExporter = std::make_unique<PreviewExporter>();
-		if (!newExporter->start(filename, MP4_EXPORT_WIDTH, MP4_EXPORT_HEIGHT, MP4_EXPORT_FPS, duration, audio))
+		if (!newExporter->start(filename, options, duration, audio))
 		{
 			IO::messageBox(APP_NAME, getString("mp4_export_start_failed"), IO::MessageBoxButtons::Ok,
 				IO::MessageBoxIcon::Error, Application::windowState.windowHandle);
-			return;
+			return false;
 		}
 
 		exporter = std::move(newExporter);
@@ -957,12 +1039,19 @@ namespace MikuMikuWorld
 		mp4ExportSavedTick = context.currentTick;
 		mp4ExportLeadIn = leadIn;
 		mp4ExportApStart = apStart;
+		mp4ExportWidth = width;
+		mp4ExportHeight = height;
+		mp4ExportFps = fps;
+		mp4ExportIncludeIntro = includeIntro;
+		mp4ExportIncludeAllPerfect = includeAllPerfect;
+		mp4ExportIncludeWatermark = includeWatermark;
 		mp4ExportIntro = ExportOverlay::buildIntroCard(context);
 		mp4ExportState = Mp4ExportState::Exporting;
-		mp4ExportOpenDialog = true;
+		mp4ExportOpenDialog = false;
 		playbackState.isPlaying = false;
 		playbackState.wasLastFramePlaying = false;
 		context.scorePreviewDrawData.effectView.reset();
+		return true;
 	}
 
 	void ScorePreviewWindow::updateMp4Export(ScoreContext& context, Renderer* renderer)
@@ -989,14 +1078,17 @@ namespace MikuMikuWorld
 		if (!mp4ExportWarmedUp)
 		{
 			mp4ExportWarmedUp = true;
+			const float warmupVisibility = mp4ExportIncludeIntro ? 0.0f : 1.0f;
 			ExportOverlayDrawState warmupState{};
 			warmupState.outputTimeSeconds = 0.0;
 			warmupState.apStartSeconds = mp4ExportApStart;
-			warmupState.hudAlpha = 0.0f;
-			warmupState.intro = &mp4ExportIntro;
+			warmupState.hudAlpha = warmupVisibility;
+			warmupState.intro = mp4ExportIncludeIntro ? &mp4ExportIntro : nullptr;
+			warmupState.showAllPerfect = mp4ExportIncludeAllPerfect;
+			warmupState.showWatermark = mp4ExportIncludeWatermark;
 			const int savedTick = context.currentTick;
 			context.currentTick = accumulateTicks(static_cast<float>(-mp4ExportLeadIn), TICKS_PER_BEAT, context.score.tempoChanges);
-			renderPreviewContent(context, renderer, static_cast<float>(MP4_EXPORT_WIDTH), static_cast<float>(MP4_EXPORT_HEIGHT), true, 0.0f, &warmupState);
+			renderPreviewContent(context, renderer, static_cast<float>(mp4ExportWidth), static_cast<float>(mp4ExportHeight), true, warmupVisibility, &warmupState);
 			context.currentTick = savedTick;
 			return;
 		}
@@ -1005,7 +1097,7 @@ namespace MikuMikuWorld
 		while (mp4ExportNextFrame < mp4ExportTotalFrames && renderedThisUpdate < MP4_EXPORT_FRAMES_PER_UPDATE && exporter->canAcceptFrame())
 		{
 			const int frameIndex = mp4ExportNextFrame;
-			const double frameTime = static_cast<double>(frameIndex) / MP4_EXPORT_FPS;
+			const double frameTime = static_cast<double>(frameIndex) / mp4ExportFps;
 			const double chartTime = frameTime - mp4ExportLeadIn;
 			const int frameTick = accumulateTicks(static_cast<float>(chartTime), TICKS_PER_BEAT, context.score.tempoChanges);
 			const int savedTick = context.currentTick;
@@ -1013,13 +1105,15 @@ namespace MikuMikuWorld
 			if (musicVideo.hasVideo())
 				musicVideo.updateSync(chartTime - (context.workingData.musicOffset + context.workingData.musicVideoOffset) / 1000.0);
 			context.scorePreviewDrawData.effectView.update(context);
-			const float visibility = ExportOverlay::getPlayfieldVisibility(frameTime);
+			const float visibility = mp4ExportIncludeIntro ? ExportOverlay::getPlayfieldVisibility(frameTime) : 1.0f;
 			ExportOverlayDrawState overlayState{};
 			overlayState.outputTimeSeconds = frameTime;
 			overlayState.apStartSeconds = mp4ExportApStart;
 			overlayState.hudAlpha = visibility;
-			overlayState.intro = &mp4ExportIntro;
-			renderPreviewContent(context, renderer, static_cast<float>(MP4_EXPORT_WIDTH), static_cast<float>(MP4_EXPORT_HEIGHT), true, visibility, &overlayState);
+			overlayState.intro = mp4ExportIncludeIntro ? &mp4ExportIntro : nullptr;
+			overlayState.showAllPerfect = mp4ExportIncludeAllPerfect;
+			overlayState.showWatermark = mp4ExportIncludeWatermark;
+			renderPreviewContent(context, renderer, static_cast<float>(mp4ExportWidth), static_cast<float>(mp4ExportHeight), true, visibility, &overlayState);
 			context.currentTick = savedTick;
 
 			if (exporter->hasFailed())
@@ -1028,10 +1122,10 @@ namespace MikuMikuWorld
 				return;
 			}
 
-			std::vector<uint8_t> pixels(static_cast<size_t>(MP4_EXPORT_WIDTH) * MP4_EXPORT_HEIGHT * 4);
+			std::vector<uint8_t> pixels(static_cast<size_t>(mp4ExportWidth) * mp4ExportHeight * 4);
 			previewBuffer.bind();
 			glPixelStorei(GL_PACK_ALIGNMENT, 1);
-			glReadPixels(0, 0, MP4_EXPORT_WIDTH, MP4_EXPORT_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			glReadPixels(0, 0, mp4ExportWidth, mp4ExportHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 			previewBuffer.unblind();
 
 			if (!exporter->submitFrame(std::move(pixels)))
@@ -1099,6 +1193,99 @@ namespace MikuMikuWorld
 
 		switch (mp4ExportState)
 		{
+		case Mp4ExportState::Configuring:
+		{
+			config.mp4AspectRatio = std::clamp(config.mp4AspectRatio, 0, 2);
+			config.mp4Resolution = std::clamp(config.mp4Resolution, 0, 3);
+			config.mp4Encoder = std::clamp(config.mp4Encoder, 0, 5);
+			config.mp4EncoderSpeed = std::clamp(config.mp4EncoderSpeed, 0, 6);
+			config.mp4Quality = std::clamp(config.mp4Quality, 0, 51);
+			config.mp4Fps = MP4_EXPORT_FPS_VALUES[getMp4ExportFpsIndex(config.mp4Fps)];
+			int audioBitRateIndex = getMp4ExportAudioBitRateIndex(config.mp4AudioBitRate);
+
+			const float labelWidth = 170.0f;
+			auto beginRow = [&](const char* label)
+			{
+				ImGui::AlignTextToFramePadding();
+				ImGui::TextUnformatted(getString(label));
+				ImGui::SameLine(labelWidth);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::PushID(label);
+			};
+			auto endRow = [&]() { ImGui::PopID(); };
+
+			static const char* aspectItems[] = { "16:9", "4:3", "21:9" };
+			beginRow("mp4_aspect_ratio");
+			ImGui::Combo("##value", &config.mp4AspectRatio, aspectItems, IM_ARRAYSIZE(aspectItems));
+			endRow();
+
+			static const char* resolutionItems[] = { "720p", "1080p", "1440p", "2160p (4K)" };
+			beginRow("mp4_resolution");
+			ImGui::Combo("##value", &config.mp4Resolution, resolutionItems, IM_ARRAYSIZE(resolutionItems));
+			endRow();
+
+			static const char* fpsItems[] = { "30 fps", "60 fps", "120 fps" };
+			int fpsIndex = getMp4ExportFpsIndex(config.mp4Fps);
+			beginRow("mp4_frame_rate");
+			if (ImGui::Combo("##value", &fpsIndex, fpsItems, IM_ARRAYSIZE(fpsItems)))
+				config.mp4Fps = MP4_EXPORT_FPS_VALUES[fpsIndex];
+			endRow();
+
+			const char* encoderItems[] = {
+				getString("mp4_encoder_auto"), getString("mp4_encoder_cpu"), getString("mp4_encoder_nvenc"),
+				getString("mp4_encoder_amf"), getString("mp4_encoder_qsv"), getString("mp4_encoder_openh264")
+			};
+			beginRow("mp4_encoder");
+			ImGui::Combo("##value", &config.mp4Encoder, encoderItems, IM_ARRAYSIZE(encoderItems));
+			endRow();
+
+			static const char* speedItems[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
+			beginRow("mp4_encoder_speed");
+			ImGui::Combo("##value", &config.mp4EncoderSpeed, speedItems, IM_ARRAYSIZE(speedItems));
+			endRow();
+
+			beginRow("mp4_quality");
+			ImGui::SliderInt("##value", &config.mp4Quality, 0, 51);
+			const bool qualityHovered = ImGui::IsItemHovered();
+			endRow();
+			if (qualityHovered)
+				ImGui::SetTooltip("%s", getString("mp4_quality_hint"));
+
+			static const char* audioBitRateItems[] = { "128 kbps", "192 kbps", "256 kbps", "320 kbps" };
+			beginRow("mp4_audio_bitrate");
+			if (ImGui::Combo("##value", &audioBitRateIndex, audioBitRateItems, IM_ARRAYSIZE(audioBitRateItems)))
+				config.mp4AudioBitRate = MP4_EXPORT_AUDIO_BITRATES[audioBitRateIndex];
+			endRow();
+
+			ImGui::Spacing();
+			ImGui::Checkbox(getString("mp4_include_intro"), &config.mp4IncludeIntro);
+			ImGui::Checkbox(getString("mp4_include_all_perfect"), &config.mp4IncludeAllPerfect);
+			ImGui::Checkbox(getString("mp4_include_watermark"), &config.mp4IncludeWatermark);
+
+			ImGui::Separator();
+			const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution);
+			const Mp4ExportTimeline timeline = computeMp4ExportTimeline(context, config.mp4IncludeIntro, config.mp4IncludeAllPerfect, config.mp4Fps);
+			const double duration = std::isfinite(timeline.duration) && timeline.duration > 0.0 ? timeline.duration : 0.0;
+			const int totalFrames = std::max(1, static_cast<int>(std::ceil(duration * config.mp4Fps - 1e-9)));
+			const int totalSeconds = static_cast<int>(std::lround(duration));
+			ImGui::Text("%s: %d x %d @ %d fps", getString("mp4_summary_output"), width, height, config.mp4Fps);
+			ImGui::Text("%s: %02d:%02d (%d %s)", getString("mp4_summary_duration"), totalSeconds / 60, totalSeconds % 60, totalFrames, getString("mp4_frames"));
+
+			ImGui::Spacing();
+			if (ImGui::Button(getString("export"), ImVec2(120.0f, 0.0f)))
+			{
+				std::string filename;
+				if (chooseMp4ExportFilename(context, filename))
+					startMp4Export(context, filename);
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(getString("cancel"), ImVec2(120.0f, 0.0f)))
+			{
+				mp4ExportState = Mp4ExportState::None;
+				ImGui::CloseCurrentPopup();
+			}
+			break;
+		}
 		case Mp4ExportState::Exporting:
 		{
 			ImGui::TextWrapped("%s", getString("mp4_export_in_progress"));

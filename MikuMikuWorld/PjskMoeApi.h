@@ -46,6 +46,14 @@ namespace MikuMikuWorld::PjskMoe
 		std::string musicVocalType;
 		std::string caption;
 		std::string assetbundleName;
+		std::vector<std::string> singers;
+
+		// Singer names joined for display. Empty for instrumental versions.
+		std::string getSingerText() const;
+		// Caption plus singers, for selection lists.
+		std::string getLabel() const;
+		// Who sings this version. Falls back to the caption when no singer is known.
+		std::string getVocalMetadata() const;
 	};
 
 	struct DifficultyInfo
@@ -96,6 +104,8 @@ namespace MikuMikuWorld::PjskMoe
 
 	const MusicInfo* findMusic(const ServerData& data, int musicId);
 	std::vector<const DifficultyInfo*> getDifficulties(const ServerData& data, int musicId);
+	std::vector<const VocalInfo*> getVocals(const ServerData& data, int musicId);
+	const VocalInfo* findVocal(const ServerData& data, int vocalId);
 	const VocalInfo* getPrimaryVocal(const ServerData& data, int musicId);
 
 	// Downloads the chart, music, jacket and 2D video (2DMV or original MV, if the song has one), then parses the chart.
