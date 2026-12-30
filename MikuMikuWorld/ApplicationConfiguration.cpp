@@ -116,8 +116,10 @@ namespace MikuMikuWorld
 		if (jsonIO::keyExists(config, "mp4_export"))
 		{
 			auto& mp4 = config["mp4_export"];
-			mp4AspectRatio = std::clamp(jsonIO::tryGetValue<int>(mp4, "aspect_ratio", 0), 0, 2);
+			mp4AspectRatio = std::clamp(jsonIO::tryGetValue<int>(mp4, "aspect_ratio", 0), 0, 3);
 			mp4Resolution = std::clamp(jsonIO::tryGetValue<int>(mp4, "resolution", 1), 0, 3);
+			mp4CustomRatioWidth = std::clamp(jsonIO::tryGetValue<int>(mp4, "custom_ratio_width", 16), 1, 100);
+			mp4CustomRatioHeight = std::clamp(jsonIO::tryGetValue<int>(mp4, "custom_ratio_height", 10), 1, 100);
 			mp4Fps = jsonIO::tryGetValue<int>(mp4, "fps", 60);
 			if (mp4Fps != 30 && mp4Fps != 60 && mp4Fps != 120)
 				mp4Fps = 60;
@@ -244,6 +246,8 @@ namespace MikuMikuWorld
 		config["mp4_export"] = {
 			{"aspect_ratio", mp4AspectRatio},
 			{"resolution", mp4Resolution},
+			{"custom_ratio_width", mp4CustomRatioWidth},
+			{"custom_ratio_height", mp4CustomRatioHeight},
 			{"fps", mp4Fps},
 			{"include_intro", mp4IncludeIntro},
 			{"include_all_perfect", mp4IncludeAllPerfect},
@@ -359,6 +363,8 @@ namespace MikuMikuWorld
 
 		mp4AspectRatio = 0;
 		mp4Resolution = 1;
+		mp4CustomRatioWidth = 16;
+		mp4CustomRatioHeight = 10;
 		mp4Fps = 60;
 		mp4IncludeIntro = true;
 		mp4IncludeAllPerfect = true;

@@ -299,6 +299,8 @@ mp4_export_hint, 匯出期間預覽會暫停。這可能需要一些時間。
 mp4_export_complete, MP4 匯出完成。
 mp4_export_failed, MP4 匯出失敗。
 mp4_aspect_ratio, 畫面比例
+mp4_aspect_custom, 自訂
+mp4_custom_ratio, 自訂比例
 mp4_resolution, 解析度
 mp4_frame_rate, 影格率
 mp4_include_intro, 包含開場卡片

@@ -157,18 +157,33 @@ namespace MikuMikuWorld
 
 		constexpr int MP4_EXPORT_ASPECT_NUMERATORS[] = { 16, 4, 21 };
 		constexpr int MP4_EXPORT_ASPECT_DENOMINATORS[] = { 9, 3, 9 };
+		constexpr int MP4_EXPORT_ASPECT_CUSTOM = 3;
+		constexpr int MP4_EXPORT_CUSTOM_RATIO_MIN = 1;
+		constexpr int MP4_EXPORT_CUSTOM_RATIO_MAX = 100;
 		constexpr int MP4_EXPORT_HEIGHTS[] = { 720, 1080, 1440, 2160 };
 		constexpr int MP4_EXPORT_FPS_VALUES[] = { 30, 60, 120 };
 		constexpr const char* MP4_EXPORT_ENCODERS[] = { "", "libx264", "h264_nvenc", "h264_amf", "h264_qsv", "libopenh264" };
 		constexpr const char* MP4_EXPORT_ENCODER_SPEEDS[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
 		constexpr int MP4_EXPORT_AUDIO_BITRATES[] = { 128, 192, 256, 320 };
 
-		std::pair<int, int> getMp4ExportResolution(int aspectRatio, int resolution)
+		int sanitizeMp4CustomRatioValue(int value)
 		{
-			aspectRatio = std::clamp(aspectRatio, 0, 2);
+			return std::clamp(value, MP4_EXPORT_CUSTOM_RATIO_MIN, MP4_EXPORT_CUSTOM_RATIO_MAX);
+		}
+
+		std::pair<int, int> getMp4ExportResolution(int aspectRatio, int resolution, int customRatioWidth, int customRatioHeight)
+		{
+			aspectRatio = std::clamp(aspectRatio, 0, MP4_EXPORT_ASPECT_CUSTOM);
 			resolution = std::clamp(resolution, 0, 3);
+			int numerator = MP4_EXPORT_ASPECT_NUMERATORS[std::min(aspectRatio, 2)];
+			int denominator = MP4_EXPORT_ASPECT_DENOMINATORS[std::min(aspectRatio, 2)];
+			if (aspectRatio == MP4_EXPORT_ASPECT_CUSTOM)
+			{
+				numerator = sanitizeMp4CustomRatioValue(customRatioWidth);
+				denominator = sanitizeMp4CustomRatioValue(customRatioHeight);
+			}
 			const int height = MP4_EXPORT_HEIGHTS[resolution];
-			const int width = height * MP4_EXPORT_ASPECT_NUMERATORS[aspectRatio] / MP4_EXPORT_ASPECT_DENOMINATORS[aspectRatio];
+			const int width = height * numerator / denominator;
 			return { std::max(2, width & ~1), height };
 		}
 
@@ -983,7 +998,8 @@ namespace MikuMikuWorld
 		if (!context.scorePreviewDrawData.effectView.isInitialized())
 			context.scorePreviewDrawData.effectView.init();
 
-		const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution);
+		const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution,
+			config.mp4CustomRatioWidth, config.mp4CustomRatioHeight);
 		const int fps = MP4_EXPORT_FPS_VALUES[getMp4ExportFpsIndex(config.mp4Fps)];
 		const bool includeIntro = config.mp4IncludeIntro;
 		const bool includeAllPerfect = config.mp4IncludeAllPerfect;
@@ -1187,7 +1203,11 @@ namespace MikuMikuWorld
 			mp4ExportOpenDialog = false;
 		}
 
-		ImGui::SetNextWindowSize(ImVec2(470.0f, 0.0f), ImGuiCond_Always);
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const float modalWidth = std::min(540.0f, std::max(240.0f, viewport->WorkSize.x - 16.0f));
+		ImGui::SetNextWindowPos(viewport->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+		ImGui::SetNextWindowSize(ImVec2(modalWidth, 0.0f), ImGuiCond_Always);
+		ImGui::SetNextWindowViewport(viewport->ID);
 		if (!ImGui::BeginPopupModal(modalTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings))
 			return;
 
@@ -1195,8 +1215,10 @@ namespace MikuMikuWorld
 		{
 		case Mp4ExportState::Configuring:
 		{
-			config.mp4AspectRatio = std::clamp(config.mp4AspectRatio, 0, 2);
+			config.mp4AspectRatio = std::clamp(config.mp4AspectRatio, 0, MP4_EXPORT_ASPECT_CUSTOM);
 			config.mp4Resolution = std::clamp(config.mp4Resolution, 0, 3);
+			config.mp4CustomRatioWidth = sanitizeMp4CustomRatioValue(config.mp4CustomRatioWidth);
+			config.mp4CustomRatioHeight = sanitizeMp4CustomRatioValue(config.mp4CustomRatioHeight);
 			config.mp4Encoder = std::clamp(config.mp4Encoder, 0, 5);
 			config.mp4EncoderSpeed = std::clamp(config.mp4EncoderSpeed, 0, 6);
 			config.mp4Quality = std::clamp(config.mp4Quality, 0, 51);
@@ -1214,10 +1236,29 @@ namespace MikuMikuWorld
 			};
 			auto endRow = [&]() { ImGui::PopID(); };
 
-			static const char* aspectItems[] = { "16:9", "4:3", "21:9" };
+			const char* aspectItems[] = { "16:9", "4:3", "21:9", getString("mp4_aspect_custom") };
 			beginRow("mp4_aspect_ratio");
 			ImGui::Combo("##value", &config.mp4AspectRatio, aspectItems, IM_ARRAYSIZE(aspectItems));
 			endRow();
+
+			if (config.mp4AspectRatio == MP4_EXPORT_ASPECT_CUSTOM)
+			{
+				beginRow("mp4_custom_ratio");
+				const float ratioFieldWidth = 110.0f;
+				ImGui::SetNextItemWidth(ratioFieldWidth);
+				ImGui::InputInt("##ratio_width", &config.mp4CustomRatioWidth, 0, 0);
+				if (ImGui::IsItemDeactivatedAfterEdit())
+					config.mp4CustomRatioWidth = sanitizeMp4CustomRatioValue(config.mp4CustomRatioWidth);
+				ImGui::SameLine();
+				ImGui::AlignTextToFramePadding();
+				ImGui::TextUnformatted(":");
+				ImGui::SameLine();
+				ImGui::SetNextItemWidth(ratioFieldWidth);
+				ImGui::InputInt("##ratio_height", &config.mp4CustomRatioHeight, 0, 0);
+				if (ImGui::IsItemDeactivatedAfterEdit())
+					config.mp4CustomRatioHeight = sanitizeMp4CustomRatioValue(config.mp4CustomRatioHeight);
+				endRow();
+			}
 
 			static const char* resolutionItems[] = { "720p", "1080p", "1440p", "2160p (4K)" };
 			beginRow("mp4_resolution");
@@ -1263,7 +1304,8 @@ namespace MikuMikuWorld
 			ImGui::Checkbox(getString("mp4_include_watermark"), &config.mp4IncludeWatermark);
 
 			ImGui::Separator();
-			const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution);
+			const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution,
+				config.mp4CustomRatioWidth, config.mp4CustomRatioHeight);
 			const Mp4ExportTimeline timeline = computeMp4ExportTimeline(context, config.mp4IncludeIntro, config.mp4IncludeAllPerfect, config.mp4Fps);
 			const double duration = std::isfinite(timeline.duration) && timeline.duration > 0.0 ? timeline.duration : 0.0;
 			const int totalFrames = std::max(1, static_cast<int>(std::ceil(duration * config.mp4Fps - 1e-9)));
@@ -2249,7 +2291,10 @@ namespace MikuMikuWorld
 		
 		if (config.pvFlickAnimation)
 		{
+			// Wrap the phase so arrows before chart time 0 (for example during the MP4 intro lead-in) animate in the correct direction and fade out.
 			double t = std::fmod(time, 0.5) / 0.5;
+			if (t < 0.0)
+				t += 1.0;
 			const auto cubicEaseIn = [](double t) { return t * t * t; };
 			auto animationVector = DirectX::XMVectorScale(DirectX::XMVectorSet(flickDirection, -2 * scaledAspectRatio, 0.f, 0.f), t);
 			auto model = DirectX::XMMatrixTranslationFromVector(animationVector) * DirectX::XMMatrixScaling(y, y, 1.f);

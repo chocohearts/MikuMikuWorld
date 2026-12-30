@@ -296,6 +296,8 @@ mp4_export_hint, エクスポート中はプレビューが一時停止します
 mp4_export_complete, MP4エクスポートが完了しました。
 mp4_export_failed, MP4エクスポートに失敗しました。
 mp4_aspect_ratio, アスペクト比
+mp4_aspect_custom, カスタム
+mp4_custom_ratio, カスタム比率
 mp4_resolution, 解像度
 mp4_frame_rate, フレームレート
 mp4_include_intro, イントロカードを含める

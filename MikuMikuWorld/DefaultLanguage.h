@@ -266,6 +266,8 @@ namespace MikuMikuWorld
 		{"mp4_export_complete", "MP4 export complete."},
 		{"mp4_export_failed", "MP4 export failed."},
 		{"mp4_aspect_ratio", "Aspect Ratio"},
+		{"mp4_aspect_custom", "Custom"},
+		{"mp4_custom_ratio", "Custom ratio"},
 		{"mp4_resolution", "Resolution"},
 		{"mp4_frame_rate", "Frame Rate"},
 		{"mp4_include_intro", "Include intro card"},

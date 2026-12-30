@@ -299,6 +299,8 @@ mp4_export_hint, 导出期间预览会暂停。这可能需要一些时间。
 mp4_export_complete, MP4 导出完成。
 mp4_export_failed, MP4 导出失败。
 mp4_aspect_ratio, 画面比例
+mp4_aspect_custom, 自定义
+mp4_custom_ratio, 自定义比例
 mp4_resolution, 分辨率
 mp4_frame_rate, 帧率
 mp4_include_intro, 包含开场卡片
