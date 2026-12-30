@@ -114,4 +114,10 @@ namespace MikuMikuWorld::PjskMoe
 	// The music offset is the negative of the song's delay (fillerSec) so the leading filler is skipped.
 	// The video has the same leading filler and shares the music offset, so its own offset is 0.
 	ImportResult importChart(const ImportRequest& request, const std::shared_ptr<ImportProgress>& progress);
+
+	// Lists the PNG card thumbnails in the storage folder thumbnail/chara, sorted by file name.
+	// These are the same thumbnails shown by the pjsk.moe asset viewer.
+	bool loadCardThumbnails(const std::string& server, std::vector<std::string>& out, std::string& error);
+	// Downloads one card thumbnail from thumbnail/chara into destPath. Existing files are reused.
+	bool downloadCardThumbnail(const std::string& server, const std::string& fileName, const std::string& destPath, std::string& error);
 }

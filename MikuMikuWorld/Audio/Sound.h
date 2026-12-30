@@ -22,6 +22,10 @@ namespace Audio
 		"SE 02"
 	};
 
+	// Skill activation sound, shared by all SE profiles.
+	constexpr const char* skillSoundFileName = "se_live_skill.mp3";
+	constexpr float skillSoundEffectVolume = 1.0f;
+
 	enum SoundFlags : uint8_t
 	{
 		NONE		= 0,

@@ -111,6 +111,18 @@ namespace MikuMikuWorld
 			pvDrawCombo = jsonIO::tryGetValue<bool>(previewObj, "draw_combo", true);
 			pvDrawPerfect = jsonIO::tryGetValue<bool>(previewObj, "draw_perfect", true);
 			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
+			pvDrawSkillTag = jsonIO::tryGetValue<bool>(previewObj, "draw_skill_tag", true);
+			pvSkillEffect = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_effect", 0), 0, 2);
+			pvSkillLevel = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_level", 4), 1, 4);
+			if (jsonIO::keyExists(previewObj, "skill_thumbnails") && previewObj["skill_thumbnails"].is_array())
+			{
+				pvSkillThumbnails.clear();
+				for (const auto& thumbnail : previewObj["skill_thumbnails"])
+				{
+					if (thumbnail.is_string())
+						pvSkillThumbnails.push_back(thumbnail.get<std::string>());
+				}
+			}
 		}
 
 		if (jsonIO::keyExists(config, "mp4_export"))
@@ -240,7 +252,11 @@ namespace MikuMikuWorld
 			{"draw_life_hud", pvDrawLifeHud},
 			{"draw_combo", pvDrawCombo},
 			{"draw_perfect", pvDrawPerfect},
-			{"judge_type", pvJudgeType}
+			{"judge_type", pvJudgeType},
+			{"draw_skill_tag", pvDrawSkillTag},
+			{"skill_effect", pvSkillEffect},
+			{"skill_level", pvSkillLevel},
+			{"skill_thumbnails", pvSkillThumbnails}
 		};
 
 		config["mp4_export"] = {
@@ -360,6 +376,10 @@ namespace MikuMikuWorld
 		pvDrawCombo = true;
 		pvDrawPerfect = true;
 		pvJudgeType = 0;
+		pvDrawSkillTag = true;
+		pvSkillEffect = 0;
+		pvSkillLevel = 4;
+		pvSkillThumbnails = getDefaultSkillThumbnails();
 
 		mp4AspectRatio = 0;
 		mp4Resolution = 1;

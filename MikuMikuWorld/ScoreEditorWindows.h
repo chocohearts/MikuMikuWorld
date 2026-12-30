@@ -3,6 +3,15 @@
 #include "ScoreEditorTimeline.h"
 #include "Stopwatch.h"
 #include "InputBinding.h"
+#include "Rendering/Texture.h"
+#include <cstdint>
+#include <future>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace MikuMikuWorld
 {
@@ -69,6 +78,26 @@ namespace MikuMikuWorld
 	class SettingsWindow
 	{
 	private:
+		struct SkillBrowserLoadResult
+		{
+			bool ok{ false };
+			std::vector<std::string> names;
+			std::string error;
+		};
+
+		struct SkillDownloadTask
+		{
+			std::string name;
+			std::future<void> future;
+		};
+
+		struct SkillThumbnailTexture
+		{
+			std::unique_ptr<Texture> texture;
+			uint64_t lastUsed{};
+			uint64_t lastUsedFrame{};
+		};
+
 		Stopwatch inputTimer;
 		const int inputTimeoutSeconds = 5;
 		bool listeningForInput = false;
@@ -76,8 +105,33 @@ namespace MikuMikuWorld
 		int selectedBindingIndex = 0;
 		ImGuiListClipper keyConfigListClipper;
 
+		// Skill tag card thumbnail browser (thumbnail/chara folder on pjsk.moe)
+		bool skillBrowserOpen = false;
+		int skillBrowserServerIndex = 0;
+		int skillBrowserRequestServer = 0;
+		bool skillBrowserLoading = false;
+		std::string skillBrowserSearch;
+		std::map<int, std::vector<std::string>> skillBrowserCache;
+		std::map<int, std::string> skillBrowserErrors;
+		std::future<SkillBrowserLoadResult> skillBrowserLoadFuture;
+		std::vector<SkillDownloadTask> skillDownloadTasks;
+		std::vector<std::pair<int, std::string>> skillDownloadQueue;
+		std::set<std::string> skillDownloadQueued;
+		std::set<std::string> skillDownloadFailed;
+		std::map<std::string, SkillThumbnailTexture> skillBrowserTextures;
+		uint64_t skillTextureClock = 0;
+		uint64_t skillTextureFrame = 0;
+
 		void updateKeyConfig(MultiInputBinding* bindings[], int count);
 		void setEffectsProfile(int profile);
+		void openSkillCardBrowser();
+		void startSkillBrowserLoad(int server);
+		void pollSkillBrowserLoad();
+		void updateSkillDownloads();
+		void queueSkillThumbnailDownload(int server, const std::string& name);
+		Texture* getSkillBrowserTexture(const std::string& path);
+		void drawSkillTagSettings();
+		void drawSkillCardBrowser();
 
 	public:
 		bool open = false;

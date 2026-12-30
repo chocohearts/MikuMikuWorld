@@ -15,6 +15,7 @@ namespace Audio
 		ma_sound_group musicGroup;
 		ma_sound_group soundEffectsGroup;
 		std::array<SoundEffectProfile, soundEffectsProfileCount> sounds;
+		SoundPool skillSound{};
 
 		// Offset from chart time in seconds
 		float musicOffset{ 0.0f };
@@ -80,6 +81,8 @@ namespace Audio
 
 		void playOneShotSound(std::string_view name);
 		void playSoundEffect(std::string_view name, float start, float end, float currentTime);
+		// Schedules the skill activation sound. start is the engine time in seconds relative to the playback start.
+		void playSkillSound(float start);
 		void stopSoundEffects(bool all);
 		bool isSoundPlaying(std::string_view name) const;
 

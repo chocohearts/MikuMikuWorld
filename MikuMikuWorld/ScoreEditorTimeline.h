@@ -236,6 +236,7 @@ namespace MikuMikuWorld
 		void insertEvent(ScoreContext& context, EditArgs& edit);
 
 		void updateNoteSE(ScoreContext& context);
+		void updateSkillSE(ScoreContext& context);
 		void syncNoteSpeedRatioInput(const ScoreContext& context);
 		bool applyNoteSpeedRatioInput(ScoreContext& context);
 

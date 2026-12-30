@@ -62,6 +62,17 @@ namespace MikuMikuWorld
 
 	constexpr size_t maxRecentFilesEntries = 10;
 
+	inline std::vector<std::string> getDefaultSkillThumbnails()
+	{
+		return {
+			"res021_no016_after_training.png",
+			"res021_no016_normal.png",
+			"res021_no028_normal.png",
+			"res021_no045_normal.png",
+			"res021_no052_after_training.png"
+		};
+	}
+
 	struct ApplicationConfiguration
 	{
 		std::string version;
@@ -124,6 +135,10 @@ namespace MikuMikuWorld
 		bool pvDrawCombo;
 		bool pvDrawPerfect;
 		int pvJudgeType;
+		bool pvDrawSkillTag;
+		int pvSkillEffect;
+		int pvSkillLevel;
+		std::vector<std::string> pvSkillThumbnails;
 
 		// MP4 export
 		int mp4AspectRatio;

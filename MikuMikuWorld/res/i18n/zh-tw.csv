@@ -101,6 +101,26 @@ preview_draw_life_hud, 繪製 Life
 preview_draw_combo, 繪製 Combo
 preview_draw_perfect, 繪製 Perfect 判定
 preview_judge, 預覽判定
+preview_draw_skill_tag, 繪製預覽技能標籤
+skill_tag, 技能標籤
+skill_tag_help, 按順序在每次技能觸發時顯示選取的卡牌。
+skill_effect, 技能效果
+skill_effect_score, 分數提升
+skill_effect_life, 生命恢復
+skill_effect_skill, 判定強化
+skill_level, 技能等級
+skill_card_thumbnails, 卡牌縮圖
+skill_no_cards, 未選取卡牌。技能標籤不顯示卡牌。
+skill_browse_cards, 選取卡牌...
+skill_reset_cards, 重設卡牌
+skill_cards_title, 卡牌縮圖
+skill_cards_hint, 卡牌縮圖來自 pjsk.moe（Moesekai）的 thumbnail/chara 目錄。點擊卡牌以新增或移除。
+skill_cards_search, 搜尋卡牌...
+skill_cards_refresh, 重新整理
+skill_cards_loading, 正在從 pjsk.moe 載入卡牌...
+skill_cards_load_failed, 無法載入卡牌
+skill_cards_no_results, 找不到卡牌。
+skill_cards_selected, 已選取
 judge_perfect, Perfect
 judge_great, Great
 judge_good, Good

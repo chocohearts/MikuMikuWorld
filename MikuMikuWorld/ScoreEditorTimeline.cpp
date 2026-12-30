@@ -1161,6 +1161,7 @@ namespace MikuMikuWorld
 		}
 
 		updateNoteSE(context);
+		updateSkillSE(context);
 
 		timeLastFrame = time;
 		if (playing)
@@ -3197,6 +3198,29 @@ namespace MikuMikuWorld
 						holdNoteSEFunc(note, std::max(0.0f, notePlayTime));
 				}
 			}
+		}
+	}
+
+	void ScoreEditorTimeline::updateSkillSE(ScoreContext& context)
+	{
+		if (!playing || !config.pvDrawSkillTag)
+			return;
+
+		// Play the skill activation sound when the skill tag appears, using the same look-ahead as the note SE.
+		std::unordered_set<int> triggeredTicks;
+		for (const SkillTrigger& skill : context.score.skills)
+		{
+			const float skillTime = accumulateDuration(skill.tick, TICKS_PER_BEAT, context.score.tempoChanges);
+			const float skillPlayTime = skillTime - playStartTime;
+			const float offsetSkillTime = skillTime - (audioLookAhead * playbackSpeed);
+			const bool scheduled = offsetSkillTime >= timeLastFrame && offsetSkillTime < time;
+			const bool immediate = time == playStartTime && skillTime >= time && offsetSkillTime < time;
+			if (!scheduled && !immediate)
+				continue;
+			if (!triggeredTicks.insert(skill.tick).second)
+				continue;
+
+			context.audio.playSkillSound(std::max(0.0f, skillPlayTime / playbackSpeed));
 		}
 	}
 

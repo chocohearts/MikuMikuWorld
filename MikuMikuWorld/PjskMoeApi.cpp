@@ -1024,4 +1024,102 @@ namespace MikuMikuWorld::PjskMoe
 			progress->stage.store(5);
 		return result;
 	}
+
+	bool loadCardThumbnails(const std::string& server, std::vector<std::string>& out, std::string& error)
+	{
+		std::string lastError;
+		for (const char* domain : ASSET_DOMAINS)
+		{
+			const std::string url = IO::formatString("%s/sekai-%s-assets/thumbnail/chara/?view=storage", domain, server.c_str());
+			std::string text;
+			std::string err;
+			if (!httpGetText(url, text, err))
+			{
+				lastError = err;
+				continue;
+			}
+
+			try
+			{
+				const nlohmann::json parsed = nlohmann::json::parse(text);
+				std::vector<std::string> names;
+				const auto filesIt = parsed.find("files");
+				if (filesIt != parsed.end() && filesIt->is_array())
+				{
+					names.reserve(filesIt->size());
+					for (const auto& file : *filesIt)
+					{
+						const std::string name = jsonString(file, "name");
+						if (name.size() <= 4 || name.compare(name.size() - 4, 4, ".png") != 0)
+							continue;
+						if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
+							continue;
+						names.push_back(name);
+					}
+				}
+
+				if (names.empty())
+				{
+					lastError = "Thumbnail list is empty";
+					continue;
+				}
+
+				std::sort(names.begin(), names.end());
+				out = std::move(names);
+				return true;
+			}
+			catch (const std::exception& err)
+			{
+				lastError = err.what();
+			}
+		}
+
+		error = IO::formatString("thumbnail/chara: %s", lastError.c_str());
+		return false;
+	}
+
+	bool downloadCardThumbnail(const std::string& server, const std::string& fileName, const std::string& destPath, std::string& error)
+	{
+		if (IO::File::exists(destPath))
+			return true;
+
+		if (fileName.empty() || fileName.find('/') != std::string::npos || fileName.find('\\') != std::string::npos ||
+			fileName.find("..") != std::string::npos)
+		{
+			error = "Invalid thumbnail file name";
+			return false;
+		}
+
+		const size_t separator = destPath.find_last_of("/\\");
+		if (separator != std::string::npos && !ensureDirectory(destPath.substr(0, separator)))
+		{
+			error = "Cannot create the download directory";
+			return false;
+		}
+
+		const std::string relativePath = "thumbnail/chara/" + fileName;
+		std::string lastError;
+		for (int i = 0; i < 2; ++i)
+		{
+			const std::string url = getAssetUrl(server, i, relativePath);
+			const std::string tmpPath = destPath + ".part";
+			int status = 0;
+			std::string err;
+			if (httpGet(url, "", nullptr, tmpPath, nullptr, status, err))
+			{
+				if (renameFile(tmpPath, destPath))
+					return true;
+
+				removeFileQuiet(tmpPath);
+				lastError = "Cannot save the downloaded file";
+				continue;
+			}
+
+			removeFileQuiet(tmpPath);
+			lastError = err;
+		}
+
+		error = lastError;
+		return false;
+	}
 }

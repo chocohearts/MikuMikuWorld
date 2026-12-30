@@ -16,6 +16,7 @@
 #include <cctype>
 #include <cfloat>
 #include <cmath>
+#include <cstdio>
 #include <iterator>
 #include <map>
 #include <string>
@@ -153,6 +154,258 @@ namespace MikuMikuWorld
 		const Texture* getHudTexture(const std::string& filename)
 		{
 			return getEditorTexture("hud/" + filename);
+		}
+
+		// Skill tag animation, replicated from the @Skill script in pjsekai-overlay-APPEND.
+		// The overlay buffers are 600x136 pixels and centered at (140.5, 358.6) on a 1920x1080 screen.
+		constexpr float SKILL_TAG_OBJECT_SCALE = 1.075f;
+		constexpr float SKILL_TAG_CENTER_X = 140.5f;
+		constexpr float SKILL_TAG_CENTER_Y = 358.6f;
+		constexpr float SKILL_TAG_FRAMERATE = 60.0f;
+		constexpr float SKILL_TAG_SPEED = 1.0f;
+		constexpr float SKILL_TAG_DURATION_FRAMES = 240.0f;
+		constexpr float SKILL_TAG_DIGIT_ZOOM = 0.78f;
+
+		struct SkillTagAnimation
+		{
+			float shiftFax{};
+			float shiftText1{};
+			float alphaText1{ 1.0f };
+			float shiftText2{ -1.0f };
+			float alphaText2{ 0.0f };
+		};
+
+		SkillTagAnimation evaluateSkillTagAnimation(float progressFrame, float speed)
+		{
+			SkillTagAnimation animation;
+			if (progressFrame < 0.0f || speed <= 0.0f)
+			{
+				animation.shiftFax = 0.0f;
+				animation.shiftText2 = 0.0f;
+				animation.alphaText1 = 0.0f;
+				animation.alphaText2 = 0.0f;
+				return animation;
+			}
+
+			const float progress = progressFrame * speed;
+			const float open = (progressFrame / 12.0f) * speed;
+			const float openEase = 1.0f - std::min(1.0f, open);
+			animation.shiftFax = std::max(0.0f, 1.0f - openEase * openEase);
+			if (progress >= 19.0f)
+			{
+				const float closeEase = 1.0f - std::min(1.0f, open - 19.0f);
+				animation.shiftFax = std::min(1.0f, closeEase * closeEase);
+			}
+
+			if (progress >= 9.5f)
+			{
+				const float textEase = 1.0f - std::min(1.0f, 2.0f * open - 19.0f);
+				animation.shiftText1 = std::max(0.0f, 1.0f - textEase * textEase);
+				animation.alphaText1 = std::min(1.0f, textEase * textEase);
+			}
+
+			if (progress >= 10.0f)
+			{
+				const float textEase = 1.0f - std::min(1.0f, 2.0f * open - 20.0f);
+				animation.shiftText2 = -std::min(1.0f, textEase * textEase);
+				animation.alphaText2 = std::max(0.0f, std::min(1.0f, 1.0f - textEase * textEase));
+			}
+
+			return animation;
+		}
+
+		std::string getSkillTagValueText(int effect, int level)
+		{
+			const int clampedLevel = std::clamp(level, 1, 4);
+			if (effect == 1)
+				return std::to_string(350 + 50 * (clampedLevel - 1));
+			if (effect == 2)
+			{
+				char buffer[16]{};
+				std::snprintf(buffer, sizeof(buffer), "%.1fs", 5.5f + 0.5f * static_cast<float>(clampedLevel - 1));
+				return buffer;
+			}
+			return std::to_string(100 + 5 * ((clampedLevel - 1) + std::max(0, clampedLevel - 3))) + "%";
+		}
+
+		std::string resolveSkillThumbnailPath(const std::string& name)
+		{
+			if (name.empty())
+				return {};
+			if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
+				return IO::File::exists(name) ? name : std::string();
+
+			const std::string cached = std::string(Application::getUserDataDir()) + "skill_tag/thumbnail/chara/" + name;
+			if (IO::File::exists(cached))
+				return cached;
+
+			const std::string bundled = std::string(Application::getAppDir()) + "res/editor/overlay/skill/profile/" + name;
+			if (IO::File::exists(bundled))
+				return bundled;
+
+			return {};
+		}
+
+		void drawSkillTag(ImDrawList* drawList, const ScoreContext& context, float chartTimeSec,
+			float originX, float originY, float uiScale)
+		{
+			if (!drawList || context.score.skills.empty() || context.score.tempoChanges.empty())
+				return;
+
+			struct SkillEvent
+			{
+				double time;
+				int order;
+			};
+
+			std::vector<SkillEvent> events;
+			events.reserve(context.score.skills.size());
+			for (size_t i = 0; i < context.score.skills.size(); ++i)
+			{
+				events.push_back({
+					static_cast<double>(accumulateDuration(context.score.skills[i].tick, TICKS_PER_BEAT, context.score.tempoChanges)),
+					static_cast<int>(i)
+				});
+			}
+			std::sort(events.begin(), events.end(), [](const SkillEvent& left, const SkillEvent& right)
+			{
+				if (left.time != right.time)
+					return left.time < right.time;
+				return left.order < right.order;
+			});
+
+			int activeEvent = -1;
+			for (int index = 0; index < static_cast<int>(events.size()); ++index)
+			{
+				if (events[index].time <= static_cast<double>(chartTimeSec) + 0.0001)
+					activeEvent = index;
+				else
+					break;
+			}
+			if (activeEvent < 0)
+				return;
+
+			const float progressFrame = (chartTimeSec - static_cast<float>(events[activeEvent].time)) * SKILL_TAG_FRAMERATE;
+			if (progressFrame < 0.0f || progressFrame * SKILL_TAG_SPEED >= SKILL_TAG_DURATION_FRAMES)
+				return;
+
+			const SkillTagAnimation animation = evaluateSkillTagAnimation(progressFrame, SKILL_TAG_SPEED);
+			if (animation.shiftFax <= 0.001f)
+				return;
+
+			auto sx = [&](float x) { return originX + x * uiScale; };
+			auto sy = [&](float y) { return originY + y * uiScale; };
+			auto ss = [&](float value) { return value * uiScale; };
+
+			auto loadSkillTexture = [](const std::string& path) -> const Texture*
+			{
+				if (path.empty())
+					return nullptr;
+
+				int textureIndex = ResourceManager::getTextureByFilename(path);
+				if (textureIndex < 0)
+				{
+					if (!IO::File::exists(path))
+						return nullptr;
+					ResourceManager::loadTexture(path);
+					textureIndex = ResourceManager::getTextureByFilename(path);
+				}
+				return textureIndex >= 0 && textureIndex < static_cast<int>(ResourceManager::textures.size())
+					? &ResourceManager::textures[textureIndex]
+					: nullptr;
+			};
+
+			auto drawTexture = [&](const Texture* texture, float offsetX, float offsetY, float zoom, float alpha)
+			{
+				if (!texture || texture->getID() == 0)
+					return;
+				const int alphaByte = static_cast<int>(std::lround(clamp01(alpha) * 255.0f));
+				if (alphaByte <= 0)
+					return;
+
+				const float centerX = sx(SKILL_TAG_CENTER_X + offsetX * SKILL_TAG_OBJECT_SCALE);
+				const float centerY = sy(SKILL_TAG_CENTER_Y + offsetY * SKILL_TAG_OBJECT_SCALE);
+				const float width = ss(static_cast<float>(texture->getWidth()) * zoom * SKILL_TAG_OBJECT_SCALE);
+				const float height = ss(static_cast<float>(texture->getHeight()) * zoom * SKILL_TAG_OBJECT_SCALE);
+				if (width <= 0.1f || height <= 0.1f)
+					return;
+
+				drawList->AddImage(
+					toImTextureID(*texture),
+					ImVec2(centerX - width * 0.5f, centerY - height * 0.5f),
+					ImVec2(centerX + width * 0.5f, centerY + height * 0.5f),
+					ImVec2(0.0f, 0.0f),
+					ImVec2(1.0f, 1.0f),
+					IM_COL32(255, 255, 255, alphaByte));
+			};
+
+			auto drawSkinImage = [&](const std::string& relativePath, float offsetX, float offsetY, float zoom, float alpha)
+			{
+				if (alpha <= 0.001f)
+					return;
+				drawTexture(loadSkillTexture(std::string(Application::getAppDir()) + "res/editor/overlay/skill/" + relativePath),
+					offsetX, offsetY, zoom, alpha);
+			};
+
+			const int effect = std::clamp(config.pvSkillEffect, 0, 2);
+			const int level = std::clamp(config.pvSkillLevel, 1, 4);
+			static const char* const skillTagBackgrounds[] = { "Score-UP.png", "Life-UP.png", "Skill-UP.png" };
+			drawSkinImage(skillTagBackgrounds[effect], 64.0f * animation.shiftFax, 0.0f, 1.0f, animation.shiftFax);
+
+			if (!config.pvSkillThumbnails.empty())
+			{
+				const std::string thumbnailName = config.pvSkillThumbnails[static_cast<size_t>(activeEvent) % config.pvSkillThumbnails.size()];
+				const std::string thumbnailPath = resolveSkillThumbnailPath(thumbnailName);
+				if (!thumbnailPath.empty())
+				{
+					const Texture* thumbnailTexture = loadSkillTexture(thumbnailPath);
+					if (thumbnailTexture)
+						drawTexture(thumbnailTexture, -97.0f + 64.0f * animation.shiftFax, 14.5f, 0.57f, animation.shiftFax);
+				}
+			}
+
+			drawSkinImage("digit/Lv.png",
+				120.0f + 64.0f * animation.shiftFax - 10.0f * animation.shiftText1, 31.5f, 1.0f,
+				animation.shiftFax * animation.alphaText1);
+			drawSkinImage("digit/" + std::to_string(level) + ".png",
+				167.0f + 64.0f * animation.shiftFax - 10.0f * animation.shiftText1, 31.0f, 0.82f,
+				animation.shiftFax * animation.alphaText1);
+
+			const std::string valueText = getSkillTagValueText(effect, level);
+			const int length = static_cast<int>(valueText.size());
+			float shiftStartX = 0.0f;
+			float shiftAfterX1 = 0.0f;
+			float shiftAfterX2 = 0.0f;
+			float shiftPeriodX = 0.0f;
+			int specials = 0;
+			for (int index = length - 1; index >= 0; --index)
+			{
+				const char digit = valueText[static_cast<size_t>(index)];
+				const char digitAfter = index + 1 < length ? valueText[static_cast<size_t>(index + 1)] : '\0';
+				float shiftSize = 1.0f;
+				if (digit == '%' || digit == 's')
+				{
+					shiftStartX -= 4.0f;
+					shiftSize = 1.0f / SKILL_TAG_DIGIT_ZOOM;
+				}
+				if (digitAfter == '%' || digitAfter == 's')
+				{
+					shiftAfterX1 -= 29.0f;
+					++specials;
+				}
+				if (digit == '.')
+					shiftPeriodX += 8.5f;
+				if (digitAfter == '.')
+				{
+					shiftAfterX2 -= 17.5f;
+					++specials;
+				}
+
+				const float x = 167.0f - 27.5f * static_cast<float>(length - 1 - index - specials) + shiftPeriodX +
+					shiftStartX + shiftAfterX1 + shiftAfterX2 + 64.0f * animation.shiftFax - 10.0f * animation.shiftText2;
+				drawSkinImage("digit/" + std::string(1, digit) + ".png", x, 33.0f, SKILL_TAG_DIGIT_ZOOM * shiftSize,
+					animation.shiftFax * animation.alphaText2);
+			}
 		}
 
 		constexpr int MP4_EXPORT_ASPECT_NUMERATORS[] = { 16, 4, 21 };
@@ -667,7 +920,7 @@ namespace MikuMikuWorld
 
 	void ScorePreviewWindow::drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay)
 	{
-		const bool drawHud = config.pvDrawScoreHud || config.pvDrawLifeHud || config.pvDrawCombo || config.pvDrawPerfect;
+		const bool drawHud = config.pvDrawScoreHud || config.pvDrawLifeHud || config.pvDrawCombo || config.pvDrawPerfect || config.pvDrawSkillTag;
 		if (!drawHud && !overlay)
 			return;
 
@@ -930,7 +1183,21 @@ namespace MikuMikuWorld
 			}
 		}
 
-		if (requests.empty())
+		std::vector<double> skillTimes;
+		if (config.pvDrawSkillTag)
+		{
+			for (const SkillTrigger& skill : score.skills)
+			{
+				const double skillTime = accumulateDuration(skill.tick, TICKS_PER_BEAT, score.tempoChanges);
+				const bool duplicate = std::any_of(skillTimes.begin(), skillTimes.end(),
+					[&](double time) { return std::abs(time - skillTime) < 0.000001; });
+				if (!duplicate)
+					skillTimes.push_back(skillTime);
+			}
+			std::sort(skillTimes.begin(), skillTimes.end());
+		}
+
+		if (requests.empty() && skillTimes.empty())
 			return;
 
 		const size_t profileIndex = context.audio.getSoundEffectsProfileIndex();
@@ -977,6 +1244,26 @@ namespace MikuMikuWorld
 					request.endSeconds >= 0.0 ? request.endSeconds + leadInSeconds : -1.0,
 					found->second
 				});
+			}
+		}
+
+		if (!skillTimes.empty())
+		{
+			Audio::SoundBuffer buffer{};
+			const std::string skillSoundFilename = std::string(Application::getAppDir()) + "res/sound/" + Audio::skillSoundFileName;
+			if (Audio::decodeAudioFile(skillSoundFilename, buffer).isOk() && buffer.isValid())
+			{
+				PreviewExportSound sound{};
+				sound.sampleRate = buffer.sampleRate;
+				sound.channelCount = buffer.channelCount;
+				sound.frameCount = buffer.frameCount;
+				sound.samples.assign(buffer.samples.get(), buffer.samples.get() + buffer.frameCount * buffer.channelCount);
+				sound.volume = Audio::skillSoundEffectVolume;
+				const int soundIndex = static_cast<int>(audio.sounds.size());
+				audio.sounds.push_back(std::move(sound));
+				buffer.dispose();
+				for (double skillTime : skillTimes)
+					audio.soundEvents.push_back({ skillTime + leadInSeconds, -1.0, soundIndex });
 			}
 		}
 
@@ -1412,6 +1699,7 @@ namespace MikuMikuWorld
 				ImGui::MenuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
 				ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
 				ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
+				ImGui::MenuItem(getString("preview_draw_skill_tag"), NULL, &config.pvDrawSkillTag);
 				ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
 				ImGui::Separator();
 				if (ImGui::MenuItem(getString("export_mp4"), nullptr, false, isMp4ExportAvailable() && !isMp4Exporting()))
@@ -1841,6 +2129,9 @@ namespace MikuMikuWorld
 				}
 			}
 		}
+
+		if (config.pvDrawSkillTag)
+			drawSkillTag(drawList, context, chartTimeSec, position.x + offsetX, position.y + offsetY, uiScale);
 	}
 
 	const Texture &ScorePreviewWindow::getNoteTexture()

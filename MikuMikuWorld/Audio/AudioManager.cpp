@@ -142,11 +142,16 @@ namespace Audio
 			sounds[index].pool[mmw::SE_CONNECT]->setLoopTime(holdSoundEffectLoopMargin, holdNrmDuration - holdSoundEffectLoopMargin);
 			sounds[index].pool[mmw::SE_CRITICAL_CONNECT]->setLoopTime(holdSoundEffectLoopMargin, holdCrtDuration - holdSoundEffectLoopMargin);
 		}
+
+		const std::string skillSoundPath = std::string(mmw::Application::getAppDir()) + "res/sound/" + skillSoundFileName;
+		skillSound.initialize("se_live_skill", skillSoundPath, &engine, &soundEffectsGroup, NONE);
+		skillSound.setVolume(skillSoundEffectVolume);
 	}
 
 	void AudioManager::uninitializeAudioEngine()
 	{
 		disposeMusic();
+		skillSound.dispose();
 		for (size_t index = 0; index < soundEffectsProfileCount; index++)
 		{
 			for (auto& [name, sound] : sounds[index].pool)
@@ -385,6 +390,11 @@ namespace Audio
 		soundPool->play(start, end == -1 ? end : scaledEnd);
 	}
 
+	void AudioManager::playSkillSound(float start)
+	{
+		skillSound.play(start, -1);
+	}
+
 	void AudioManager::stopSoundEffects(bool all)
 	{
 		if (all)
@@ -392,6 +402,7 @@ namespace Audio
 			for (size_t index = 0; index < soundEffectsProfileCount; index++)
 				for (auto& [se, sound] : sounds[index].pool)
 					sound->stopAll();
+			skillSound.stopAll();
 		}
 		else
 		{
@@ -411,6 +422,15 @@ namespace Audio
 							ma_sound_stop(&instance.source);
 					}
 				}
+			}
+
+			// Also stop scheduled skill activation sounds that have not started yet
+			for (auto& instance : skillSound.pool)
+			{
+				ma_uint64 cursor{};
+				ma_sound_get_cursor_in_pcm_frames(&instance.source, &cursor);
+				if (cursor <= 0)
+					ma_sound_stop(&instance.source);
 			}
 		}
 	}

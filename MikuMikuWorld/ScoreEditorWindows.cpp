@@ -8,9 +8,97 @@
 #include "ApplicationConfiguration.h"
 #include "NoteSkin.h"
 #include "ResourceManager.h"
+#include "PjskMoeApi.h"
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <cstdint>
+#include <utility>
 
 namespace MikuMikuWorld
 {
+	namespace
+	{
+		constexpr size_t MAX_SKILL_BROWSER_TEXTURES = 192;
+
+		std::string toLowerCopy(std::string str)
+		{
+			std::transform(str.begin(), str.end(), str.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+			return str;
+		}
+
+		bool containsCaseInsensitive(const std::string& haystack, const std::string& lowerNeedle)
+		{
+			if (lowerNeedle.empty())
+				return true;
+			if (haystack.size() < lowerNeedle.size())
+				return false;
+
+			for (size_t i = 0; i + lowerNeedle.size() <= haystack.size(); ++i)
+			{
+				size_t j = 0;
+				while (j < lowerNeedle.size() &&
+					static_cast<char>(std::tolower(static_cast<unsigned char>(haystack[i + j]))) == lowerNeedle[j])
+					++j;
+				if (j == lowerNeedle.size())
+					return true;
+			}
+			return false;
+		}
+
+		std::string getSkillThumbnailCachePath(const std::string& name)
+		{
+			return std::string(Application::getUserDataDir()) + "skill_tag/thumbnail/chara/" + name;
+		}
+
+		std::string resolveSkillThumbnailPath(const std::string& name)
+		{
+			if (name.empty())
+				return {};
+			if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
+				return IO::File::exists(name) ? name : std::string();
+
+			const std::string cached = getSkillThumbnailCachePath(name);
+			if (IO::File::exists(cached))
+				return cached;
+
+			const std::string bundled = std::string(Application::getAppDir()) + "res/editor/overlay/skill/profile/" + name;
+			if (IO::File::exists(bundled))
+				return bundled;
+
+			return {};
+		}
+
+		std::string getSkillCardDisplayLabel(const std::string& name)
+		{
+			std::string label = name;
+			if (label.size() > 4 && label.compare(label.size() - 4, 4, ".png") == 0)
+				label.erase(label.size() - 4);
+
+			bool afterTraining = false;
+			const std::string afterSuffix = "_after_training";
+			const std::string normalSuffix = "_normal";
+			if (label.size() > afterSuffix.size() &&
+				label.compare(label.size() - afterSuffix.size(), afterSuffix.size(), afterSuffix) == 0)
+			{
+				label.erase(label.size() - afterSuffix.size());
+				afterTraining = true;
+			}
+			else if (label.size() > normalSuffix.size() &&
+				label.compare(label.size() - normalSuffix.size(), normalSuffix.size(), normalSuffix) == 0)
+			{
+				label.erase(label.size() - normalSuffix.size());
+			}
+
+			if (label.rfind("res", 0) == 0 && label.size() > 3)
+				label.erase(0, 3);
+			if (afterTraining)
+				label += " (T)";
+			if (label.size() > 14)
+				label = label.substr(0, 13) + "\xE2\x80\xA6";
+			return label;
+		}
+	}
 	void ScorePropertiesWindow::statsTableRow(const char* lbl, size_t row)
 	{
 		ImGui::TableSetColumnIndex(0);
@@ -934,8 +1022,403 @@ namespace MikuMikuWorld
 		}
 	}
 
+	void SettingsWindow::openSkillCardBrowser()
+	{
+		skillBrowserOpen = true;
+		skillBrowserSearch.clear();
+		skillDownloadFailed.clear();
+		const int server = std::clamp(skillBrowserServerIndex, 0, PjskMoe::SERVER_COUNT - 1);
+		if (!skillBrowserLoading && skillBrowserCache.find(server) == skillBrowserCache.end() &&
+			skillBrowserErrors.find(server) == skillBrowserErrors.end())
+			startSkillBrowserLoad(server);
+	}
+
+	void SettingsWindow::startSkillBrowserLoad(int server)
+	{
+		if (skillBrowserLoading)
+			return;
+
+		server = std::clamp(server, 0, PjskMoe::SERVER_COUNT - 1);
+		skillBrowserLoading = true;
+		skillBrowserRequestServer = server;
+		skillBrowserErrors.erase(server);
+		const std::string serverName = PjskMoe::SERVERS[server];
+		skillBrowserLoadFuture = std::async(std::launch::async, [serverName]()
+		{
+			SkillBrowserLoadResult result;
+			result.ok = PjskMoe::loadCardThumbnails(serverName, result.names, result.error);
+			return result;
+		});
+	}
+
+	void SettingsWindow::pollSkillBrowserLoad()
+	{
+		if (!skillBrowserLoading || !skillBrowserLoadFuture.valid())
+			return;
+		if (skillBrowserLoadFuture.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
+			return;
+
+		SkillBrowserLoadResult result = skillBrowserLoadFuture.get();
+		skillBrowserLoading = false;
+		if (result.ok)
+		{
+			skillBrowserCache[skillBrowserRequestServer] = std::move(result.names);
+			skillBrowserErrors.erase(skillBrowserRequestServer);
+		}
+		else
+		{
+			skillBrowserErrors[skillBrowserRequestServer] =
+				result.error.empty() ? std::string("Request failed") : result.error;
+		}
+	}
+
+	void SettingsWindow::updateSkillDownloads()
+	{
+		for (auto it = skillDownloadTasks.begin(); it != skillDownloadTasks.end();)
+		{
+			if (it->future.valid() && it->future.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
+			{
+				it->future.get();
+				skillDownloadQueued.erase(it->name);
+				if (resolveSkillThumbnailPath(it->name).empty())
+					skillDownloadFailed.insert(it->name);
+				it = skillDownloadTasks.erase(it);
+			}
+			else
+			{
+				++it;
+			}
+		}
+
+		constexpr size_t MAX_CONCURRENT_DOWNLOADS = 3;
+		while (skillDownloadTasks.size() < MAX_CONCURRENT_DOWNLOADS && !skillDownloadQueue.empty())
+		{
+			const std::pair<int, std::string> request = skillDownloadQueue.front();
+			skillDownloadQueue.erase(skillDownloadQueue.begin());
+			const std::string& name = request.second;
+			if (skillDownloadFailed.count(name) != 0 || !resolveSkillThumbnailPath(name).empty())
+			{
+				skillDownloadQueued.erase(name);
+				continue;
+			}
+
+			const std::string serverName = PjskMoe::SERVERS[request.first];
+			const std::string destPath = getSkillThumbnailCachePath(name);
+			SkillDownloadTask task;
+			task.name = name;
+			task.future = std::async(std::launch::async, [serverName, name, destPath]()
+			{
+				std::string error;
+				PjskMoe::downloadCardThumbnail(serverName, name, destPath, error);
+			});
+			skillDownloadTasks.push_back(std::move(task));
+		}
+	}
+
+	void SettingsWindow::queueSkillThumbnailDownload(int server, const std::string& name)
+	{
+		if (name.empty() || name.find('/') != std::string::npos || name.find('\\') != std::string::npos ||
+			name.find("..") != std::string::npos)
+			return;
+		if (!resolveSkillThumbnailPath(name).empty() || skillDownloadFailed.count(name) != 0 ||
+			skillDownloadQueued.count(name) != 0)
+			return;
+
+		skillDownloadQueued.insert(name);
+		skillDownloadQueue.emplace_back(std::clamp(server, 0, PjskMoe::SERVER_COUNT - 1), name);
+	}
+
+	Texture* SettingsWindow::getSkillBrowserTexture(const std::string& path)
+	{
+		if (path.empty())
+			return nullptr;
+
+		auto it = skillBrowserTextures.find(path);
+		if (it == skillBrowserTextures.end())
+		{
+			std::unique_ptr<Texture> texture = std::make_unique<Texture>(path);
+			if (texture->getID() == 0 || texture->getWidth() <= 0 || texture->getHeight() <= 0)
+			{
+				texture->dispose();
+				return nullptr;
+			}
+
+			SkillThumbnailTexture entry;
+			entry.texture = std::move(texture);
+			entry.lastUsed = ++skillTextureClock;
+			entry.lastUsedFrame = skillTextureFrame;
+			it = skillBrowserTextures.emplace(path, std::move(entry)).first;
+		}
+		else
+		{
+			it->second.lastUsed = ++skillTextureClock;
+			it->second.lastUsedFrame = skillTextureFrame;
+		}
+
+		while (skillBrowserTextures.size() > MAX_SKILL_BROWSER_TEXTURES)
+		{
+			auto oldest = skillBrowserTextures.end();
+			for (auto candidate = skillBrowserTextures.begin(); candidate != skillBrowserTextures.end(); ++candidate)
+			{
+				if (candidate == it || candidate->second.lastUsedFrame >= skillTextureFrame)
+					continue;
+				if (oldest == skillBrowserTextures.end() || candidate->second.lastUsed < oldest->second.lastUsed)
+					oldest = candidate;
+			}
+			if (oldest == skillBrowserTextures.end())
+				break;
+
+			if (oldest->second.texture)
+				oldest->second.texture->dispose();
+			skillBrowserTextures.erase(oldest);
+		}
+
+		return it->second.texture.get();
+	}
+
+	void SettingsWindow::drawSkillTagSettings()
+	{
+		if (!ImGui::CollapsingHeader(getString("skill_tag"), ImGuiTreeNodeFlags_DefaultOpen))
+			return;
+
+		UI::beginPropertyColumns();
+		UI::addCheckboxProperty(getString("preview_draw_skill_tag"), config.pvDrawSkillTag);
+		static const char* const skillEffects[] = { "skill_effect_score", "skill_effect_life", "skill_effect_skill" };
+		UI::addSelectProperty(getString("skill_effect"), config.pvSkillEffect, skillEffects, arrayLength(skillEffects));
+		int skillLevelIndex = std::clamp(config.pvSkillLevel, 1, 4) - 1;
+		static const char* const skillLevels[] = { "Lv.1", "Lv.2", "Lv.3", "Lv.4" };
+		UI::addSelectProperty(getString("skill_level"), skillLevelIndex, skillLevels, arrayLength(skillLevels));
+		config.pvSkillLevel = skillLevelIndex + 1;
+		UI::endPropertyColumns();
+
+		ImGui::TextUnformatted(getString("skill_card_thumbnails"));
+		ImGui::TextWrapped(getString("skill_tag_help"));
+
+		int removeIndex = -1;
+		ImGui::BeginChild("##skill_tag_thumbnail_list", ImVec2(0.0f, 132.0f), ImGuiChildFlags_Borders);
+		if (config.pvSkillThumbnails.empty())
+		{
+			ImGui::TextDisabled(getString("skill_no_cards"));
+		}
+		else
+		{
+			const float previewSize = 40.0f;
+			for (int i = 0; i < static_cast<int>(config.pvSkillThumbnails.size()); ++i)
+			{
+				const std::string name = config.pvSkillThumbnails[static_cast<size_t>(i)];
+				ImGui::PushID(i);
+				const std::string path = resolveSkillThumbnailPath(name);
+				Texture* texture = path.empty() ? nullptr : getSkillBrowserTexture(path);
+				if (texture)
+					ImGui::Image((ImTextureID)(size_t)texture->getID(), ImVec2(previewSize, previewSize));
+				else
+					ImGui::Dummy(ImVec2(previewSize, previewSize));
+
+				ImGui::SameLine();
+				const float rowY = ImGui::GetCursorPosY();
+				ImGui::SetCursorPosY(rowY + (previewSize - ImGui::GetTextLineHeight()) * 0.5f);
+				ImGui::TextUnformatted(getSkillCardDisplayLabel(name).c_str());
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("%s", name.c_str());
+
+				ImGui::SameLine();
+				const float buttonWidth = 72.0f;
+				const float buttonX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth;
+				ImGui::SetCursorPos(ImVec2(buttonX, rowY + (previewSize - ImGui::GetFrameHeight()) * 0.5f));
+				if (ImGui::Button(getString("remove"), ImVec2(buttonWidth, 0.0f)))
+					removeIndex = i;
+				ImGui::PopID();
+			}
+		}
+		ImGui::EndChild();
+
+		if (removeIndex >= 0 && removeIndex < static_cast<int>(config.pvSkillThumbnails.size()))
+			config.pvSkillThumbnails.erase(config.pvSkillThumbnails.begin() + removeIndex);
+
+		if (ImGui::Button(getString("skill_browse_cards")))
+			openSkillCardBrowser();
+		ImGui::SameLine();
+		if (ImGui::Button(getString("skill_reset_cards")))
+			config.pvSkillThumbnails = getDefaultSkillThumbnails();
+		ImGui::SameLine();
+		ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
+	}
+
+	void SettingsWindow::drawSkillCardBrowser()
+	{
+		if (skillBrowserOpen)
+		{
+			ImGui::OpenPopup(MODAL_TITLE("skill_cards_title"));
+			skillBrowserOpen = false;
+		}
+
+		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+		ImGui::SetNextWindowSize(ImVec2(720.0f, 580.0f), ImGuiCond_Always);
+		ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
+		if (!ImGui::BeginPopupModal(MODAL_TITLE("skill_cards_title"), NULL, ImGuiWindowFlags_NoResize))
+			return;
+
+		const int server = std::clamp(skillBrowserServerIndex, 0, PjskMoe::SERVER_COUNT - 1);
+		if (skillBrowserCache.find(server) == skillBrowserCache.end() &&
+			skillBrowserErrors.find(server) == skillBrowserErrors.end() && !skillBrowserLoading)
+			startSkillBrowserLoad(server);
+
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(getString("pjsk_moe_server"));
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(110.0f);
+		if (ImGui::BeginCombo("##skill_cards_server", PjskMoe::SERVER_LABELS[server]))
+		{
+			for (int i = 0; i < PjskMoe::SERVER_COUNT; ++i)
+			{
+				if (ImGui::Selectable(PjskMoe::SERVER_LABELS[i], i == server))
+				{
+					skillBrowserServerIndex = i;
+					if (!skillBrowserLoading && skillBrowserCache.find(i) == skillBrowserCache.end() &&
+						skillBrowserErrors.find(i) == skillBrowserErrors.end())
+						startSkillBrowserLoad(i);
+				}
+			}
+			ImGui::EndCombo();
+		}
+
+		ImGui::SameLine();
+		const float refreshWidth = 90.0f;
+		const float searchWidth = std::max(120.0f,
+			ImGui::GetContentRegionAvail().x - refreshWidth - ImGui::GetStyle().ItemSpacing.x);
+		ImGui::SetNextItemWidth(searchWidth);
+		ImGui::InputTextWithHint("##skill_cards_search", getString("skill_cards_search"), &skillBrowserSearch);
+		ImGui::SameLine();
+		ImGui::BeginDisabled(skillBrowserLoading);
+		if (ImGui::Button(getString("skill_cards_refresh"), ImVec2(refreshWidth, 0.0f)))
+		{
+			skillBrowserCache.erase(server);
+			skillBrowserErrors.erase(server);
+			skillDownloadFailed.clear();
+			startSkillBrowserLoad(server);
+		}
+		ImGui::EndDisabled();
+
+		ImGui::TextWrapped(getString("skill_cards_hint"));
+
+		const float footerHeight = ImGui::GetFrameHeightWithSpacing();
+		ImGui::BeginChild("##skill_cards_grid", ImVec2(0.0f, -footerHeight), ImGuiChildFlags_Borders);
+		const auto cacheIt = skillBrowserCache.find(server);
+		if (cacheIt == skillBrowserCache.end())
+		{
+			const auto errorIt = skillBrowserErrors.find(server);
+			if (errorIt != skillBrowserErrors.end())
+				ImGui::TextWrapped("%s: %s", getString("skill_cards_load_failed"), errorIt->second.c_str());
+			else
+				ImGui::TextDisabled(getString("skill_cards_loading"));
+		}
+		else
+		{
+			const std::string query = toLowerCopy(skillBrowserSearch);
+			std::vector<const std::string*> visible;
+			visible.reserve(cacheIt->second.size());
+			for (const std::string& name : cacheIt->second)
+			{
+				if (containsCaseInsensitive(name, query))
+					visible.push_back(&name);
+			}
+
+			if (visible.empty())
+			{
+				ImGui::TextDisabled(getString("skill_cards_no_results"));
+			}
+			else
+			{
+				const float thumbSize = 84.0f;
+				const float cellWidth = 108.0f;
+				const ImGuiStyle& style = ImGui::GetStyle();
+				const float cellHeight = thumbSize + style.FramePadding.y * 2.0f + style.ItemSpacing.y +
+					ImGui::GetTextLineHeight() + style.ItemSpacing.y * 2.0f;
+				const int columns = std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + style.ItemSpacing.x) / (cellWidth + style.ItemSpacing.x)));
+				const int rows = (static_cast<int>(visible.size()) + columns - 1) / columns;
+				ImGuiListClipper clipper;
+				clipper.Begin(rows, cellHeight);
+				while (clipper.Step())
+				{
+					for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
+					{
+						for (int column = 0; column < columns; ++column)
+						{
+							const int index = row * columns + column;
+							if (index >= static_cast<int>(visible.size()))
+								break;
+
+							const std::string& name = *visible[static_cast<size_t>(index)];
+							if (column > 0)
+								ImGui::SameLine();
+
+							ImGui::PushID(name.c_str());
+							ImGui::BeginGroup();
+							const bool selected = std::find(config.pvSkillThumbnails.begin(), config.pvSkillThumbnails.end(), name) != config.pvSkillThumbnails.end();
+							const std::string path = resolveSkillThumbnailPath(name);
+							Texture* texture = path.empty() ? nullptr : getSkillBrowserTexture(path);
+							bool clicked = false;
+							if (texture)
+								clicked = ImGui::ImageButton("##thumbnail", (ImTextureID)(size_t)texture->getID(), ImVec2(thumbSize, thumbSize));
+							else
+							{
+								queueSkillThumbnailDownload(server, name);
+								clicked = ImGui::Button(ICON_FA_IMAGE, ImVec2(thumbSize, thumbSize));
+							}
+							if (ImGui::IsItemHovered())
+								ImGui::SetTooltip("%s", name.c_str());
+
+							if (clicked)
+							{
+								const auto selectedIt = std::find(config.pvSkillThumbnails.begin(), config.pvSkillThumbnails.end(), name);
+								if (selectedIt != config.pvSkillThumbnails.end())
+									config.pvSkillThumbnails.erase(selectedIt);
+								else
+									config.pvSkillThumbnails.push_back(name);
+							}
+
+							if (selected)
+							{
+								ImDrawList* drawList = ImGui::GetWindowDrawList();
+								const ImVec2 itemMin = ImGui::GetItemRectMin();
+								const ImVec2 itemMax = ImGui::GetItemRectMax();
+								const ImU32 highlight = ImGui::GetColorU32(ImGuiCol_ButtonActive);
+								drawList->AddRect(itemMin, itemMax, highlight, 0.0f, 0, 3.0f);
+								const char* checkLabel = ICON_FA_CHECK;
+								const ImVec2 checkSize = ImGui::CalcTextSize(checkLabel);
+								const ImVec2 badgeMin(itemMax.x - checkSize.x - 10.0f, itemMin.y);
+								const ImVec2 badgeMax(itemMax.x, itemMin.y + checkSize.y + 6.0f);
+								drawList->AddRectFilled(badgeMin, badgeMax, highlight);
+								drawList->AddText(ImVec2(badgeMin.x + 5.0f, badgeMin.y + 3.0f), IM_COL32(255, 255, 255, 255), checkLabel);
+							}
+
+							ImGui::TextUnformatted(getSkillCardDisplayLabel(name).c_str());
+							ImGui::EndGroup();
+							ImGui::PopID();
+						}
+					}
+				}
+			}
+		}
+		ImGui::EndChild();
+
+		ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
+		const float closeWidth = 100.0f;
+		const float closeX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - closeWidth;
+		ImGui::SameLine();
+		ImGui::SetCursorPosX(closeX);
+		if (ImGui::Button(getString("close"), ImVec2(closeWidth, 0.0f)))
+			ImGui::CloseCurrentPopup();
+
+		ImGui::EndPopup();
+	}
+
 	DialogResult SettingsWindow::update()
 	{
+		++skillTextureFrame;
+		pollSkillBrowserLoad();
+		updateSkillDownloads();
+
 		if (open)
 		{
 			ImGui::OpenPopup(MODAL_TITLE("settings"));
@@ -1163,6 +1646,8 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
+					drawSkillTagSettings();
+
 					if (ImGui::CollapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
@@ -1278,6 +1763,8 @@ namespace MikuMikuWorld
 			ImGui::SetCursorPos(confirmBtnPos);
 			if (ImGui::Button("OK", ImVec2(100, UI::btnNormal.y - 5)))
 				ImGui::CloseCurrentPopup();
+
+			drawSkillCardBrowser();
 
 			ImGui::EndPopup();
 		}

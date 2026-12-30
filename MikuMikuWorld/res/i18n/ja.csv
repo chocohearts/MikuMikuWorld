@@ -102,6 +102,26 @@ preview_draw_life_hud, Lifeを描く
 preview_draw_combo, Comboを描く
 preview_draw_perfect, Perfect判定を描く
 preview_judge, プレビュー判定
+preview_draw_skill_tag, プレビューのスキルタグを描く
+skill_tag, スキルタグ
+skill_tag_help, 選択したカードをスキル発動ごとに順番に表示します。
+skill_effect, スキル効果
+skill_effect_score, スコアUP
+skill_effect_life, ライフ回復
+skill_effect_skill, 判定強化
+skill_level, スキルレベル
+skill_card_thumbnails, カードサムネイル
+skill_no_cards, カードが選択されていません。スキルタグにカードは表示されません。
+skill_browse_cards, カードを選択...
+skill_reset_cards, カードをリセット
+skill_cards_title, カードサムネイル
+skill_cards_hint, カードのサムネイルは pjsk.moe（Moesekai）の thumbnail/chara から取得します。クリックして追加または削除します。
+skill_cards_search, カードを検索...
+skill_cards_refresh, 更新
+skill_cards_loading, pjsk.moe からカードを読み込み中...
+skill_cards_load_failed, カードを読み込めませんでした
+skill_cards_no_results, カードが見つかりません。
+skill_cards_selected, 選択中
 judge_perfect, Perfect
 judge_great, Great
 judge_good, Good
