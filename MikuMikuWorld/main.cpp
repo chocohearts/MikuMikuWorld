@@ -181,6 +181,12 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	return ::DefWindowProcW(hwnd, uMsg, wParam, lParam);
 }
+#elif defined(__EMSCRIPTEN__)
+int main()
+{
+	// The web build has no command line. The preloaded res/ folder lives at /res in the virtual file system.
+	return runApplication(0, "/", {});
+}
 #else
 int main(int argc, char** argv)
 {

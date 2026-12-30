@@ -27,7 +27,10 @@ namespace IO
 	void BinaryWriter::close()
 	{
 		if (stream)
+		{
 			fclose(stream);
+			stream = NULL;
+		}
 	}
 
 	void BinaryWriter::flush()

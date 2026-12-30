@@ -14,8 +14,9 @@ void main()
 {
     vec4 texColor = texture(diffuse, uv1) * color;
 	
-	float blendFactor = (0.5 >= blend) ? 1.0 : 0.0;
-	float alpha = blendFactor * texColor.w;
+	// Renamed from blendFactor: the original local shadowed the uniform of the same name.
+	float blendMask = (0.5 >= blend) ? 1.0 : 0.0;
+	float alpha = blendMask * texColor.w;
 	
     fragColor = vec4(texColor.xyz * texColor.www, alpha);
 }

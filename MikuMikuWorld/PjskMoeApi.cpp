@@ -302,6 +302,15 @@ namespace MikuMikuWorld::PjskMoe
 			error = "Too many redirects";
 			return false;
 		}
+#elif defined(__EMSCRIPTEN__)
+		bool httpGet(const std::string&, const std::string&, std::vector<uint8_t>*, const std::string&, ImportProgress*, int& statusOut, std::string& error)
+		{
+			// Downloads are disabled in the web build. The browser fetch API is asynchronous and this
+			// code expects a blocking call.
+			statusOut = 0;
+			error = "Downloads are not available in the web build";
+			return false;
+		}
 #else
 		bool httpGet(const std::string& url, const std::string& rangeBytes, std::vector<uint8_t>* body, const std::string& destFile, ImportProgress* progress, int& statusOut, std::string& error)
 		{

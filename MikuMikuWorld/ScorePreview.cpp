@@ -158,32 +158,34 @@ namespace MikuMikuWorld
 		constexpr int MP4_EXPORT_ASPECT_NUMERATORS[] = { 16, 4, 21 };
 		constexpr int MP4_EXPORT_ASPECT_DENOMINATORS[] = { 9, 3, 9 };
 		constexpr int MP4_EXPORT_ASPECT_CUSTOM = 3;
-		constexpr int MP4_EXPORT_CUSTOM_RATIO_MIN = 1;
-		constexpr int MP4_EXPORT_CUSTOM_RATIO_MAX = 100;
+		constexpr float MP4_EXPORT_CUSTOM_RATIO_MIN = 0.1f;
+		constexpr float MP4_EXPORT_CUSTOM_RATIO_MAX = 100.0f;
 		constexpr int MP4_EXPORT_HEIGHTS[] = { 720, 1080, 1440, 2160 };
 		constexpr int MP4_EXPORT_FPS_VALUES[] = { 30, 60, 120 };
 		constexpr const char* MP4_EXPORT_ENCODERS[] = { "", "libx264", "h264_nvenc", "h264_amf", "h264_qsv", "libopenh264" };
 		constexpr const char* MP4_EXPORT_ENCODER_SPEEDS[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
 		constexpr int MP4_EXPORT_AUDIO_BITRATES[] = { 128, 192, 256, 320 };
 
-		int sanitizeMp4CustomRatioValue(int value)
+		float sanitizeMp4CustomRatioValue(float value)
 		{
+			if (!std::isfinite(value))
+				return MP4_EXPORT_CUSTOM_RATIO_MIN;
 			return std::clamp(value, MP4_EXPORT_CUSTOM_RATIO_MIN, MP4_EXPORT_CUSTOM_RATIO_MAX);
 		}
 
-		std::pair<int, int> getMp4ExportResolution(int aspectRatio, int resolution, int customRatioWidth, int customRatioHeight)
+		std::pair<int, int> getMp4ExportResolution(int aspectRatio, int resolution, float customRatioWidth, float customRatioHeight)
 		{
 			aspectRatio = std::clamp(aspectRatio, 0, MP4_EXPORT_ASPECT_CUSTOM);
 			resolution = std::clamp(resolution, 0, 3);
-			int numerator = MP4_EXPORT_ASPECT_NUMERATORS[std::min(aspectRatio, 2)];
-			int denominator = MP4_EXPORT_ASPECT_DENOMINATORS[std::min(aspectRatio, 2)];
+			double numerator = MP4_EXPORT_ASPECT_NUMERATORS[std::min(aspectRatio, 2)];
+			double denominator = MP4_EXPORT_ASPECT_DENOMINATORS[std::min(aspectRatio, 2)];
 			if (aspectRatio == MP4_EXPORT_ASPECT_CUSTOM)
 			{
 				numerator = sanitizeMp4CustomRatioValue(customRatioWidth);
 				denominator = sanitizeMp4CustomRatioValue(customRatioHeight);
 			}
 			const int height = MP4_EXPORT_HEIGHTS[resolution];
-			const int width = height * numerator / denominator;
+			const int width = static_cast<int>(height * numerator / denominator);
 			return { std::max(2, width & ~1), height };
 		}
 
@@ -1246,7 +1248,7 @@ namespace MikuMikuWorld
 				beginRow("mp4_custom_ratio");
 				const float ratioFieldWidth = 110.0f;
 				ImGui::SetNextItemWidth(ratioFieldWidth);
-				ImGui::InputInt("##ratio_width", &config.mp4CustomRatioWidth, 0, 0);
+				ImGui::InputFloat("##ratio_width", &config.mp4CustomRatioWidth, 0.0f, 0.0f, "%.3f");
 				if (ImGui::IsItemDeactivatedAfterEdit())
 					config.mp4CustomRatioWidth = sanitizeMp4CustomRatioValue(config.mp4CustomRatioWidth);
 				ImGui::SameLine();
@@ -1254,7 +1256,7 @@ namespace MikuMikuWorld
 				ImGui::TextUnformatted(":");
 				ImGui::SameLine();
 				ImGui::SetNextItemWidth(ratioFieldWidth);
-				ImGui::InputInt("##ratio_height", &config.mp4CustomRatioHeight, 0, 0);
+				ImGui::InputFloat("##ratio_height", &config.mp4CustomRatioHeight, 0.0f, 0.0f, "%.3f");
 				if (ImGui::IsItemDeactivatedAfterEdit())
 					config.mp4CustomRatioHeight = sanitizeMp4CustomRatioValue(config.mp4CustomRatioHeight);
 				endRow();

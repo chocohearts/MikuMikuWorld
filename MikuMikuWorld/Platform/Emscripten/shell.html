@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MikuMikuWorld</title>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111; }
+      #canvas { display: block; width: 100vw; height: 100vh; outline: none; background: #1b1b1b;
+                touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #status { position: absolute; left: 0; right: 0; top: 45%; text-align: center;
+                color: #ccc; font: 16px sans-serif; pointer-events: none; }
+      #status.hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <div id="status">Loading MikuMikuWorld...</div>
+    <script>
+      var statusElement = document.getElementById('status');
+      var canvasElement = document.getElementById('canvas');
+
+      canvasElement.addEventListener('webglcontextlost', function (e) {
+        alert('WebGL context lost. Reload the page.');
+        e.preventDefault();
+      }, false);
+
+      var Module = {
+        canvas: canvasElement,
+        print: function () { console.log.apply(console, arguments); },
+        printErr: function () { console.error.apply(console, arguments); },
+        setStatus: function (text) {
+          if (text) {
+            statusElement.textContent = text;
+            statusElement.classList.remove('hidden');
+          } else {
+            statusElement.classList.add('hidden');
+          }
+        },
+        onRuntimeInitialized: function () {
+          statusElement.classList.add('hidden');
+          if (window.MMWFiles) MMWFiles.installSaveHook();
+        },
+      };
+    </script>
+    <script src="mmw_keys.js"></script>
+    <script src="mmw_files.js"></script>
+    <script src="mmw_touch.js"></script>
+    <script src="mmw_webcodecs.js"></script>
+    <script src="mmw_audio.js"></script>
+    {{{ SCRIPT }}}
+  </body>
+</html>

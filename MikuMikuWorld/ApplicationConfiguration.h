@@ -128,8 +128,8 @@ namespace MikuMikuWorld
 		// MP4 export
 		int mp4AspectRatio;
 		int mp4Resolution;
-		int mp4CustomRatioWidth;
-		int mp4CustomRatioHeight;
+		float mp4CustomRatioWidth;
+		float mp4CustomRatioHeight;
 		int mp4Fps;
 		bool mp4IncludeIntro;
 		bool mp4IncludeAllPerfect;

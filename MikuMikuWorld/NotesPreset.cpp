@@ -284,7 +284,7 @@ namespace MikuMikuWorld
 				createPresetFuture.get();
 
 			presets.push_back(preset);
-			createPresetFuture = std::async(std::launch::async, &PresetManager::savePreset, this, preset);
+			createPresetFuture = runAsync(&PresetManager::savePreset, this, preset);
 		}
 		catch (const std::exception& err)
 		{
@@ -329,7 +329,7 @@ namespace MikuMikuWorld
 			}
 
 			deletedPresetIndex = index;
-			deletePresetFuture = std::async(std::launch::async, [this, preset]() -> bool
+			deletePresetFuture = runAsync([this, preset]() -> bool
 			{
 				deletedPreset = std::move(preset);
 #ifdef _WIN32

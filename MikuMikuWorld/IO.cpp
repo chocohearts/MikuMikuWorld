@@ -12,6 +12,9 @@
 #include <cctype>
 #include <codecvt>
 #include <locale>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #undef min
 #undef max
@@ -51,6 +54,19 @@ namespace IO
 		case IDOK:		return MessageBoxResult::Ok;
 		default:		return MessageBoxResult::None;
 		}
+#elif defined(__EMSCRIPTEN__)
+		// Browser dialogs: alert() has only OK, confirm() gives a Yes/No (or OK/Cancel) choice.
+		const std::string text = title + "\n\n" + message;
+		if (buttons == MessageBoxButtons::Ok)
+		{
+			EM_ASM({ window.alert(UTF8ToString($0)); }, text.c_str());
+			return MessageBoxResult::Ok;
+		}
+
+		const bool confirmed = EM_ASM_INT({ return window.confirm(UTF8ToString($0)) ? 1 : 0; }, text.c_str()) != 0;
+		if (buttons == MessageBoxButtons::YesNo || buttons == MessageBoxButtons::YesNoCancel)
+			return confirmed ? MessageBoxResult::Yes : MessageBoxResult::No;
+		return confirmed ? MessageBoxResult::Ok : MessageBoxResult::Cancel;
 #elif defined(__APPLE__)
 		@autoreleasepool
 		{

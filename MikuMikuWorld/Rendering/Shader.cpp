@@ -8,6 +8,29 @@ using namespace IO;
 
 namespace MikuMikuWorld
 {
+#ifdef __EMSCRIPTEN__
+	// WebGL 2 uses GLSL ES 3.00. The desktop shaders use "#version 330 core".
+	// Switch the version line and add a default float precision to fragment shaders.
+	static std::string toWebGLShader(const std::string& code, bool fragment)
+	{
+		std::string out = code;
+		const std::string version = "#version 330 core";
+		const size_t pos = out.find(version);
+		if (pos != std::string::npos)
+			out.replace(pos, version.size(), "#version 300 es");
+
+		if (fragment && out.find("precision ") == std::string::npos)
+		{
+			const size_t versionLine = out.find("#version");
+			const size_t lineEnd = versionLine == std::string::npos ? std::string::npos : out.find('\n', versionLine);
+			if (lineEnd != std::string::npos)
+				out.insert(lineEnd + 1, "precision highp float;\n");
+		}
+
+		return out;
+	}
+#endif
+
 	Shader::Shader(const std::string& name, const std::string& source)
 	{
 		this->name = name;
@@ -26,16 +49,25 @@ namespace MikuMikuWorld
 
 	void Shader::compile(const std::string& source)
 	{
-		std::wstring wSource = mbToWideStr(source);
 		std::string vertexCode, fragmentCode;
 		std::ifstream vertexFile, fragmentFile;
 		vertexFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
 		fragmentFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
 
+#ifdef _WIN32
+		std::wstring wSource = mbToWideStr(source);
+#define MMW_SHADER_VERTEX_PATH (wSource + L".vert")
+#define MMW_SHADER_FRAGMENT_PATH (wSource + L".frag")
+#else
+		// Emscripten and macOS file streams take narrow paths.
+#define MMW_SHADER_VERTEX_PATH (source + ".vert")
+#define MMW_SHADER_FRAGMENT_PATH (source + ".frag")
+#endif
+
 		try
 		{
-			vertexFile.open(wSource + L".vert");
-			fragmentFile.open(wSource + L".frag");
+			vertexFile.open(MMW_SHADER_VERTEX_PATH);
+			fragmentFile.open(MMW_SHADER_FRAGMENT_PATH);
 
 			std::stringstream vertexStream, fragmnetStream;
 
@@ -52,6 +84,11 @@ namespace MikuMikuWorld
 		{
 			std::cout << "SHADER::COMPILE: failed to read shader source\n" << e.what() << '\n';
 		}
+
+#ifdef __EMSCRIPTEN__
+		vertexCode = toWebGLShader(vertexCode, false);
+		fragmentCode = toWebGLShader(fragmentCode, true);
+#endif
 
 		const char* vShaderCode = vertexCode.c_str();
 		const char* fShaderCode = fragmentCode.c_str();

@@ -12,6 +12,10 @@
 #ifdef _WIN32
 #include <Windows.h>
 #endif
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include "TouchInput.h"
+#endif
 
 namespace MikuMikuWorld
 {
@@ -187,6 +191,10 @@ namespace MikuMikuWorld
 		const bool timeline_just_created = (ImGui::FindWindowByName("###notes_timeline") == NULL);
 		ImGui::Begin(IMGUI_TITLE(ICON_FA_MUSIC, "notes_timeline"), NULL, ImGuiWindowFlags_Static | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 		ImGuiID dockId = ImGui::GetWindowDockID();
+#ifdef __EMSCRIPTEN__
+		// Touch gestures belong to the timeline only while the fullscreen preview does not cover it.
+		TouchInput::setTimelineEnabled(!isFullScreenPreview());
+#endif
 		timeline.update(context, edit, renderer.get());
 		ImGui::End();
 
@@ -348,7 +356,7 @@ namespace MikuMikuWorld
 		if (loadMusicFuture.valid())
 			loadMusicFuture.get();
 		
-		loadMusicFuture = std::async(&ScoreEditor::loadMusic, this, filename);
+		loadMusicFuture = runAsync(&ScoreEditor::loadMusic, this, filename);
 	}
 
 	void ScoreEditor::applyImportedScore(Score score)
@@ -786,6 +794,8 @@ namespace MikuMikuWorld
 	{
 #ifdef _WIN32
 		ShellExecuteW(0, 0, L"https://github.com/crash5band/MikuMikuWorld/wiki", 0, 0, SW_SHOW);
+#elif defined(__EMSCRIPTEN__)
+		emscripten_run_script("window.open('https://github.com/crash5band/MikuMikuWorld/wiki', '_blank')");
 #elif defined(__APPLE__)
 		std::system("open https://github.com/crash5band/MikuMikuWorld/wiki");
 #endif
@@ -796,7 +806,7 @@ namespace MikuMikuWorld
 		if (loadPresetsFuture.valid())
 			loadPresetsFuture.get();
 		
-		loadPresetsFuture = std::async(std::launch::async, [this]()
+		loadPresetsFuture = runAsync([this]()
 		{
 			presetsWindow.notifyPresetsLoading();
 			presetManager.loadPresets();
@@ -810,7 +820,7 @@ namespace MikuMikuWorld
 			importPresetFuture.get();
 
 		presetsWindow.notifyPresetsLoading();
-		importPresetFuture = std::async(std::launch::async, [this, path]()
+		importPresetFuture = runAsync([this, path]()
 		{
 			Result result = presetManager.importPreset(path);
 			presetsWindow.notifyPresetsLoaded(presetManager);
