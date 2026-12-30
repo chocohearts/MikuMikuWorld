@@ -3,8 +3,6 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/imgui_internal.h"
 #include <type_traits>
-#include <functional>
-#include <future>
 #include <random>
 #include <string>
 #include <vector>
@@ -64,29 +62,6 @@ namespace MikuMikuWorld
 	};
 
 	extern Random globalRandom;
-
-	// Starts background work that desktop builds hand to std::async. The single-threaded web build
-	// cannot start threads, so it runs the callable at once and returns a ready future.
-	template <typename F, typename... Args>
-	auto runAsync(F&& f, Args&&... args)
-	{
-#ifdef __EMSCRIPTEN__
-		using ResultType = std::invoke_result_t<F, Args...>;
-		std::promise<ResultType> promise;
-		if constexpr (std::is_void_v<ResultType>)
-		{
-			std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
-			promise.set_value();
-		}
-		else
-		{
-			promise.set_value(std::invoke(std::forward<F>(f), std::forward<Args>(args)...));
-		}
-		return promise.get_future();
-#else
-		return std::async(std::launch::async, std::forward<F>(f), std::forward<Args>(args)...);
-#endif
-	}
 
 	enum class ResultStatus
 	{

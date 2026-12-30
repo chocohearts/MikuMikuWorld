@@ -19,37 +19,18 @@ list(APPEND MIKUMIKUWORLD_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/Depends/stb_vorbis/stb_vorbis.c"
 )
 
-if(EMSCRIPTEN)
-    # Web build: WebGL 2 through Emscripten's GLFW port. Audio uses Web Audio, 2DMV is disabled; MP4 export uses WebCodecs.
-    list(REMOVE_ITEM MIKUMIKUWORLD_SOURCES
-        "${CMAKE_CURRENT_SOURCE_DIR}/Depends/glad/src/glad.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Depends/stb_vorbis/stb_vorbis.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Audio/AudioManager.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Audio/Sound.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/PreviewExporter.cpp"
-    )
-    list(APPEND MIKUMIKUWORLD_SOURCES
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Audio/WebAudioStub.cpp"
-    )
-endif()
-
 add_executable(MikuMikuWorld ${MIKUMIKUWORLD_SOURCES})
 
 target_include_directories(MikuMikuWorld PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Depends/DirectXMath-master/Inc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Depends/stb_image"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Depends/json"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Depends/stb_vorbis"
-)
-
-if(NOT EMSCRIPTEN)
-target_include_directories(MikuMikuWorld PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Depends/glad/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/Depends/GLFW/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Depends/stb_image"
     "${CMAKE_CURRENT_SOURCE_DIR}/Depends/miniaudio"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Depends/json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Depends/stb_vorbis"
     "${CMAKE_CURRENT_SOURCE_DIR}/Depends/zlib/include"
 )
-endif()
 
 target_compile_definitions(MikuMikuWorld PRIVATE
     MIKUMIKUWORLD_VERSION="${PROJECT_VERSION}"
@@ -122,49 +103,6 @@ if(APPLE)
         "-framework Cocoa"
         "-framework IOKit"
         "-framework CoreVideo"
-    )
-elseif(EMSCRIPTEN)
-    # Platform/Emscripten/include comes first: it holds the WebGL 2 <glad/glad.h> and miniaudio stubs.
-    target_include_directories(MikuMikuWorld BEFORE PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/include"
-    )
-
-    # ImGui's OpenGL 3 backend needs to know it talks to GLES 3 (WebGL 2).
-    # DirectXMath has no wasm SIMD path; its built-in scalar fallback works on any target.
-    target_compile_definitions(MikuMikuWorld PRIVATE
-        IMGUI_IMPL_OPENGL_ES3
-        _XM_NO_INTRINSICS_
-    )
-    # DirectXMath's scalar fallback uses size_t without including a header that defines it.
-    target_compile_options(MikuMikuWorld PRIVATE -fexceptions -sUSE_ZLIB=1 "SHELL:-include stddef.h")
-
-    target_link_options(MikuMikuWorld PRIVATE
-        -fexceptions
-        -sUSE_GLFW=3
-        -sMIN_WEBGL_VERSION=2
-        -sMAX_WEBGL_VERSION=2
-        -sUSE_ZLIB=1
-        -sALLOW_MEMORY_GROWTH=1
-        -sSTACK_SIZE=1048576
-        -sFORCE_FILESYSTEM=1
-        -sASYNCIFY
-        -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,HEAPU8
-        "--shell-file" "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/shell.html"
-        "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/res@/res"
-    )
-
-    set_target_properties(MikuMikuWorld PROPERTIES SUFFIX ".html")
-    set(MMW_WEB_SCRIPTS
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/mmw_keys.js"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/mmw_files.js"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/mmw_touch.js"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/mmw_webcodecs.js"
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/mmw_audio.js"
-    )
-    set_property(TARGET MikuMikuWorld APPEND PROPERTY LINK_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/MikuMikuWorld/Platform/Emscripten/shell.html;${MMW_WEB_SCRIPTS}")
-    add_custom_command(TARGET MikuMikuWorld POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MMW_WEB_SCRIPTS} "$<TARGET_FILE_DIR:MikuMikuWorld>"
     )
 elseif(WIN32)
     target_link_libraries(MikuMikuWorld PRIVATE

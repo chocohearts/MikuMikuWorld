@@ -193,50 +193,6 @@ namespace MikuMikuWorld
 
 		Debug::DebugRenderStats renderStats;
 
-#ifdef __EMSCRIPTEN__
-		struct TouchPoint
-		{
-			int id{};
-			float x{};
-			float y{};
-		};
-
-		struct TouchState
-		{
-			enum class Mode : uint8_t { None, Pending, Panning, MovingNote, HoldPlace, Multi };
-
-			Mode mode{ Mode::None };
-			int id{ -1 };
-			float startX{}, startY{}, lastX{}, lastY{};
-			float startOffset{};
-			double startTime{};
-			int startTick{}, startLane{};
-			int hitNote{ -1 };
-			bool moved{};
-			bool longPress{};
-			int grabTick{};
-			float grabLaneX{};
-			double lastTapTime{ -1.0 };
-			float lastTapX{}, lastTapY{};
-			int lastTapNote{ -1 };
-			std::vector<TouchPoint> points;
-			float multiCentroidY{};
-			float multiDist{};
-			float panelLastY{ -1e9f };
-		};
-
-		TouchState touch{};
-		bool touchCanHit{};
-		const Score* touchScore{};
-
-		int findTouchNote(float screenX, float screenY) const;
-		int touchHitTest(float screenX, float screenY) const;
-		void updateTouch(ScoreContext& context, EditArgs& edit);
-		void updateTouchHold(EditArgs& edit, float curX, float curY);
-		void finishTouchNoteMove(ScoreContext& context);
-		void touchTapEmpty(ScoreContext& context, EditArgs& edit);
-#endif
-
 		void updateScrollbar();
 		void updateScrollingPosition();
 

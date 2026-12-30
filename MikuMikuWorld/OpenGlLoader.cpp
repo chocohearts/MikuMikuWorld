@@ -7,10 +7,6 @@
 #include "ApplicationConfiguration.h"
 #include "UI.h"
 #include "stb_image.h"
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-#include <emscripten/html5.h>
-#endif
 
 namespace MikuMikuWorld
 {
@@ -55,14 +51,12 @@ namespace MikuMikuWorld
 		int possibleError = GLFW_NO_ERROR;
 
 		glfwInit();
-#ifndef __EMSCRIPTEN__
 		possibleError = glfwGetError(&glfwErrorDescription);
 		if (possibleError != GLFW_NO_ERROR)
 		{
 			glfwTerminate();
 			return Result(ResultStatus::Error, "Failed to initialize GLFW.\n" + std::string(glfwErrorDescription));
 		}
-#endif
 
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -85,21 +79,12 @@ namespace MikuMikuWorld
 			window = glfwCreateWindow(width, height, APP_NAME, NULL, NULL);
 		}
 
-#ifdef __EMSCRIPTEN__
-		// Emscripten's GLFW has no glfwGetError.
-		if (!window)
-		{
-			glfwTerminate();
-			return Result(ResultStatus::Error, "Failed to create GLFW Window.");
-		}
-#else
 		possibleError = glfwGetError(&glfwErrorDescription);
 		if (possibleError != GLFW_NO_ERROR)
 		{
 			glfwTerminate();
 			return Result(ResultStatus::Error, "Failed to create GLFW Window.\n" + std::string(glfwErrorDescription));
 		}
-#endif
 
 		glfwSetWindowPos(window, config.windowPos.x, config.windowPos.y);
 		
@@ -123,29 +108,6 @@ namespace MikuMikuWorld
 		});
 #endif
 
-#ifdef __EMSCRIPTEN__
-		// The browser page owns the size: fit the canvas and the GLFW window to it, and follow resizes.
-		const int pageWidth = EM_ASM_INT({ return document.getElementById('canvas').clientWidth; });
-		const int pageHeight = EM_ASM_INT({ return document.getElementById('canvas').clientHeight; });
-		if (pageWidth > 0 && pageHeight > 0)
-			glfwSetWindowSize(window, pageWidth, pageHeight);
-
-		emscripten_set_resize_callback(
-			EMSCRIPTEN_EVENT_TARGET_WINDOW, this, 0,
-			[](int, const EmscriptenUiEvent*, void* userData) -> EM_BOOL
-			{
-				Application* app = static_cast<Application*>(userData);
-				if (app->getGlfwWindow())
-				{
-					const int w = EM_ASM_INT({ return document.getElementById('canvas').clientWidth; });
-					const int h = EM_ASM_INT({ return document.getElementById('canvas').clientHeight; });
-					if (w > 0 && h > 0)
-						glfwSetWindowSize(app->getGlfwWindow(), w, h);
-				}
-				return EM_TRUE;
-			});
-#endif
-
 		UI::setDarkMode(UI::isSystemDarkMode());
 
 		std::string iconFilename = appDir + "res/mmw_icon.png";
@@ -158,27 +120,19 @@ namespace MikuMikuWorld
 		}
 
 		// GLAD initializtion
-#ifndef __EMSCRIPTEN__
 		if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 		{
 			glfwTerminate();
 			return Result(ResultStatus::Error, "Failed to fetch OpenGL proc address.");
 		}
-#endif
 
 		glfwSwapInterval(config.vsync);
 		if (config.maximized && !config.fullScreen)
 			glfwMaximizeWindow(window);
 
-#ifndef __EMSCRIPTEN__
 		glLineWidth(1.0f);
 		glPointSize(1.0f);
 		glEnablei(GL_BLEND, 0);
-#else
-		// WebGL 2 has no glPointSize and only has glEnablei in GLES 3.2.
-		glLineWidth(1.0f);
-		glEnable(GL_BLEND);
-#endif
 		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 		glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
 		glViewport(0, 0, width, height);

@@ -10,11 +10,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-#include <emscripten/html5.h>
-#include "TouchInput.h"
-#endif
 
 namespace MikuMikuWorld
 {
@@ -256,9 +251,6 @@ namespace MikuMikuWorld
 		// GLFW reports Retina backing scale here, but the current UI code already
 		// renders in logical points. Applying that scale again makes the macOS UI oversized.
 		float dpiScale = 1.0f;
-#elif defined(__EMSCRIPTEN__)
-		// The browser canvas and CSS pixels already line up; keep the UI scale at 1.
-		float dpiScale = 1.0f;
 #else
 		GLFWmonitor* mainMonitor = glfwGetPrimaryMonitor();
 		if (mainMonitor)
@@ -273,13 +265,6 @@ namespace MikuMikuWorld
 			imgui->buildFonts(dpiScale);
 			windowState.lastDpiScale = dpiScale;
 		}
-
-#ifdef __EMSCRIPTEN__
-		// Two-finger pans on panels outside the timeline arrive as mouse wheel input.
-		const float touchWheel = TouchInput::takePanelWheel();
-		if (touchWheel != 0.0f)
-			ImGui::GetIO().AddMouseWheelEvent(0.0f, touchWheel);
-#endif
 
 		imgui->begin();
 
@@ -484,15 +469,6 @@ namespace MikuMikuWorld
 	{
 		Application::windowState.fullScreen = config.fullScreen = fullScreen;
 
-#ifdef __EMSCRIPTEN__
-		// Emscripten's GLFW does not implement glfwSetWindowMonitor. Use the browser fullscreen API.
-		if (fullScreen)
-			emscripten_request_fullscreen("#canvas", 1);
-		else
-			emscripten_exit_fullscreen();
-		return;
-#endif
-
 		GLFWmonitor* mainMonitor = glfwGetPrimaryMonitor();
 		const GLFWvidmode* mode = glfwGetVideoMode(mainMonitor);
 		if (fullScreen)
@@ -542,21 +518,6 @@ namespace MikuMikuWorld
 		windowState.windowHandle = nullptr;
 #endif
 
-#ifdef __EMSCRIPTEN__
-		// The browser owns the main loop: render once per animation frame instead of blocking in a while loop.
-		emscripten_set_main_loop_arg([](void* arg)
-		{
-			Application* application = static_cast<Application*>(arg);
-			if (glfwWindowShouldClose(application->window))
-			{
-				application->writeSettings();
-				emscripten_cancel_main_loop();
-				return;
-			}
-
-			application->update();
-		}, this, 0, 1);
-#else
 		while (!glfwWindowShouldClose(window))
 		{
 			glfwPollEvents();
@@ -564,7 +525,6 @@ namespace MikuMikuWorld
 		}
 		
 		writeSettings();
-#endif
 	}
 
 	bool Application::attemptSave()

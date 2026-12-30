@@ -11,37 +11,6 @@
 #include <stdlib.h>
 #include <filesystem>
 #include <sstream>
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-
-// mmw_files.js: browser file picker and save prompt. Both return 1 and write a virtual file path into out.
-EM_ASYNC_JS(int, mmw_web_pick_file, (const char* title, const char* accept, char* out, int outSize), {
-	try {
-		if (typeof MMWFiles === 'undefined') { HEAPU8[out] = 0; return 0; }
-		const path = await MMWFiles.pickFile(UTF8ToString(title), UTF8ToString(accept));
-		if (!path) { HEAPU8[out] = 0; return 0; }
-		stringToUTF8(path, out, outSize);
-		return 1;
-	} catch (e) {
-		console.error('File picker failed: ' + e);
-		HEAPU8[out] = 0;
-		return 0;
-	}
-});
-EM_JS(int, mmw_web_save_file, (const char* title, const char* defaultName, const char* ext, char* out, int outSize), {
-	try {
-		if (typeof MMWFiles === 'undefined') { HEAPU8[out] = 0; return 0; }
-		const path = MMWFiles.saveDialog(UTF8ToString(title), UTF8ToString(defaultName), UTF8ToString(ext));
-		if (!path) { HEAPU8[out] = 0; return 0; }
-		stringToUTF8(path, out, outSize);
-		return 1;
-	} catch (e) {
-		console.error('Save dialog failed: ' + e);
-		HEAPU8[out] = 0;
-		return 0;
-	}
-});
-#endif
 
 namespace IO
 {
@@ -408,49 +377,6 @@ namespace IO
 			outputFilename = [[url path] UTF8String];
 			return outputFilename.empty() ? FileDialogResult::Cancel : FileDialogResult::OK;
 		}
-#elif defined(__EMSCRIPTEN__)
-		if (selectType == DialogSelectType::Folder)
-			return FileDialogResult::Cancel;
-
-		std::vector<std::string> extensions;
-		std::string accept;
-		for (const auto& filter : filters)
-		{
-			std::stringstream stream(filter.filterType);
-			std::string pattern;
-			while (std::getline(stream, pattern, ';'))
-			{
-				if (pattern.size() < 3 || pattern.rfind("*.", 0) != 0)
-					continue;
-
-				const std::string extension = pattern.substr(2);
-				if (std::find(extensions.begin(), extensions.end(), extension) == extensions.end())
-				{
-					extensions.push_back(extension);
-					if (!accept.empty())
-						accept += ",";
-					accept += "." + extension;
-				}
-			}
-		}
-
-		char pathBuffer[2048]{ 0 };
-		if (type == DialogType::Save)
-		{
-			const std::string defaultName = inputFilename.empty() ? "chart" : File::getFilename(inputFilename);
-			const std::string extension = defaultExtension.empty() ? (extensions.empty() ? "" : extensions.front()) : defaultExtension;
-			if (!mmw_web_save_file(title.c_str(), defaultName.c_str(), extension.c_str(), pathBuffer, static_cast<int>(sizeof(pathBuffer))))
-				return FileDialogResult::Cancel;
-
-			outputFilename = pathBuffer;
-			return FileDialogResult::OK;
-		}
-
-		if (!mmw_web_pick_file(title.c_str(), accept.c_str(), pathBuffer, static_cast<int>(sizeof(pathBuffer))))
-			return FileDialogResult::Cancel;
-
-		outputFilename = pathBuffer;
-		return FileDialogResult::OK;
 #else
 		return FileDialogResult::Cancel;
 #endif

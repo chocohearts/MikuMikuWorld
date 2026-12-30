@@ -2,8 +2,8 @@
 #include "ApplicationConfiguration.h"
 #include "ImGui/imgui_impl_glfw.h"
 #include "ImGui/imgui_impl_opengl3.h"
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
+#include "../Depends/glad/include/glad/glad.h"
+#include "../Depends/GLFW/include/GLFW/glfw3.h"
 #include "File.h"
 #include "UI.h"
 #include "Utilities.h"
@@ -42,16 +42,7 @@ namespace MikuMikuWorld
 		if (!ImGui_ImplGlfw_InitForOpenGL(window, true))
 			return Result(ResultStatus::Error, "Failed to initialize ImGui GLFW implementation.");
 
-#ifdef __EMSCRIPTEN__
-		// Emscripten's GLFW drops wheel events; the ImGui backend registers its own wheel handler on the canvas.
-		// It also keeps the GLFW window the size of the canvas when the page or fullscreen state changes.
-		ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
-
-		// WebGL 2 uses GLSL ES 3.00 shaders.
-		if (!ImGui_ImplOpenGL3_Init("#version 300 es"))
-#else
 		if (!ImGui_ImplOpenGL3_Init("#version 150"))
-#endif
 			return Result(ResultStatus::Error, "Failed to initialize ImGui OpenGL implementation.");
 
 		setBaseTheme(BaseTheme::DARK);

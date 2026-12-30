@@ -5,12 +5,18 @@ in vec4 color;
 
 out vec4 fragColor;
 
-// GLSL ES 3.00 (WebGL 2) does not allow sampler types inside structs, so the
-// former Material struct is inlined. C++ code never set these uniforms.
-uniform sampler2D diffuse0;
+struct Material
+{
+    sampler2D diffuse0;
+    sampler2D diffuse1;
+    float blend;
+};
+
+uniform Material material;
+uniform int blendMode;
 
 void main()
 {
-    vec4 texColor = texture(diffuse0, uv1) * color;
+    vec4 texColor = texture(material.diffuse0, uv1) * color;
     fragColor = texColor;
 }

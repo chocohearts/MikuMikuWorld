@@ -80,7 +80,7 @@ namespace MikuMikuWorld
 		const std::string server = PjskMoe::SERVERS[serverIndex];
 		loading = true;
 		loadingServer = server;
-		loadFuture = runAsync([server]()
+		loadFuture = std::async(std::launch::async, [server]()
 		{
 			LoadResult result;
 			result.ok = PjskMoe::loadServerData(server, result.data, result.error);
@@ -152,7 +152,7 @@ namespace MikuMikuWorld
 		statusWarnings.clear();
 
 		const std::shared_ptr<PjskMoe::ImportProgress> progress = importProgress;
-		importFuture = runAsync([request, progress]()
+		importFuture = std::async(std::launch::async, [request, progress]()
 		{
 			return PjskMoe::importChart(request, progress);
 		});
