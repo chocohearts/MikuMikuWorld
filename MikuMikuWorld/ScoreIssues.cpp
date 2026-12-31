@@ -11,6 +11,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <unordered_set>
 #include <utility>
 
 namespace MikuMikuWorld
@@ -124,8 +125,6 @@ namespace MikuMikuWorld
 
 		void checkNotes(const Score& score, IssueList& out, bool& hasNonDefaultSpeedRatio)
 		{
-			std::map<int, std::vector<const Note*>> notesByTick;
-
 			for (const auto& [id, note] : score.notes)
 			{
 				(void)id;
@@ -162,39 +161,6 @@ namespace MikuMikuWorld
 					else if (std::abs(note.speedRatio - 1.0f) > 0.0001f)
 					{
 						hasNonDefaultSpeedRatio = true;
-					}
-				}
-
-				notesByTick[note.tick].push_back(&note);
-			}
-
-			// Two notes on the same tick cannot share lanes.
-			for (const auto& [tick, notes] : notesByTick)
-			{
-				if (notes.size() < 2)
-					continue;
-
-				for (size_t i = 1; i < notes.size(); ++i)
-				{
-					const Note& current = *notes[i];
-					const int currentStart = current.lane;
-					const int currentEnd = current.lane + std::max(current.width, 1) - 1;
-
-					for (size_t j = 0; j < i; ++j)
-					{
-						const Note& other = *notes[j];
-						const int otherStart = other.lane;
-						const int otherEnd = other.lane + std::max(other.width, 1) - 1;
-						if (currentStart > otherEnd || otherStart > currentEnd)
-							continue;
-
-						const int overlapStart = std::max(currentStart, otherStart);
-						const int overlapEnd = std::min(currentEnd, otherEnd);
-						out.add(IssueSeverity::Warning, IssueCategory::Notes, tick,
-							tr("issue_notes_overlap", tick, overlapStart + 1, overlapEnd + 1),
-							tr("issue_notes_overlap_detail", tick, overlapStart + 1, overlapEnd + 1),
-							overlapStart, overlapEnd, current.ID);
-						break;
 					}
 				}
 			}
@@ -548,6 +514,59 @@ namespace MikuMikuWorld
 			}
 			checkChannels(slides);
 			checkChannels(guides);
+
+			// SUS does not support overlapping notes. A note can overlap only the start or end of a guide.
+			std::unordered_set<int> guideEndpoints;
+			for (const auto& [holdId, hold] : score.holdNotes)
+			{
+				(void)holdId;
+				if (!hold.isGuide())
+					continue;
+
+				guideEndpoints.insert(hold.start.ID);
+				guideEndpoints.insert(hold.end);
+			}
+
+			std::map<int, std::vector<const Note*>> notesByTick;
+			for (const auto& [id, note] : score.notes)
+			{
+				(void)id;
+				notesByTick[note.tick].push_back(&note);
+			}
+
+			for (const auto& [tick, notes] : notesByTick)
+			{
+				if (notes.size() < 2)
+					continue;
+
+				for (size_t i = 1; i < notes.size(); ++i)
+				{
+					const Note& current = *notes[i];
+					const int currentStart = current.lane;
+					const int currentEnd = current.lane + std::max(current.width, 1) - 1;
+
+					for (size_t j = 0; j < i; ++j)
+					{
+						const Note& other = *notes[j];
+						const int otherStart = other.lane;
+						const int otherEnd = other.lane + std::max(other.width, 1) - 1;
+						if (currentStart > otherEnd || otherStart > currentEnd)
+							continue;
+
+						// A note may overlap the start or end of a guide.
+						if (guideEndpoints.count(current.ID) != 0 || guideEndpoints.count(other.ID) != 0)
+							continue;
+
+						const int overlapStart = std::max(currentStart, otherStart);
+						const int overlapEnd = std::min(currentEnd, otherEnd);
+						out.add(IssueSeverity::Error, IssueCategory::Format, tick,
+							tr("issue_notes_overlap", tick, overlapStart + 1, overlapEnd + 1),
+							tr("issue_notes_overlap_detail", tick, overlapStart + 1, overlapEnd + 1),
+							overlapStart, overlapEnd, current.ID);
+						break;
+					}
+				}
+			}
 
 			// SUS identifies each unique BPM value with a two digit base 36 identifier.
 			std::map<float, int> uniqueBpms;

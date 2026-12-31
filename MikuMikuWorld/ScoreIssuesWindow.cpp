@@ -102,6 +102,48 @@ namespace MikuMikuWorld
 			return IO::formatString("%d-%d", issue.laneStart + 1, issue.laneEnd + 1);
 		}
 
+		// Shorten text to fit maxWidth on one line. Never cuts a UTF-8 character in half.
+		std::string ellipsizeText(const std::string& text, float maxWidth)
+		{
+			if (text.empty() || maxWidth <= 0.0f)
+				return {};
+
+			if (ImGui::CalcTextSize(text.c_str()).x <= maxWidth)
+				return text;
+
+			const char* ellipsis = "...";
+			const float budget = maxWidth - ImGui::CalcTextSize(ellipsis).x;
+			if (budget <= 0.0f)
+				return {};
+
+			size_t end = 0;
+			while (end < text.size())
+			{
+				size_t next = end + 1;
+				const unsigned char lead = static_cast<unsigned char>(text[end]);
+				if ((lead & 0xE0) == 0xC0)
+					next = end + 2;
+				else if ((lead & 0xF0) == 0xE0)
+					next = end + 3;
+				else if ((lead & 0xF8) == 0xF0)
+					next = end + 4;
+				if (next > text.size())
+					next = text.size();
+
+				if (ImGui::CalcTextSize(text.c_str(), text.c_str() + next).x > budget)
+					break;
+
+				end = next;
+			}
+
+			if (end == 0)
+				return ellipsis;
+
+			std::string result = text.substr(0, end);
+			result += ellipsis;
+			return result;
+		}
+
 		void drawSeverityButtonStyle(bool active)
 		{
 			if (!active)
@@ -116,6 +158,23 @@ namespace MikuMikuWorld
 		{
 			if (active)
 				ImGui::PopStyleColor(2);
+		}
+
+		// Go to the issue position in the Notes Timeline and select its note, if it has one.
+		void showIssueInTimeline(ScoreContext& context, ScoreEditorTimeline& timeline, const Issue& issue)
+		{
+			if (!issue.hasTick())
+				return;
+
+			const int targetTick = std::max(0, issue.tick);
+			context.currentTick = targetTick;
+			if (issue.noteId != ISSUE_NO_NOTE && context.score.notes.find(issue.noteId) != context.score.notes.end())
+			{
+				context.selectedNotes.clear();
+				context.selectedNotes.insert(issue.noteId);
+			}
+			timeline.scrollToTick(targetTick);
+			ImGui::SetWindowFocus("###notes_timeline");
 		}
 	}
 
@@ -422,6 +481,11 @@ namespace MikuMikuWorld
 			ImGui::TableSetupColumn(getString("issues_category"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 4.5f);
 			ImGui::TableHeadersRow();
 
+			// Every issue row has two lines: the title and a short description preview.
+			const float rowLineHeight = ImGui::GetTextLineHeight();
+			const float rowContentHeight = rowLineHeight * 2.0f + style.ItemSpacing.y;
+			const float rowHeight = rowContentHeight + style.CellPadding.y * 2.0f;
+
 			int visibleCount = 0;
 			for (int i = 0; i < static_cast<int>(issues.size()); ++i)
 			{
@@ -431,39 +495,21 @@ namespace MikuMikuWorld
 
 				++visibleCount;
 				ImGui::PushID(i);
-				ImGui::TableNextRow();
-				ImGui::TableSetColumnIndex(0);
-
-				if (ImGui::Selectable("##issue_row", selectedIssue == i,
-					ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
-				{
-					selectedIssue = i;
-
-					if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && issue.hasTick())
-					{
-						const int targetTick = std::max(0, issue.tick);
-						context.currentTick = targetTick;
-						if (issue.noteId != ISSUE_NO_NOTE && context.score.notes.find(issue.noteId) != context.score.notes.end())
-						{
-							context.selectedNotes.clear();
-							context.selectedNotes.insert(issue.noteId);
-						}
-						timeline.scrollToTick(targetTick);
-					}
-				}
+				ImGui::TableNextRow(0, rowHeight);
 
 				ImGui::TableSetColumnIndex(0);
-				ImGui::AlignTextToFramePadding();
 				ImGui::PushStyleColor(ImGuiCol_Text, severityColor(issue.severity));
 				ImGui::TextUnformatted(severityIcon(issue.severity));
 				ImGui::PopStyleColor();
 
 				ImGui::TableSetColumnIndex(1);
-				ImGui::AlignTextToFramePadding();
 				ImGui::TextUnformatted(issue.title.c_str());
+				ImGui::PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]);
+				const std::string detailPreview = ellipsizeText(issue.detail, ImGui::GetContentRegionAvail().x);
+				ImGui::TextUnformatted(detailPreview.c_str());
+				ImGui::PopStyleColor();
 
 				ImGui::TableSetColumnIndex(2);
-				ImGui::AlignTextToFramePadding();
 				const int measure = issue.hasTick() ? getMeasureForTick(context.score, issue.tick) : -1;
 				if (measure >= 0)
 					ImGui::Text("%d", measure);
@@ -471,20 +517,38 @@ namespace MikuMikuWorld
 					ImGui::TextUnformatted("-");
 
 				ImGui::TableSetColumnIndex(3);
-				ImGui::AlignTextToFramePadding();
 				if (issue.hasTick())
 					ImGui::Text("%d", issue.tick);
 				else
 					ImGui::TextUnformatted("-");
 
 				ImGui::TableSetColumnIndex(4);
-				ImGui::AlignTextToFramePadding();
 				const std::string track = formatTrack(issue);
 				ImGui::TextUnformatted(track.c_str());
 
 				ImGui::TableSetColumnIndex(5);
-				ImGui::AlignTextToFramePadding();
 				ImGui::TextUnformatted(getString(categoryKey(issue.category)));
+
+				// Submit the selectable last from a fresh column so it covers the whole row box,
+				// while the text above stays on the first line.
+				ImGui::TableSetColumnIndex(0);
+				if (ImGui::Selectable("##issue_row", selectedIssue == i,
+					ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick,
+					ImVec2(0.0f, rowContentHeight)))
+				{
+					selectedIssue = i;
+
+					if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+						showIssueInTimeline(context, timeline, issue);
+				}
+
+				const bool rowHovered = ImGui::IsItemHovered();
+				const bool rowHeld = ImGui::IsItemActive();
+				if (selectedIssue == i || rowHovered || rowHeld)
+				{
+					const ImU32 rowBg = ImGui::GetColorU32((rowHeld && rowHovered) ? ImGuiCol_HeaderActive : rowHovered ? ImGuiCol_HeaderHovered : ImGuiCol_Header);
+					ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, rowBg);
+				}
 
 				ImGui::PopID();
 			}
@@ -512,11 +576,32 @@ namespace MikuMikuWorld
 			{
 				const Issue& issue = issues[selectedIssue];
 
+				// Title on the left, "Show in Timeline" button on the right of the same line.
+				const std::string showLabel = IO::concat(ICON_FA_MUSIC, " ", getString("issues_show_in_timeline"));
+				const float showButtonWidth = ImGui::CalcTextSize(showLabel.c_str()).x + style.FramePadding.x * 2.0f;
+				const ImVec2 contentStart = ImGui::GetCursorPos();
+				const float contentWidth = ImGui::GetContentRegionAvail().x;
+				const float titleWidth = std::max(60.0f, contentWidth - showButtonWidth - style.ItemSpacing.x);
+
 				ImGui::PushStyleColor(ImGuiCol_Text, severityColor(issue.severity));
-				ImGui::PushTextWrapPos(0.0f);
+				ImGui::PushTextWrapPos(contentStart.x + titleWidth);
 				ImGui::Text("%s %s: %s", severityIcon(issue.severity), getString(severitySingularKey(issue.severity)), issue.title.c_str());
 				ImGui::PopTextWrapPos();
 				ImGui::PopStyleColor();
+				const float afterTitleY = ImGui::GetCursorPosY();
+
+				ImGui::SetCursorPos(ImVec2(contentStart.x + std::max(0.0f, contentWidth - showButtonWidth), contentStart.y));
+				ImGui::BeginDisabled(!issue.hasTick());
+				const bool showPressed = ImGui::Button(showLabel.c_str());
+				const bool showHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+				ImGui::EndDisabled();
+				if (showPressed)
+					showIssueInTimeline(context, timeline, issue);
+				if (showHovered)
+					ImGui::SetTooltip("%s", getString(issue.hasTick() ? "issues_show_in_timeline_tip" : "issues_show_in_timeline_no_tick_tip"));
+
+				// Continue below the title or the button, whichever is lower.
+				ImGui::SetCursorPos(ImVec2(contentStart.x, std::max(afterTitleY, ImGui::GetCursorPosY())));
 
 				std::string meta = getString("issues_category");
 				meta += ": ";

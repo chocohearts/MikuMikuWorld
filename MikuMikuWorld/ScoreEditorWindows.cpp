@@ -1832,6 +1832,7 @@ namespace MikuMikuWorld
 						UI::addCheckboxProperty(getString("preview_draw_life_hud"), config.pvDrawLifeHud);
 						UI::addCheckboxProperty(getString("preview_draw_combo"), config.pvDrawCombo);
 						UI::addCheckboxProperty(getString("preview_draw_perfect"), config.pvDrawPerfect);
+						UI::addCheckboxProperty(getString("preview_v1_hud"), config.pvV1Hud);
 						static const char* const previewJudgeTypes[] = {
 							"judge_perfect", "judge_great", "judge_good", "judge_bad", "judge_miss", "judge_auto"
 						};

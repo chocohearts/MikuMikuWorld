@@ -102,6 +102,7 @@ preview_draw_score_hud, 绘制分数条
 preview_draw_life_hud, 绘制 Life
 preview_draw_combo, 绘制 Combo
 preview_draw_perfect, 绘制 Perfect 判定
+preview_v1_hud, 使用 v1 UI HUD
 preview_judge, 预览判定
 live_mode, Live 模式
 live_mode_solo, 单人 Live
@@ -429,8 +430,8 @@ issue_note_out_of_bounds, 音符超出轨道 12
 issue_note_out_of_bounds_detail, 音符覆盖轨道 %d-%d。请向左移动或减小宽度。
 issue_note_invalid_speed_ratio, 音符速度倍率无效
 issue_note_invalid_speed_ratio_detail, 音符速度倍率必须是大于 0 的有限数值。
-issue_notes_overlap, 在 Tick %d 的轨道 %d-%d 上音符重叠
-issue_notes_overlap_detail, Tick %d 上的两个音符共用轨道 %d-%d。请移动或删除其中一个。
+issue_notes_overlap, SUS 不支持在 Tick %d 的轨道 %d-%d 上重叠音符
+issue_notes_overlap_detail, Tick %d 上的两个音符共用轨道 %d-%d。SUS 无法导出重叠的音符。请移动或删除其中一个。只有与引导长按的开始或结束重叠的音符可以保留。
 issue_hold_missing_note, 长按缺少开始或结束音符
 issue_hold_missing_note_detail, 长按引用了谱面中不存在的音符，无法导出该长按。
 issue_hold_empty, 长按结束不晚于开始
@@ -511,3 +512,6 @@ issue_leveldata_skill, 技能触发不会导出到 LevelData
 issue_leveldata_skill_detail, LevelData 没有技能触发字段，导出时会丢失。
 issue_leveldata_fever, FEVER 不会导出到 LevelData
 issue_leveldata_fever_detail, LevelData 没有 FEVER 字段，导出时会丢失 FEVER 范围。
+issues_show_in_timeline, 在时间线中显示
+issues_show_in_timeline_tip, 跳转到时间线中此问题的位置，并选择相关音符。
+issues_show_in_timeline_no_tick_tip, 此问题没有时间线位置。

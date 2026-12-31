@@ -110,6 +110,7 @@ namespace MikuMikuWorld
 			pvDrawLifeHud = jsonIO::tryGetValue<bool>(previewObj, "draw_life_hud", drawHud);
 			pvDrawCombo = jsonIO::tryGetValue<bool>(previewObj, "draw_combo", true);
 			pvDrawPerfect = jsonIO::tryGetValue<bool>(previewObj, "draw_perfect", true);
+			pvV1Hud = jsonIO::tryGetValue<bool>(previewObj, "v1_hud", false);
 			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
 			pvLiveMode = std::clamp(jsonIO::tryGetValue<int>(previewObj, "live_mode", 0), 0, 1);
 			pvFeverType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "fever_type", 0), 0, 1);
@@ -268,6 +269,7 @@ namespace MikuMikuWorld
 			{"draw_life_hud", pvDrawLifeHud},
 			{"draw_combo", pvDrawCombo},
 			{"draw_perfect", pvDrawPerfect},
+			{"v1_hud", pvV1Hud},
 			{"judge_type", pvJudgeType},
 			{"live_mode", pvLiveMode},
 			{"fever_type", pvFeverType},
@@ -398,6 +400,7 @@ namespace MikuMikuWorld
 		pvDrawLifeHud = true;
 		pvDrawCombo = true;
 		pvDrawPerfect = true;
+		pvV1Hud = false;
 		pvJudgeType = 0;
 		pvLiveMode = 0;
 		pvFeverType = 0;

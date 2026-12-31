@@ -103,6 +103,7 @@ preview_draw_score_hud, スコアバーを描く
 preview_draw_life_hud, Lifeを描く
 preview_draw_combo, Comboを描く
 preview_draw_perfect, Perfect判定を描く
+preview_v1_hud, v1 UIのHUDを使う
 preview_judge, プレビュー判定
 live_mode, ライブモード
 live_mode_solo, ひとりでライブ
@@ -426,8 +427,8 @@ issue_note_out_of_bounds, ノーツがレーン 12 を超えています
 issue_note_out_of_bounds_detail, ノーツはレーン %d-%d を覆っています。左に移動するか幅を狭めてください。
 issue_note_invalid_speed_ratio, ノーツの速度倍率が無効です
 issue_note_invalid_speed_ratio_detail, ノーツの速度倍率は 0 より大きい有限の数値にしてください。
-issue_notes_overlap, ティック %d のレーン %d-%d でノーツが重なっています
-issue_notes_overlap_detail, ティック %d で 2 つのノーツがレーン %d-%d を共有しています。片方を移動または削除してください。
+issue_notes_overlap, SUS はティック %d のレーン %d-%d で重なっているノーツに対応していません
+issue_notes_overlap_detail, ティック %d で 2 つのノーツがレーン %d-%d を共有しています。SUS は重なっているノーツをエクスポートできません。片方を移動または削除してください。ガイドの開始または終了と重なるノーツだけが許可されます。
 issue_hold_missing_note, ホールドの開始または終了ノーツがありません
 issue_hold_missing_note_detail, ホールドが存在しないノーツを参照しています。このホールドはエクスポートできません。
 issue_hold_empty, ホールドの終了が開始より前にあります
@@ -508,3 +509,6 @@ issue_leveldata_skill, スキル発動は LevelData にエクスポートされ�
 issue_leveldata_skill_detail, LevelData にはスキル発動の項目がないため、エクスポート時に失われます。
 issue_leveldata_fever, FEVER は LevelData にエクスポートされません
 issue_leveldata_fever_detail, LevelData には FEVER の項目がないため、エクスポート時に FEVER の範囲が失われます。
+issues_show_in_timeline, タイムラインで表示
+issues_show_in_timeline_tip, タイムラインでこの問題の位置へ移動し、関連するノーツを選択します。
+issues_show_in_timeline_no_tick_tip, この問題にはタイムライン上の位置がありません。
