@@ -1,6 +1,7 @@
 #pragma once
 #include <random>
 #include "Score.h"
+#include "ScoreStats.h"
 #include "Math.h"
 #include "EffectView.h"
 
@@ -63,6 +64,9 @@ namespace MikuMikuWorld::Engine
 		std::vector<float> hudScoreBars;
 		std::vector<float> hudJudgeTimes;
 		std::vector<int> hudJudgeTicks;
+		// Weighted combo events of the score. The FEVER CHANCE gauge uses them to fill with every hit note,
+		// including the ticks of long notes.
+		std::vector<ComboEvent> comboEvents;
 		Effect::EffectView effectView;
 
 		void clear();

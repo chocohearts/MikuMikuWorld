@@ -56,9 +56,11 @@ namespace MikuMikuWorld
 
 		// Call once per frame with chart times in seconds. Nothing shows outside Multi Live. In Multi Live,
 		// feverStartSeconds and feverEndSeconds are the start and end of the fever tag: the FEVER CHANCE
-		// gauge shows from start to end and the fever starts at the end with the selected fever type.
-		// gaugeProgress is the part of the notes in the fever tag that has been tapped (0..1); the gauge
-		// fills to the selected fever mark as it grows. A tag with end <= start hides the overlay.
+		// gauge fades in over 0.25 seconds from the tag start, stays until the tag end, and then fades out
+		// over 0.25 seconds. The fever starts at the tag end with the selected fever type.
+		// gaugeProgress is the part of the notes in the fever tag that has been hit (0..1), including long
+		// note ticks; the gauge fills to the selected fever mark as it grows. In SUPER FEVER mode the gauge
+		// flashes once when it reaches the FEVER! mark. A tag with end <= start hides the overlay.
 		void update(int liveMode, int feverType, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds,
 			float gaugeProgress, bool sync);
 
@@ -69,6 +71,15 @@ namespace MikuMikuWorld
 		// again when this returns.
 		void draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
 			float screenTop, float screenBottom, float alpha) const;
+
+		// Dims the preview background during FEVER CHANCE. Call it after the background or MV and before the
+		// stage, so the lane and notes stay bright. The dim fades in and out with the gauge. The basic2d shader
+		// is active again when this returns.
+		void drawChanceDim(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
+			float screenTop, float screenBottom, float alpha) const;
+
+		// Fade amount of the FEVER CHANCE gauge and background dim (0..1).
+		float getGaugeAlpha() const { return gaugeAlpha; }
 
 	private:
 		FeverVideo bannerFever;
@@ -81,13 +92,16 @@ namespace MikuMikuWorld
 		unsigned int rainbowTexture{ 0 };
 		unsigned int gaugeFrameTexture{ 0 };
 		unsigned int gaugeGlowTexture{ 0 };
+		unsigned int dimTexture{ 0 };
 		int loadedBannerMode{ -1 };
 		bool assetsLoaded{ false };
 		bool gaugeAssetsLoaded{ false };
 		bool inFever{ false };
 		bool inChanceGauge{ false };
+		float gaugeAlpha{ 0.0f };
 		double localTime{ 0.0 };
 		double gaugeTime{ 0.0 };
+		double flashStartTime{ -1.0 };
 		double flashElapsed{ -1.0 };
 		float gaugeFillY{ 1080.0f };
 

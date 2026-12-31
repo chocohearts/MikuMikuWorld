@@ -42,9 +42,6 @@ namespace MikuMikuWorld::Effect
 
 	void DebugEffectView::loadEffects()
 	{
-		int texId = ResourceManager::getTexture("tex_note_common_all_v2");
-		effectsTex = &ResourceManager::textures[texId];
-
 		int count = static_cast<int>(EffectType::fx_count);
 		effects.clear();
 		effects.reserve(count);
@@ -245,6 +242,10 @@ namespace MikuMikuWorld::Effect
 
 	void DebugEffectView::drawTest(EmitterInstance& emitter, Renderer* renderer, float time)
 	{
+		const int textureIndex = ResourceManager::getTexture("tex_note_common_all_v2");
+		if (textureIndex < 0 || textureIndex >= static_cast<int>(ResourceManager::textures.size()))
+			return;
+		const Texture& effectsTex = ResourceManager::textures[static_cast<size_t>(textureIndex)];
 		const Particle& ref = ResourceManager::getParticleEffect(emitter.getRefID());
 		int flipUVs = ref.renderMode == RenderMode::StretchedBillboard ? 1 : 0;
 
@@ -265,7 +266,7 @@ namespace MikuMikuWorld::Effect
 
 				// TODO: We should provide a second Z-Index according to the notes order.
 				// Maybe use the note's tick?
-				renderer->drawQuadWithBlend(particle.matrix, *effectsTex, ref.textureSplitX, ref.textureSplitY, frame, color, ref.order, blend, flipUVs);
+				renderer->drawQuadWithBlend(particle.matrix, effectsTex, ref.textureSplitX, ref.textureSplitY, frame, color, ref.order, blend, flipUVs);
 			}
 		}
 

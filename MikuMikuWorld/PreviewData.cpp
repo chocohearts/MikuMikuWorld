@@ -80,7 +80,7 @@ namespace MikuMikuWorld::Engine
 			if (score.tempoChanges.empty())
 				return;
 
-			const std::vector<ComboEvent> comboEvents = calculateComboEvents(score);
+			comboEvents = calculateComboEvents(score);
 			comboTimes.reserve(comboEvents.size());
 			hudScores.reserve(comboEvents.size());
 			hudScoreDeltas.reserve(comboEvents.size());
@@ -202,6 +202,7 @@ namespace MikuMikuWorld::Engine
 		hudScoreBars.clear();
 		hudJudgeTimes.clear();
 		hudJudgeTicks.clear();
+		comboEvents.clear();
 		effectView.reset();
 
 		maxTicks = 1;

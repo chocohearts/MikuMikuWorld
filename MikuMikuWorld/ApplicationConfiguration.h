@@ -73,6 +73,14 @@ namespace MikuMikuWorld
 		};
 	}
 
+	constexpr int multiPlayerCardCount = 5;
+
+	// An empty name uses the bundled playerN.png card for that slot.
+	inline std::vector<std::string> getDefaultPlayerThumbnails()
+	{
+		return std::vector<std::string>(multiPlayerCardCount);
+	}
+
 	struct ApplicationConfiguration
 	{
 		std::string version;
@@ -137,6 +145,8 @@ namespace MikuMikuWorld
 		int pvJudgeType;
 		int pvLiveMode;
 		int pvFeverType;
+		int pvPlayerPosition;
+		std::vector<std::string> pvPlayerThumbnails;
 		bool pvDrawSkillTag;
 		int pvSkillEffect;
 		int pvSkillLevel;

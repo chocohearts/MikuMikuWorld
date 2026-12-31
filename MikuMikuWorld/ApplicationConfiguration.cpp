@@ -10,7 +10,7 @@ using namespace nlohmann;
 namespace MikuMikuWorld
 {
 	ApplicationConfiguration config{};
-	constexpr const char* CONFIG_VERSION{ "1.20.0" };
+	constexpr const char* CONFIG_VERSION{ "1.21.0" };
 
 	ApplicationConfiguration::ApplicationConfiguration() : version{ CONFIG_VERSION }
 	{
@@ -113,6 +113,17 @@ namespace MikuMikuWorld
 			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
 			pvLiveMode = std::clamp(jsonIO::tryGetValue<int>(previewObj, "live_mode", 0), 0, 1);
 			pvFeverType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "fever_type", 0), 0, 1);
+			pvPlayerPosition = std::clamp(jsonIO::tryGetValue<int>(previewObj, "player_position", 1), 1, multiPlayerCardCount);
+			pvPlayerThumbnails = getDefaultPlayerThumbnails();
+			if (jsonIO::keyExists(previewObj, "player_thumbnails") && previewObj["player_thumbnails"].is_array())
+			{
+				const auto& thumbnails = previewObj["player_thumbnails"];
+				for (size_t i = 0; i < pvPlayerThumbnails.size() && i < thumbnails.size(); ++i)
+				{
+					if (thumbnails[i].is_string())
+						pvPlayerThumbnails[i] = thumbnails[i].get<std::string>();
+				}
+			}
 			pvDrawSkillTag = jsonIO::tryGetValue<bool>(previewObj, "draw_skill_tag", true);
 			pvSkillEffect = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_effect", 0), 0, 2);
 			pvSkillLevel = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_level", 4), 1, 4);
@@ -257,6 +268,8 @@ namespace MikuMikuWorld
 			{"judge_type", pvJudgeType},
 			{"live_mode", pvLiveMode},
 			{"fever_type", pvFeverType},
+			{"player_position", pvPlayerPosition},
+			{"player_thumbnails", pvPlayerThumbnails},
 			{"draw_skill_tag", pvDrawSkillTag},
 			{"skill_effect", pvSkillEffect},
 			{"skill_level", pvSkillLevel},
@@ -382,6 +395,8 @@ namespace MikuMikuWorld
 		pvJudgeType = 0;
 		pvLiveMode = 0;
 		pvFeverType = 0;
+		pvPlayerPosition = 1;
+		pvPlayerThumbnails = getDefaultPlayerThumbnails();
 		pvDrawSkillTag = true;
 		pvSkillEffect = 0;
 		pvSkillLevel = 4;

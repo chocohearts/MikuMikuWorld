@@ -105,8 +105,9 @@ namespace MikuMikuWorld
 		int selectedBindingIndex = 0;
 		ImGuiListClipper keyConfigListClipper;
 
-		// Skill tag card thumbnail browser (thumbnail/chara folder on pjsk.moe)
+		// Card thumbnail browser (thumbnail/chara folder on pjsk.moe), used by skill tag and Multi Live player cards
 		bool skillBrowserOpen = false;
+		int skillBrowserPlayerSlot = -1;
 		int skillBrowserServerIndex = 0;
 		int skillBrowserRequestServer = 0;
 		bool skillBrowserLoading = false;
@@ -124,13 +125,14 @@ namespace MikuMikuWorld
 
 		void updateKeyConfig(MultiInputBinding* bindings[], int count);
 		void setEffectsProfile(int profile);
-		void openSkillCardBrowser();
+		void openSkillCardBrowser(int playerSlot = -1);
 		void startSkillBrowserLoad(int server);
 		void pollSkillBrowserLoad();
 		void updateSkillDownloads();
 		void queueSkillThumbnailDownload(int server, const std::string& name);
 		Texture* getSkillBrowserTexture(const std::string& path);
 		void drawSkillTagSettings();
+		void drawMultiLiveSettings();
 		void drawSkillCardBrowser();
 
 	public:

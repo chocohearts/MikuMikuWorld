@@ -152,7 +152,6 @@ namespace MikuMikuWorld::Effect
 		}
 
 	private:
-		Texture* effectsTex{ nullptr };
 		bool initialized{ false };
 		std::map<EffectType, EffectPool> effectPools;
 		std::set<int> playedEffectsNoteIds;

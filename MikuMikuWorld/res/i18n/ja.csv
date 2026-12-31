@@ -108,6 +108,11 @@ live_mode_multi, みんなでライブ
 fever_type, FEVERの種類
 fever_type_fever, FEVER
 fever_type_super, SUPER FEVER
+multi_live_player_cards, みんなでライブのプレイヤーカード
+multi_live_player_cards_help, みんなでライブの5枚のプレイヤーカードのサムネイルを設定します。自分のプレイヤーカードにはコンボの代わりに YOU タグが表示されます。
+player_position, プレイヤーの位置
+player_card_select, カードを選択...
+player_card_select_hint, カードのサムネイルは pjsk.moe（Moesekai）の thumbnail/chara から取得します。クリックするとこのプレイヤーのカードに設定します。
 preview_draw_skill_tag, プレビューのスキルタグを描く
 skill_tag, スキルタグ
 skill_tag_help, 選択したカードをスキル発動ごとに順番に表示します。

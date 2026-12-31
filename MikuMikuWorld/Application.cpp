@@ -449,12 +449,13 @@ namespace MikuMikuWorld
 		ResourceManager::loadTexture(hudAssetsDir + "life/normal.png");
 		for (const char* judgeName : { "perfect", "great", "good", "bad", "miss", "auto" })
 			ResourceManager::loadTexture(hudAssetsDir + "judge/" + judgeName + ".png");
-		for (int i = 1; i <= 5; ++i)
+		for (int i = 1; i <= multiPlayerCardCount; ++i)
 		{
 			const std::string index = std::to_string(i);
 			ResourceManager::loadTexture(hudAssetsDir + "players/frame" + index + ".png");
 			ResourceManager::loadTexture(hudAssetsDir + "players/player" + index + ".png");
 		}
+		ResourceManager::loadTexture(hudAssetsDir + "players/you.png");
 
 		const std::string overlayAssetsDir = editorAssetsDir + "overlay/";
 		ResourceManager::loadTexture(overlayAssetsDir + "start_grad.png");

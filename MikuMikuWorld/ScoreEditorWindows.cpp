@@ -69,6 +69,24 @@ namespace MikuMikuWorld
 			return {};
 		}
 
+		std::string resolvePlayerThumbnailPath(const std::string& name, int slot)
+		{
+			if (name.empty())
+				return std::string(Application::getAppDir()) + "res/editor/hud/players/player" + std::to_string(slot + 1) + ".png";
+			if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
+				return IO::File::exists(name) ? name : std::string();
+
+			const std::string cached = getSkillThumbnailCachePath(name);
+			if (IO::File::exists(cached))
+				return cached;
+
+			const std::string bundled = std::string(Application::getAppDir()) + "res/editor/overlay/skill/profile/" + name;
+			if (IO::File::exists(bundled))
+				return bundled;
+
+			return {};
+		}
+
 		std::string getSkillCardDisplayLabel(const std::string& name)
 		{
 			std::string label = name;
@@ -1022,9 +1040,10 @@ namespace MikuMikuWorld
 		}
 	}
 
-	void SettingsWindow::openSkillCardBrowser()
+	void SettingsWindow::openSkillCardBrowser(int playerSlot)
 	{
 		skillBrowserOpen = true;
+		skillBrowserPlayerSlot = playerSlot >= 0 && playerSlot < multiPlayerCardCount ? playerSlot : -1;
 		skillBrowserSearch.clear();
 		skillDownloadFailed.clear();
 		const int server = std::clamp(skillBrowserServerIndex, 0, PjskMoe::SERVER_COUNT - 1);
@@ -1244,19 +1263,89 @@ namespace MikuMikuWorld
 		ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
 	}
 
+	void SettingsWindow::drawMultiLiveSettings()
+	{
+		if (!ImGui::CollapsingHeader(getString("multi_live_player_cards"), ImGuiTreeNodeFlags_DefaultOpen))
+			return;
+
+		UI::beginPropertyColumns();
+		static const char* const playerPositions[] = { "1", "2", "3", "4", "5" };
+		int playerPositionIndex = std::clamp(config.pvPlayerPosition, 1, multiPlayerCardCount) - 1;
+		UI::addSelectProperty(getString("player_position"), playerPositionIndex, playerPositions, arrayLength(playerPositions));
+		config.pvPlayerPosition = playerPositionIndex + 1;
+		UI::endPropertyColumns();
+
+		ImGui::TextWrapped(getString("multi_live_player_cards_help"));
+
+		if (static_cast<int>(config.pvPlayerThumbnails.size()) != multiPlayerCardCount)
+			config.pvPlayerThumbnails.resize(multiPlayerCardCount);
+
+		int resetIndex = -1;
+		int pickIndex = -1;
+		ImGui::BeginChild("##multi_live_player_card_list", ImVec2(0.0f, 232.0f), ImGuiChildFlags_Borders);
+		const float previewSize = 40.0f;
+		for (int i = 0; i < multiPlayerCardCount; ++i)
+		{
+			const std::string name = config.pvPlayerThumbnails[static_cast<size_t>(i)];
+			ImGui::PushID(i);
+			const std::string path = resolvePlayerThumbnailPath(name, i);
+			Texture* texture = path.empty() ? nullptr : getSkillBrowserTexture(path);
+			if (texture)
+				ImGui::Image((ImTextureID)(size_t)texture->getID(), ImVec2(previewSize, previewSize));
+			else
+				ImGui::Dummy(ImVec2(previewSize, previewSize));
+
+			ImGui::SameLine();
+			const float rowY = ImGui::GetCursorPosY();
+			ImGui::SetCursorPosY(rowY + (previewSize - ImGui::GetTextLineHeight()) * 0.5f);
+			const std::string cardLabel = name.empty() ? std::string(getString("default")) : getSkillCardDisplayLabel(name);
+			ImGui::TextUnformatted(("Player " + std::to_string(i + 1) + ": " + cardLabel).c_str());
+			if (ImGui::IsItemHovered() && !name.empty())
+				ImGui::SetTooltip("%s", name.c_str());
+
+			ImGui::SameLine();
+			const float selectWidth = 120.0f;
+			const float defaultWidth = 72.0f;
+			const float spacing = ImGui::GetStyle().ItemSpacing.x;
+			const float selectX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - selectWidth;
+			const float buttonY = rowY + (previewSize - ImGui::GetFrameHeight()) * 0.5f;
+			ImGui::SetCursorPos(ImVec2(selectX, buttonY));
+			if (ImGui::Button(getString("player_card_select"), ImVec2(selectWidth, 0.0f)))
+				pickIndex = i;
+			ImGui::SetCursorPos(ImVec2(selectX - defaultWidth - spacing, buttonY));
+			ImGui::BeginDisabled(name.empty());
+			if (ImGui::Button(getString("default"), ImVec2(defaultWidth, 0.0f)))
+				resetIndex = i;
+			ImGui::EndDisabled();
+			ImGui::PopID();
+		}
+		ImGui::EndChild();
+
+		if (resetIndex >= 0 && resetIndex < multiPlayerCardCount)
+			config.pvPlayerThumbnails[static_cast<size_t>(resetIndex)].clear();
+		if (pickIndex >= 0)
+			openSkillCardBrowser(pickIndex);
+		if (ImGui::Button(getString("skill_reset_cards")))
+			config.pvPlayerThumbnails = getDefaultPlayerThumbnails();
+	}
+
 	void SettingsWindow::drawSkillCardBrowser()
 	{
+		const bool playerMode = skillBrowserPlayerSlot >= 0 && skillBrowserPlayerSlot < multiPlayerCardCount;
+		const char* browserTitle = playerMode ? "player_card_select" : "skill_cards_title";
 		if (skillBrowserOpen)
 		{
-			ImGui::OpenPopup(MODAL_TITLE("skill_cards_title"));
+			ImGui::OpenPopup(MODAL_TITLE(browserTitle));
 			skillBrowserOpen = false;
 		}
 
 		ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 		ImGui::SetNextWindowSize(ImVec2(720.0f, 580.0f), ImGuiCond_Always);
 		ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
-		if (!ImGui::BeginPopupModal(MODAL_TITLE("skill_cards_title"), NULL, ImGuiWindowFlags_NoResize))
+		if (!ImGui::BeginPopupModal(MODAL_TITLE(browserTitle), NULL, ImGuiWindowFlags_NoResize))
 			return;
+
+		bool closeAfterSelect = false;
 
 		const int server = std::clamp(skillBrowserServerIndex, 0, PjskMoe::SERVER_COUNT - 1);
 		if (skillBrowserCache.find(server) == skillBrowserCache.end() &&
@@ -1299,7 +1388,7 @@ namespace MikuMikuWorld
 		}
 		ImGui::EndDisabled();
 
-		ImGui::TextWrapped(getString("skill_cards_hint"));
+		ImGui::TextWrapped(getString(playerMode ? "player_card_select_hint" : "skill_cards_hint"));
 
 		const float footerHeight = ImGui::GetFrameHeightWithSpacing();
 		ImGui::BeginChild("##skill_cards_grid", ImVec2(0.0f, -footerHeight), ImGuiChildFlags_Borders);
@@ -1354,7 +1443,10 @@ namespace MikuMikuWorld
 
 							ImGui::PushID(name.c_str());
 							ImGui::BeginGroup();
-							const bool selected = std::find(config.pvSkillThumbnails.begin(), config.pvSkillThumbnails.end(), name) != config.pvSkillThumbnails.end();
+							const bool selected = playerMode
+								? (static_cast<size_t>(skillBrowserPlayerSlot) < config.pvPlayerThumbnails.size() &&
+									config.pvPlayerThumbnails[static_cast<size_t>(skillBrowserPlayerSlot)] == name)
+								: std::find(config.pvSkillThumbnails.begin(), config.pvSkillThumbnails.end(), name) != config.pvSkillThumbnails.end();
 							const std::string path = resolveSkillThumbnailPath(name);
 							Texture* texture = path.empty() ? nullptr : getSkillBrowserTexture(path);
 							bool clicked = false;
@@ -1370,11 +1462,21 @@ namespace MikuMikuWorld
 
 							if (clicked)
 							{
-								const auto selectedIt = std::find(config.pvSkillThumbnails.begin(), config.pvSkillThumbnails.end(), name);
-								if (selectedIt != config.pvSkillThumbnails.end())
-									config.pvSkillThumbnails.erase(selectedIt);
+								if (playerMode)
+								{
+									if (config.pvPlayerThumbnails.size() < static_cast<size_t>(multiPlayerCardCount))
+										config.pvPlayerThumbnails.resize(multiPlayerCardCount);
+									config.pvPlayerThumbnails[static_cast<size_t>(skillBrowserPlayerSlot)] = name;
+									closeAfterSelect = true;
+								}
 								else
-									config.pvSkillThumbnails.push_back(name);
+								{
+									const auto selectedIt = std::find(config.pvSkillThumbnails.begin(), config.pvSkillThumbnails.end(), name);
+									if (selectedIt != config.pvSkillThumbnails.end())
+										config.pvSkillThumbnails.erase(selectedIt);
+									else
+										config.pvSkillThumbnails.push_back(name);
+								}
 							}
 
 							if (selected)
@@ -1402,12 +1504,22 @@ namespace MikuMikuWorld
 		}
 		ImGui::EndChild();
 
-		ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
+		if (playerMode)
+		{
+			const size_t slot = static_cast<size_t>(skillBrowserPlayerSlot);
+			const std::string currentName = slot < config.pvPlayerThumbnails.size() ? config.pvPlayerThumbnails[slot] : std::string();
+			const std::string currentLabel = currentName.empty() ? std::string(getString("default")) : getSkillCardDisplayLabel(currentName);
+			ImGui::TextDisabled("Player %d: %s", skillBrowserPlayerSlot + 1, currentLabel.c_str());
+		}
+		else
+			ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
 		const float closeWidth = 100.0f;
 		const float closeX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - closeWidth;
 		ImGui::SameLine();
 		ImGui::SetCursorPosX(closeX);
 		if (ImGui::Button(getString("close"), ImVec2(closeWidth, 0.0f)))
+			ImGui::CloseCurrentPopup();
+		if (closeAfterSelect)
 			ImGui::CloseCurrentPopup();
 
 		ImGui::EndPopup();
@@ -1654,6 +1766,8 @@ namespace MikuMikuWorld
 					}
 
 					drawSkillTagSettings();
+					if (config.pvLiveMode == 1)
+						drawMultiLiveSettings();
 
 					if (ImGui::CollapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))
 					{

@@ -206,9 +206,8 @@ namespace MikuMikuWorld::Effect
 			effPool.setup(type, size);
 		}
 
-		int texId = ResourceManager::getTexture("tex_note_common_all_v2");
-		effectsTex = &ResourceManager::textures[texId];
-
+		// The effect texture is looked up by name when particles are drawn. ResourceManager::textures
+		// can grow later (for example when HUD thumbnails are loaded), which moves the textures in memory.
 		initialized = true;
 	}
 
@@ -524,6 +523,11 @@ namespace MikuMikuWorld::Effect
 
 	void EffectView::drawParticles(const std::vector<ParticleInstance>& particles, const Particle& ref, Renderer* renderer, float time, float alpha)
 	{
+		const int textureIndex = ResourceManager::getTexture("tex_note_common_all_v2");
+		if (textureIndex < 0 || textureIndex >= static_cast<int>(ResourceManager::textures.size()))
+			return;
+		const Texture& effectsTex = ResourceManager::textures[static_cast<size_t>(textureIndex)];
+
 		int flipUVs = ref.renderMode == RenderMode::StretchedBillboard ? 1 : 0;
 		float blend = ref.blend == BlendMode::Additive ? 1.f : 0.f;
 		for (auto& p : particles)
@@ -537,7 +541,7 @@ namespace MikuMikuWorld::Effect
 
 			Color color = (p.startColor * ref.colorOverLifetime.evaluate(normalizedTime, p.colorLerpRatio)).scaleAlpha(alpha);
 
-			renderer->drawQuadWithBlend(p.matrix, *effectsTex, ref.textureSplitX, ref.textureSplitY, frame, color, ref.order, blend, flipUVs);
+			renderer->drawQuadWithBlend(p.matrix, effectsTex, ref.textureSplitX, ref.textureSplitY, frame, color, ref.order, blend, flipUVs);
 		}
 	}
 }

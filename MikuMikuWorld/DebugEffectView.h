@@ -28,7 +28,6 @@ namespace MikuMikuWorld::Effect
 		Effect::EffectType selectedEffect{};
 		std::unique_ptr<Framebuffer> previewBuffer;
 		std::vector<EmitterInstance> effects;
-		Texture* effectsTex{ nullptr };
 		std::unique_ptr<Camera> camera;
 		Transform debugTransform;
 

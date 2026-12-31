@@ -107,6 +107,11 @@ live_mode_multi, 多人 Live
 fever_type, Fever 类型
 fever_type_fever, FEVER
 fever_type_super, SUPER FEVER
+multi_live_player_cards, 多人 Live 玩家卡牌
+multi_live_player_cards_help, 设置多人 Live 中五张玩家卡牌的缩略图。本地玩家的卡牌会显示 YOU 标签而不是连击数。
+player_position, 玩家位置
+player_card_select, 选择卡牌...
+player_card_select_hint, 卡牌缩略图来自 pjsk.moe（Moesekai）的 thumbnail/chara 目录。点击卡牌将其设为该玩家的卡牌。
 preview_draw_skill_tag, 绘制预览技能标签
 skill_tag, 技能标签
 skill_tag_help, 按顺序在每次技能触发时显示选中的卡牌。
