@@ -1263,6 +1263,18 @@ namespace MikuMikuWorld
 		ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
 	}
 
+	void SettingsWindow::drawAutoLiveSettings()
+	{
+		if (!ImGui::CollapsingHeader(getString("auto_live_tag"), ImGuiTreeNodeFlags_DefaultOpen))
+			return;
+
+		UI::beginPropertyColumns();
+		UI::addCheckboxProperty(getString("preview_draw_auto_live"), config.pvDrawAutoLive);
+		static const char* const autoLiveTexts[] = { "AUTO LIVE", "AUTO-PLAY" };
+		UI::addSelectProperty(getString("auto_live_text"), config.pvAutoLiveText, autoLiveTexts, arrayLength(autoLiveTexts));
+		UI::endPropertyColumns();
+	}
+
 	void SettingsWindow::drawMultiLiveSettings()
 	{
 		if (!ImGui::CollapsingHeader(getString("multi_live_player_cards"), ImGuiTreeNodeFlags_DefaultOpen))
@@ -1766,6 +1778,7 @@ namespace MikuMikuWorld
 					}
 
 					drawSkillTagSettings();
+					drawAutoLiveSettings();
 					if (config.pvLiveMode == 1)
 						drawMultiLiveSettings();
 

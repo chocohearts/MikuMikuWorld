@@ -132,6 +132,7 @@ namespace MikuMikuWorld
 		void queueSkillThumbnailDownload(int server, const std::string& name);
 		Texture* getSkillBrowserTexture(const std::string& path);
 		void drawSkillTagSettings();
+		void drawAutoLiveSettings();
 		void drawMultiLiveSettings();
 		void drawSkillCardBrowser();
 

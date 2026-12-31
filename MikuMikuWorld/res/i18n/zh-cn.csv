@@ -113,6 +113,9 @@ player_position, 玩家位置
 player_card_select, 选择卡牌...
 player_card_select_hint, 卡牌缩略图来自 pjsk.moe（Moesekai）的 thumbnail/chara 目录。点击卡牌将其设为该玩家的卡牌。
 preview_draw_skill_tag, 绘制预览技能标签
+preview_draw_auto_live, 绘制预览 AUTO LIVE 标签
+auto_live_tag, AUTO LIVE 标签
+auto_live_text, 标签文字
 skill_tag, 技能标签
 skill_tag_help, 按顺序在每次技能触发时显示选中的卡牌。
 skill_effect, 技能效果

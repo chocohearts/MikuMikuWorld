@@ -114,6 +114,9 @@ player_position, プレイヤーの位置
 player_card_select, カードを選択...
 player_card_select_hint, カードのサムネイルは pjsk.moe（Moesekai）の thumbnail/chara から取得します。クリックするとこのプレイヤーのカードに設定します。
 preview_draw_skill_tag, プレビューのスキルタグを描く
+preview_draw_auto_live, プレビューのAUTO LIVEタグを描く
+auto_live_tag, AUTO LIVEタグ
+auto_live_text, タグの表記
 skill_tag, スキルタグ
 skill_tag_help, 選択したカードをスキル発動ごとに順番に表示します。
 skill_effect, スキル効果

@@ -297,6 +297,40 @@ namespace MikuMikuWorld
 				: nullptr;
 		}
 
+		// AUTO LIVE tag, replicated from the @Auto script in pjsekai-overlay-APPEND.
+		// The overlay buffer is 330x74 pixels and centered at (1704.5, 996.0) on a 1920x1080 screen.
+		constexpr float AUTO_LIVE_TAG_CENTER_X = 1704.5f;
+		constexpr float AUTO_LIVE_TAG_CENTER_Y = 996.0f;
+		constexpr float AUTO_LIVE_TAG_WIDTH = 330.0f;
+		constexpr float AUTO_LIVE_TAG_HEIGHT = 74.0f;
+		constexpr float AUTO_LIVE_TAG_START_SEC = 1.6f;
+		constexpr float AUTO_LIVE_TAG_PULSE_PERIOD_SEC = 1.25f;
+		constexpr float AUTO_LIVE_TAG_PULSE_CYCLE = 1.2f;
+
+		float evaluateAutoLiveTagAlpha(float chartTimeSec)
+		{
+			if (chartTimeSec - AUTO_LIVE_TAG_START_SEC < 0.0f)
+				return 0.0f;
+			const float phase = std::fmod((chartTimeSec - AUTO_LIVE_TAG_START_SEC) / AUTO_LIVE_TAG_PULSE_PERIOD_SEC,
+				AUTO_LIVE_TAG_PULSE_CYCLE);
+			return std::max(0.0f, std::sin(phase * 3.14159265358979323846f));
+		}
+
+		void drawAutoLiveTag(ImDrawList* drawList, float chartTimeSec, float originX, float originY, float uiScale)
+		{
+			const float alpha = evaluateAutoLiveTagAlpha(chartTimeSec);
+			if (alpha <= 0.001f)
+				return;
+
+			const Texture* texture = getHudTexture(config.pvAutoLiveText == 1 ? "autolive-en.png" : "autolive.png");
+			if (!texture)
+				return;
+
+			const float x = originX + (AUTO_LIVE_TAG_CENTER_X - AUTO_LIVE_TAG_WIDTH * 0.5f) * uiScale;
+			const float y = originY + (AUTO_LIVE_TAG_CENTER_Y - AUTO_LIVE_TAG_HEIGHT * 0.5f) * uiScale;
+			drawComboImage(drawList, *texture, x, y, AUTO_LIVE_TAG_WIDTH * uiScale, AUTO_LIVE_TAG_HEIGHT * uiScale, alpha);
+		}
+
 		void drawSkillTag(ImDrawList* drawList, const ScoreContext& context, float chartTimeSec,
 			float originX, float originY, float uiScale)
 		{
@@ -1202,7 +1236,7 @@ namespace MikuMikuWorld
 
 	void ScorePreviewWindow::drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay)
 	{
-		const bool drawHud = config.pvDrawScoreHud || config.pvDrawLifeHud || config.pvDrawCombo || config.pvDrawPerfect || config.pvDrawSkillTag;
+		const bool drawHud = config.pvDrawScoreHud || config.pvDrawLifeHud || config.pvDrawCombo || config.pvDrawPerfect || config.pvDrawSkillTag || config.pvDrawAutoLive;
 		if (!drawHud && !overlay)
 			return;
 
@@ -2156,6 +2190,7 @@ namespace MikuMikuWorld
 				ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
 				ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
 				ImGui::MenuItem(getString("preview_draw_skill_tag"), NULL, &config.pvDrawSkillTag);
+				ImGui::MenuItem(getString("preview_draw_auto_live"), NULL, &config.pvDrawAutoLive);
 				if (ImGui::BeginMenu(getString("live_mode")))
 				{
 					if (ImGui::MenuItem(getString("live_mode_solo"), nullptr, config.pvLiveMode == 0))
@@ -2703,6 +2738,8 @@ namespace MikuMikuWorld
 
 		if (config.pvDrawSkillTag)
 			drawSkillTag(drawList, context, chartTimeSec, position.x + offsetX, position.y + offsetY, uiScale);
+		if (config.pvDrawAutoLive)
+			drawAutoLiveTag(drawList, chartTimeSec, position.x + offsetX, position.y + offsetY, uiScale);
 	}
 
 	const Texture &ScorePreviewWindow::getNoteTexture()

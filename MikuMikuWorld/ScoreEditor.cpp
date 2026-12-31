@@ -583,6 +583,7 @@ namespace MikuMikuWorld
 			ImGui::MenuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
 			ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
 			ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
+			ImGui::MenuItem(getString("preview_draw_auto_live"), NULL, &config.pvDrawAutoLive);
 			
 			bool isPreviewFullScreen = isFullScreenPreview();
 			if (ImGui::MenuItem(getString("fullscreen_preview"), ToShortcutString(config.input.togglePreviewFullWindow), &isPreviewFullScreen))

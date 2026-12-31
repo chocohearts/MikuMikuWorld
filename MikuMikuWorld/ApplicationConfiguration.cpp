@@ -127,6 +127,8 @@ namespace MikuMikuWorld
 			pvDrawSkillTag = jsonIO::tryGetValue<bool>(previewObj, "draw_skill_tag", true);
 			pvSkillEffect = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_effect", 0), 0, 2);
 			pvSkillLevel = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_level", 4), 1, 4);
+			pvDrawAutoLive = jsonIO::tryGetValue<bool>(previewObj, "draw_auto_live", true);
+			pvAutoLiveText = std::clamp(jsonIO::tryGetValue<int>(previewObj, "auto_live_text", 0), 0, 1);
 			if (jsonIO::keyExists(previewObj, "skill_thumbnails") && previewObj["skill_thumbnails"].is_array())
 			{
 				pvSkillThumbnails.clear();
@@ -273,7 +275,9 @@ namespace MikuMikuWorld
 			{"draw_skill_tag", pvDrawSkillTag},
 			{"skill_effect", pvSkillEffect},
 			{"skill_level", pvSkillLevel},
-			{"skill_thumbnails", pvSkillThumbnails}
+			{"skill_thumbnails", pvSkillThumbnails},
+			{"draw_auto_live", pvDrawAutoLive},
+			{"auto_live_text", pvAutoLiveText}
 		};
 
 		config["mp4_export"] = {
@@ -401,6 +405,8 @@ namespace MikuMikuWorld
 		pvSkillEffect = 0;
 		pvSkillLevel = 4;
 		pvSkillThumbnails = getDefaultSkillThumbnails();
+		pvDrawAutoLive = true;
+		pvAutoLiveText = 0;
 
 		mp4AspectRatio = 0;
 		mp4Resolution = 1;

@@ -151,6 +151,8 @@ namespace MikuMikuWorld
 		int pvSkillEffect;
 		int pvSkillLevel;
 		std::vector<std::string> pvSkillThumbnails;
+		bool pvDrawAutoLive;
+		int pvAutoLiveText;
 
 		// MP4 export
 		int mp4AspectRatio;
