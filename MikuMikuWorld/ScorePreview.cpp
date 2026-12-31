@@ -913,6 +913,9 @@ namespace MikuMikuWorld
 			defaultTint = savedTint;
 		}
 
+		if (visibility > 0.001f)
+			feverOverlay.draw(renderer, viewProjection, visibility);
+
 		if (includeHud || overlay)
 			drawHudToBuffer(context, previewWidth, previewHeight, overlay);
 		previewBuffer.unblind();
@@ -983,6 +986,22 @@ namespace MikuMikuWorld
 			ImGui_ImplOpenGL3_RenderDrawData(&drawData);
 	}
 
+	bool ScorePreviewWindow::getFeverTimeRange(const ScoreContext& context, double& startSeconds, double& endSeconds) const
+	{
+		startSeconds = 0.0;
+		endSeconds = 0.0;
+		if (context.score.tempoChanges.empty())
+			return false;
+
+		const Fever& fever = context.score.fever;
+		if (fever.startTick < 0 || fever.endTick <= fever.startTick)
+			return false;
+
+		startSeconds = static_cast<double>(accumulateDuration(fever.startTick, TICKS_PER_BEAT, context.score.tempoChanges));
+		endSeconds = static_cast<double>(accumulateDuration(fever.endTick, TICKS_PER_BEAT, context.score.tempoChanges));
+		return endSeconds > startSeconds;
+	}
+
 	void ScorePreviewWindow::update(ScoreContext& context, Renderer* renderer)
 	{
 		const bool isWindowActive = !ImGui::IsWindowDocked() || ImGui::GetCurrentWindow()->TabId == ImGui::GetWindowDockNode()->SelectedTabId;
@@ -1034,6 +1053,11 @@ namespace MikuMikuWorld
 			context.scorePreviewDrawData.effectView.reset();
 		}
 
+		{
+			double feverStart = 0.0, feverEnd = 0.0;
+			getFeverTimeRange(context, feverStart, feverEnd);
+			feverOverlay.update(config.pvLiveMode, context.getTimeAtCurrentTick(), feverStart, feverEnd, false);
+		}
 		renderPreviewContent(context, renderer, size.x, size.y, false);
 		drawList->AddImage((ImTextureID)(size_t)previewBuffer.getTexture(), position, position + size, { 0, 1 }, { 1, 0 });
 		drawHudOverlay(context, drawList, position, size);
@@ -1391,6 +1415,7 @@ namespace MikuMikuWorld
 			warmupState.intro = mp4ExportIncludeIntro ? &mp4ExportIntro : nullptr;
 			warmupState.showAllPerfect = mp4ExportIncludeAllPerfect;
 			warmupState.showWatermark = mp4ExportIncludeWatermark;
+			feverOverlay.update(config.pvLiveMode, 0.0, 0.0, 0.0, false);
 			const int savedTick = context.currentTick;
 			context.currentTick = accumulateTicks(static_cast<float>(-mp4ExportLeadIn), TICKS_PER_BEAT, context.score.tempoChanges);
 			renderPreviewContent(context, renderer, static_cast<float>(mp4ExportWidth), static_cast<float>(mp4ExportHeight), true, warmupVisibility, &warmupState);
@@ -1409,6 +1434,11 @@ namespace MikuMikuWorld
 			context.currentTick = frameTick;
 			if (musicVideo.hasVideo())
 				musicVideo.updateSync(chartTime - (context.workingData.musicOffset + context.workingData.musicVideoOffset) / 1000.0);
+			{
+				double feverStart = 0.0, feverEnd = 0.0;
+				getFeverTimeRange(context, feverStart, feverEnd);
+				feverOverlay.update(config.pvLiveMode, chartTime, feverStart, feverEnd, true);
+			}
 			context.scorePreviewDrawData.effectView.update(context);
 			const float visibility = mp4ExportIncludeIntro ? ExportOverlay::getPlayfieldVisibility(frameTime) : 1.0f;
 			ExportOverlayDrawState overlayState{};
@@ -1700,6 +1730,14 @@ namespace MikuMikuWorld
 				ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
 				ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
 				ImGui::MenuItem(getString("preview_draw_skill_tag"), NULL, &config.pvDrawSkillTag);
+				if (ImGui::BeginMenu(getString("live_mode")))
+				{
+					if (ImGui::MenuItem(getString("live_mode_solo"), nullptr, config.pvLiveMode == 0))
+						config.pvLiveMode = 0;
+					if (ImGui::MenuItem(getString("live_mode_multi"), nullptr, config.pvLiveMode == 1))
+						config.pvLiveMode = 1;
+					ImGui::EndMenu();
+				}
 				ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
 				ImGui::Separator();
 				if (ImGui::MenuItem(getString("export_mp4"), nullptr, false, isMp4ExportAvailable() && !isMp4Exporting()))

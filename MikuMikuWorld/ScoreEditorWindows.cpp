@@ -1643,6 +1643,8 @@ namespace MikuMikuWorld
 							"judge_perfect", "judge_great", "judge_good", "judge_bad", "judge_miss", "judge_auto"
 						};
 						UI::addSelectProperty(getString("preview_judge"), config.pvJudgeType, previewJudgeTypes, arrayLength(previewJudgeTypes));
+						static const char* const liveModes[] = { "live_mode_solo", "live_mode_multi" };
+						UI::addSelectProperty(getString("live_mode"), config.pvLiveMode, liveModes, arrayLength(liveModes));
 						UI::endPropertyColumns();
 					}
 

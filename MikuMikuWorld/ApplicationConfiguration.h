@@ -135,6 +135,7 @@ namespace MikuMikuWorld
 		bool pvDrawCombo;
 		bool pvDrawPerfect;
 		int pvJudgeType;
+		int pvLiveMode;
 		bool pvDrawSkillTag;
 		int pvSkillEffect;
 		int pvSkillLevel;

@@ -227,6 +227,7 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClCompile Include="ScoreContext.cpp" />
     <ClCompile Include="ScoreEditorTimeline.cpp" />
     <ClCompile Include="ScoreEditorWindows.cpp" />
+    <ClCompile Include="FeverOverlay.cpp" />
     <ClCompile Include="ScorePreview.cpp" />
     <ClCompile Include="ScoreSerializeWindow.cpp" />
     <ClCompile Include="PjskMoeApi.cpp" />
@@ -281,6 +282,7 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClInclude Include="Particle.h" />
     <ClInclude Include="PreviewData.h" />
     <ClInclude Include="PreviewEngine.h" />
+    <ClInclude Include="FeverOverlay.h" />
     <ClInclude Include="ScorePreview.h" />
     <ClInclude Include="ScoreSerializeWindow.h" />
     <ClInclude Include="PjskMoeApi.h" />

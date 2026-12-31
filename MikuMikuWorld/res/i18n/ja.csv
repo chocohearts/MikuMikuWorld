@@ -102,6 +102,9 @@ preview_draw_life_hud, Lifeを描く
 preview_draw_combo, Comboを描く
 preview_draw_perfect, Perfect判定を描く
 preview_judge, プレビュー判定
+live_mode, ライブモード
+live_mode_solo, ひとりでライブ
+live_mode_multi, みんなでライブ
 preview_draw_skill_tag, プレビューのスキルタグを描く
 skill_tag, スキルタグ
 skill_tag_help, 選択したカードをスキル発動ごとに順番に表示します。
