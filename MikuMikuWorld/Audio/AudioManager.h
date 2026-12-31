@@ -2,6 +2,7 @@
 #include "Sound.h"
 #include <map>
 #include <vector>
+#include <deque>
 #include <array>
 #include <memory>
 
@@ -14,7 +15,9 @@ namespace Audio
 		ma_sound music;
 		ma_sound_group musicGroup;
 		ma_sound_group soundEffectsGroup;
-		std::array<SoundEffectProfile, soundEffectsProfileCount> sounds;
+		std::vector<SoundEffectProfile> sounds;
+		std::vector<std::string> soundEffectsProfileNameList;
+		std::vector<std::string> tempSoundFiles;
 		SoundPool skillSound{};
 
 		// Offset from chart time in seconds
@@ -30,9 +33,11 @@ namespace Audio
 
 		float lastPlaybackTime{};
 
+		void removeTempSoundFiles();
+
 	public:
 		SoundBuffer musicBuffer;
-		std::vector<SoundInstance> debugSounds;
+		std::deque<SoundInstance> debugSounds;
 
 		void initializeAudioEngine();
 		void uninitializeAudioEngine();
@@ -88,6 +93,9 @@ namespace Audio
 
 		size_t getSoundEffectsProfileIndex() const;
 		void setSoundEffectsProfileIndex(size_t index);
+		size_t getSoundEffectsProfileCount() const;
+		const std::vector<std::string>& getSoundEffectsProfileNames() const;
+		const std::string& getSoundEffectsProfilePath(size_t index) const;
 
 		float getLastPlaybackTime() const;
 		void setLastPlaybackTime(float time);

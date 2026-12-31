@@ -41,6 +41,25 @@ namespace MikuMikuWorld
 		context.audio.setMusicVolume(config.bgmVolume);
 		context.audio.setSoundEffectsVolume(config.seVolume);
 		context.audio.loadSoundEffects();
+		if (config.seProfileIndex < 0 || config.seProfileIndex >= static_cast<int>(context.audio.getSoundEffectsProfileCount()))
+			config.seProfileIndex = 0;
+		if (config.seProfileIndex >= static_cast<int>(Audio::soundEffectsProfileCount))
+		{
+			const std::vector<std::string>& profileNames = context.audio.getSoundEffectsProfileNames();
+			int customProfileIndex = -1;
+			for (size_t i = Audio::soundEffectsProfileCount; i < profileNames.size(); ++i)
+			{
+				if (profileNames[i] == config.seCustomFolder)
+				{
+					customProfileIndex = static_cast<int>(i);
+					break;
+				}
+			}
+
+			config.seProfileIndex = customProfileIndex >= 0 ? customProfileIndex : 0;
+		}
+		if (config.seProfileIndex >= static_cast<int>(Audio::soundEffectsProfileCount))
+			config.seCustomFolder = context.audio.getSoundEffectsProfileNames()[config.seProfileIndex];
 		context.audio.setSoundEffectsProfileIndex(config.seProfileIndex);
 
 		timeline.setDivision(config.division);
@@ -177,7 +196,7 @@ namespace MikuMikuWorld
 				config.recentFiles.erase(config.recentFiles.begin() + recentFileNotFoundDialog.removeIndex);
 		}
 
-		settingsWindow.update();
+		settingsWindow.update(context);
 		aboutDialog.update();
 		serializeWindow.update(*this, context, timeline);
 

@@ -45,13 +45,10 @@ namespace MikuMikuWorld
 		uint64_t frameCount{ 0 };
 		const int16_t* samples{ nullptr };
 		float offsetSeconds{ 0.0f };
-		float gain{ 1.0f };
 
 		std::vector<PreviewExportSound> sounds;
 		std::vector<PreviewExportSoundEvent> soundEvents;
 		std::vector<PreviewExportSEVolumeChange> seVolumeChanges;
-		// Master volume times the sound effects volume.
-		float soundEffectsGain{ 1.0f };
 	};
 
 	// Video and encoding options used for an MP4 export.

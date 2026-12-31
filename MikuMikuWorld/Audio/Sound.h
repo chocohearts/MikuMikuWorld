@@ -69,12 +69,18 @@ namespace Audio
 	MikuMikuWorld::Result decodeAudioFile(std::string filename, SoundBuffer& sound);
 	bool isSupportedFileFormat(const std::string_view& fileExtension);
 
+	// Returns the full path of the sound file in the directory, or an empty string if none exists.
+	// The file name must match soundName; any extension is accepted.
+	std::string findSoundEffectFile(const std::string& directory, std::string_view soundName);
+	bool writeWavFile(const std::string& filename, const SoundBuffer& sound);
+
 	struct SoundInstance
 	{
 		std::string name;
 		ma_sound source;
 		float lastStartTime{};
 		float lastEndTime{};
+		bool initialized{ false };
 
 		// The absolute start time in seconds
 		float absoluteStart{};
@@ -156,12 +162,14 @@ namespace Audio
 		void initialize(SoundBuffer& sound, ma_engine* engine, ma_sound_group* group, SoundFlags flags);
 		void dispose();
 
+		bool isValid() const { return initialized; }
 		std::string getName() const { return name; }
 		int getCurrentIndex() const { return currentIndex; }
 
 	private:
 		float volume{ 1.0f };
 		int currentIndex{ 0 };
+		bool initialized{ false };
 
 		std::string name{};
 	};
@@ -169,6 +177,13 @@ namespace Audio
 	struct SoundEffectProfile
 	{
 		std::string name;
+		std::string path;
 		std::map<std::string_view, std::unique_ptr<SoundPool>> pool;
+
+		SoundEffectProfile() = default;
+		SoundEffectProfile(const SoundEffectProfile&) = delete;
+		SoundEffectProfile& operator=(const SoundEffectProfile&) = delete;
+		SoundEffectProfile(SoundEffectProfile&&) noexcept = default;
+		SoundEffectProfile& operator=(SoundEffectProfile&&) noexcept = default;
 	};
 }

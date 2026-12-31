@@ -9,6 +9,9 @@
 #define DR_FLAC_IMPLEMENTATION
 #include "AudioManager.h"
 #include <execution>
+#include <filesystem>
+#include <algorithm>
+#include <chrono>
 
 #undef STB_VORBIS_HEADER_ONLY
 
@@ -37,6 +40,21 @@ namespace Audio
 					return static_cast<int>(i);
 			}
 			return -1;
+		}
+
+		std::string createTempWavPath()
+		{
+			static uint64_t counter = 0;
+			std::error_code error;
+			std::filesystem::path tempDirectory = std::filesystem::temp_directory_path(error);
+			std::string base = (error || tempDirectory.empty()) ? std::string() : tempDirectory.u8string();
+			if (base.empty())
+				base = mmw::Application::getAppDir();
+			if (!base.empty() && base.back() != '/' && base.back() != '\\')
+				base.push_back('/');
+
+			const uint64_t id = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^ (++counter * 0x9E3779B97F4A7C15ull);
+			return base + "mmw_note_se_" + std::to_string(id) + ".wav";
 		}
 	}
 
@@ -106,42 +124,152 @@ namespace Audio
 
 	void AudioManager::loadSoundEffects()
 	{
-		debugSounds.resize(soundEffectsCount * soundEffectsProfileCount);
-		
+		removeTempSoundFiles();
+		for (auto& debugSound : debugSounds)
+		{
+			if (debugSound.initialized)
+			{
+				ma_sound_uninit(&debugSound.source);
+				debugSound.initialized = false;
+			}
+		}
+		debugSounds.clear();
+		soundEffectsProfileNameList.clear();
+
+		std::vector<std::pair<std::string, std::string>> profileDirectories;
 		for (size_t index = 0; index < soundEffectsProfileCount; index++)
 		{
 			std::string path = IO::formatString("%s%s%02d/", mmw::Application::getAppDir().c_str(), "res/sound/", index + 1);
-			for (size_t i = 0; i < soundEffectsCount; ++i)
-				sounds[index].pool.emplace(std::move(SoundPoolPair(mmw::SE_NAMES[i], std::make_unique<SoundPool>())));
-			
-			std::for_each(sounds[index].pool.begin(), sounds[index].pool.end(), [&](auto& s)
-			{
-				std::string filename = path + s.first.data() + ".mp3";
-				size_t soundNameIndex = mmw::findArrayItem(s.first.data(), mmw::SE_NAMES, mmw::arrayLength(mmw::SE_NAMES));
+			profileDirectories.emplace_back(soundEffectsProfileNames[index], std::move(path));
+		}
 
-				std::string name{};
-				if (mmw::isArrayIndexInBounds(soundNameIndex, mmw::SE_NAMES))
-					name = IO::formatString("%s_%02d", mmw::SE_NAMES[soundNameIndex], index + 1);
-
-				s.second->initialize(name, filename, &engine, &soundEffectsGroup, soundEffectsFlags[soundNameIndex]);
-				s.second->setVolume(soundEffectsVolumes[soundNameIndex]);
-
-				SoundInstance& debugSound = debugSounds[soundNameIndex + (index * soundEffectsCount)];
-				debugSound.name = name;
-
+		// Each subfolder of custom/note_se/ is a custom SE profile. The folder name is the profile name.
+		const std::string customRoot = std::string(mmw::Application::getAppDir()) + "custom/note_se/";
+		std::error_code error;
 #ifdef _WIN32
-				ma_sound_init_from_file_w(&engine, IO::mbToWideStr(filename).c_str(), maSoundFlagsDecodeAsync, &soundEffectsGroup, nullptr, &debugSound.source);
+		const std::filesystem::path customRootPath(IO::mbToWideStr(customRoot));
 #else
-				ma_sound_init_from_file(&engine, filename.c_str(), maSoundFlagsDecodeAsync, &soundEffectsGroup, nullptr, &debugSound.source);
+		const std::filesystem::path customRootPath(customRoot);
 #endif
-			});
+		std::filesystem::create_directories(customRootPath, error);
+
+		std::vector<std::string> customFolderNames;
+		if (std::filesystem::is_directory(customRootPath, error))
+		{
+			for (const auto& entry : std::filesystem::directory_iterator(customRootPath, std::filesystem::directory_options::skip_permission_denied, error))
+			{
+				std::error_code entryError;
+				if (!entry.is_directory(entryError))
+					continue;
+
+				std::string folderName = entry.path().filename().u8string();
+				if (!folderName.empty())
+					customFolderNames.push_back(std::move(folderName));
+			}
+		}
+		std::sort(customFolderNames.begin(), customFolderNames.end());
+		for (const std::string& folderName : customFolderNames)
+			profileDirectories.emplace_back(folderName, customRoot + folderName + "/");
+
+		for (size_t profileIndex = 0; profileIndex < profileDirectories.size(); profileIndex++)
+		{
+			SoundEffectProfile profile{};
+			profile.name = profileDirectories[profileIndex].first;
+			profile.path = profileDirectories[profileIndex].second;
+
+			for (size_t i = 0; i < soundEffectsCount; ++i)
+			{
+				const std::string_view seName = mmw::SE_NAMES[i];
+				const std::string filename = findSoundEffectFile(profile.path, seName);
+				if (filename.empty())
+					continue;
+
+				std::string name = profileIndex < soundEffectsProfileCount
+					? IO::formatString("%s_%02d", mmw::SE_NAMES[i], profileIndex + 1)
+					: IO::formatString("%s/%s", profile.name.c_str(), mmw::SE_NAMES[i]);
+
+				auto createPool = [&](const std::string& path) -> std::unique_ptr<SoundPool>
+				{
+					auto soundPool = std::make_unique<SoundPool>();
+					soundPool->initialize(name, path, &engine, &soundEffectsGroup, soundEffectsFlags[i]);
+					if (!soundPool->isValid())
+					{
+						soundPool->dispose();
+						return nullptr;
+					}
+					return soundPool;
+				};
+
+				std::string extension = IO::File::getFileExtension(filename);
+				std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+				std::string loadFilename = filename;
+				std::unique_ptr<SoundPool> soundPool = isSupportedFileFormat(extension) ? createPool(loadFilename) : nullptr;
+
+				// Other formats (for example m4a) are decoded with FFmpeg and stored as a temporary WAV file.
+				if (!soundPool)
+				{
+					SoundBuffer buffer{};
+					if (decodeAudioFile(filename, buffer).isOk() && buffer.isValid())
+					{
+						std::string tempFilename = createTempWavPath();
+						if (writeWavFile(tempFilename, buffer))
+						{
+							tempSoundFiles.push_back(tempFilename);
+							loadFilename = tempFilename;
+							soundPool = createPool(loadFilename);
+						}
+						buffer.dispose();
+					}
+				}
+
+				if (!soundPool)
+					continue;
+
+				soundPool->setVolume(soundEffectsVolumes[i]);
+				profile.pool.emplace(seName, std::move(soundPool));
+
+				debugSounds.emplace_back();
+				SoundInstance& debugSound = debugSounds.back();
+#ifdef _WIN32
+				ma_result debugResult = ma_sound_init_from_file_w(&engine, IO::mbToWideStr(loadFilename).c_str(), maSoundFlagsDecodeAsync, &soundEffectsGroup, nullptr, &debugSound.source);
+#else
+				ma_result debugResult = ma_sound_init_from_file(&engine, loadFilename.c_str(), maSoundFlagsDecodeAsync, &soundEffectsGroup, nullptr, &debugSound.source);
+#endif
+				if (debugResult == MA_SUCCESS)
+				{
+					debugSound.initialized = true;
+					debugSound.name = name;
+				}
+				else
+				{
+					debugSounds.pop_back();
+				}
+			}
+
+			auto adjustLoop = [&](const char* seName)
+			{
+				auto it = profile.pool.find(seName);
+				if (it == profile.pool.end())
+					return;
+
+				const ma_uint64 duration = it->second->getDurationInFrames();
+				if (duration > holdSoundEffectLoopMargin * 2)
+					it->second->setLoopTime(holdSoundEffectLoopMargin, duration - holdSoundEffectLoopMargin);
+				else if (duration > 0)
+					it->second->setLoopTime(0, duration);
+			};
 
 			// Adjust hold SE loop times for gapless playback
-			ma_uint64 holdNrmDuration = sounds[index].pool[mmw::SE_CONNECT]->getDurationInFrames();
-			ma_uint64 holdCrtDuration = sounds[index].pool[mmw::SE_CRITICAL_CONNECT]->getDurationInFrames();
-			sounds[index].pool[mmw::SE_CONNECT]->setLoopTime(holdSoundEffectLoopMargin, holdNrmDuration - holdSoundEffectLoopMargin);
-			sounds[index].pool[mmw::SE_CRITICAL_CONNECT]->setLoopTime(holdSoundEffectLoopMargin, holdCrtDuration - holdSoundEffectLoopMargin);
+			adjustLoop(mmw::SE_CONNECT);
+			adjustLoop(mmw::SE_CRITICAL_CONNECT);
+
+			soundEffectsProfileNameList.push_back(profile.name);
+			sounds.push_back(std::move(profile));
 		}
+
+		if (soundEffectsProfileIndex >= sounds.size())
+			soundEffectsProfileIndex = 0;
 
 		const std::string skillSoundPath = std::string(mmw::Application::getAppDir()) + "res/sound/" + skillSoundFileName;
 		skillSound.initialize("se_live_skill", skillSoundPath, &engine, &soundEffectsGroup, NONE);
@@ -152,15 +280,41 @@ namespace Audio
 	{
 		disposeMusic();
 		skillSound.dispose();
-		for (size_t index = 0; index < soundEffectsProfileCount; index++)
+		for (auto& debugSound : debugSounds)
 		{
-			for (auto& [name, sound] : sounds[index].pool)
+			if (debugSound.initialized)
+			{
+				ma_sound_uninit(&debugSound.source);
+				debugSound.initialized = false;
+			}
+		}
+		debugSounds.clear();
+		for (auto& profile : sounds)
+		{
+			for (auto& [name, sound] : profile.pool)
 				sound->dispose();
 
-			sounds[index].pool.clear();
+			profile.pool.clear();
 		}
+		sounds.clear();
+		soundEffectsProfileNameList.clear();
 
 		ma_engine_uninit(&engine);
+		removeTempSoundFiles();
+	}
+
+	void AudioManager::removeTempSoundFiles()
+	{
+		for (const std::string& path : tempSoundFiles)
+		{
+			std::error_code error;
+#ifdef _WIN32
+			std::filesystem::remove(IO::mbToWideStr(path), error);
+#else
+			std::filesystem::remove(path, error);
+#endif
+		}
+		tempSoundFiles.clear();
 	}
 
 	mmw::Result AudioManager::loadMusic(const std::string& filename)
@@ -327,6 +481,12 @@ namespace Audio
 		resampler.config.sampleRateOut = sampleRateOut;
 
 		// Adjust timing of extendable sounds
+		if (soundEffectsProfileIndex >= sounds.size())
+		{
+			playbackSpeed = speed;
+			return;
+		}
+
 		for (auto& [name, sound] : sounds[soundEffectsProfileIndex].pool)
 		{
 			if ((sound->flags & EXTENDABLE) != 0)
@@ -344,6 +504,9 @@ namespace Audio
 
 	void AudioManager::playOneShotSound(std::string_view name)
 	{
+		if (soundEffectsProfileIndex >= sounds.size())
+			return;
+
 		if (sounds[soundEffectsProfileIndex].pool.find(name) == sounds[soundEffectsProfileIndex].pool.end())
 			return;
 
@@ -352,6 +515,9 @@ namespace Audio
 
 	void AudioManager::playSoundEffect(std::string_view name, float start, float end, float currentTime)
 	{
+		if (soundEffectsProfileIndex >= sounds.size())
+			return;
+
 		if (sounds[soundEffectsProfileIndex].pool.find(name) == sounds[soundEffectsProfileIndex].pool.end())
 			return;
 
@@ -399,20 +565,30 @@ namespace Audio
 	{
 		if (all)
 		{
-			for (size_t index = 0; index < soundEffectsProfileCount; index++)
-				for (auto& [se, sound] : sounds[index].pool)
+			for (auto& profile : sounds)
+				for (auto& [se, sound] : profile.pool)
 					sound->stopAll();
 			skillSound.stopAll();
 		}
 		else
 		{
-			sounds[soundEffectsProfileIndex].pool[mmw::SE_CONNECT]->stopAll();
-			sounds[soundEffectsProfileIndex].pool[mmw::SE_CRITICAL_CONNECT]->stopAll();
+			if (soundEffectsProfileIndex < sounds.size())
+			{
+				auto& pool = sounds[soundEffectsProfileIndex].pool;
+				auto stopSE = [&](const char* seName)
+				{
+					auto it = pool.find(seName);
+					if (it != pool.end())
+						it->second->stopAll();
+				};
+				stopSE(mmw::SE_CONNECT);
+				stopSE(mmw::SE_CRITICAL_CONNECT);
+			}
 
 			// Also stop any scheduled sounds
-			for (size_t index = 0; index < soundEffectsProfileCount; index++)
+			for (auto& profile : sounds)
 			{
-				for (auto& [se, sound] : sounds[index].pool)
+				for (auto& [se, sound] : profile.pool)
 				{
 					for (auto& instance : sound->pool)
 					{
@@ -488,6 +664,9 @@ namespace Audio
 
 	bool AudioManager::isSoundPlaying(std::string_view name) const
 	{
+		if (soundEffectsProfileIndex >= sounds.size())
+			return false;
+
 		if (sounds[soundEffectsProfileIndex].pool.find(name) == sounds[soundEffectsProfileIndex].pool.end())
 			return false;
 
@@ -501,7 +680,23 @@ namespace Audio
 
 	void AudioManager::setSoundEffectsProfileIndex(size_t index)
 	{
-		soundEffectsProfileIndex = index;
+		soundEffectsProfileIndex = index < sounds.size() ? index : 0;
+	}
+
+	size_t AudioManager::getSoundEffectsProfileCount() const
+	{
+		return sounds.size();
+	}
+
+	const std::vector<std::string>& AudioManager::getSoundEffectsProfileNames() const
+	{
+		return soundEffectsProfileNameList;
+	}
+
+	const std::string& AudioManager::getSoundEffectsProfilePath(size_t index) const
+	{
+		static const std::string empty;
+		return index < sounds.size() ? sounds[index].path : empty;
 	}
 
 	float AudioManager::getLastPlaybackTime() const

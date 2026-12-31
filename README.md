@@ -27,10 +27,42 @@ This is the `chocohearts` fork of MikuMikuWorld. It is based on [crash5band/Miku
 ### In-game-style preview
 
 - **Score Preview** with the Project SEKAI playfield, note skins (Notes 01 and Notes 02), note effects, stage, and HUD (score, life, combo, PERFECT).
+- **Live Mode:** switch between Solo Live and Multi Live.
+- **Multi Live player cards:** set a card thumbnail for each of the five player slots from pjsk.moe, choose the player position, and show the YOU tag on the local player card.
+- **FEVER types:** choose FEVER or SUPER FEVER, with rainbow FEVER effects, a SUPER FEVER frame, and smooth gauge animations.
+- **Skill tag and Auto Live tag:** show the skill tag with Skill Effect (Score Up, Life Recovery, Judgement Boost), Skill Level, card thumbnails, and the skill sound. Show the Auto Live tag with Japanese or English text.
 - **Preview options:** note speed, mirrored lanes, flick arrow animation, long note animation, multi-tap line, note effect level, note transparency, stage opacity, and stage cover.
-- **Note sound effects** with selectable SE profiles.
+- **Note sound effects** with selectable SE profiles: SE 01, SE 02, Taiko no Tatsujin Collab, and a Custom option for folders in `custom/note_se/`.
 - **2DMV playback** in the preview, synced with the music (Windows build).
 - **Fullscreen preview** (`F5`) and **full screen** (`F11`).
+
+### Custom note SFX
+
+You can use your own note sound effects. Put each custom SE profile in its own folder inside `custom/note_se/` next to `MikuMikuWorld.exe` (or next to the app on macOS). For example: `custom/note_se/My SE/`. In Settings, set **Notes SE** to **Custom**, then choose your folder in **Custom Folder**.
+
+Each folder can contain any of these files. The app looks for the file name and accepts any audio file extension, such as `.m4a`, `.mp3`, `.wav`, `.flac`, and `.ogg` (Windows build):
+
+| File name | Sound |
+| --- | --- |
+| `se_live_perfect` | Tap |
+| `se_live_flick` | Flick |
+| `se_live_connect` | Trace tick |
+| `se_live_trace` | Trace friction |
+| `se_live_long` | Hold |
+| `se_live_critical` | Critical tap |
+| `se_live_flick_critical` | Critical flick |
+| `se_live_connect_critical` | Critical trace tick |
+| `se_live_trace_critical` | Critical trace friction |
+| `se_live_long_critical` | Critical hold |
+
+If a file is missing, that note plays no sound. The app scans the folder at startup, so restart the app after you add or rename a folder.
+
+### MP4 export
+
+- Export the score preview to an H.264/AAC MP4 file with **File > Export MP4...** (Windows build).
+- **Trim range:** drag the start and end handles in the timeline to export only part of the chart. Audio notes that start before the range play from the correct offset.
+- **Aspect ratio:** use 16:9, 4:3, or 21:9, or set a custom width and height ratio.
+- Choose the resolution, frame rate, encoder, encoder speed, quality, and audio bitrate.
 
 ### Browse pjsk.moe charts
 

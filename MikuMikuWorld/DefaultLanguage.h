@@ -100,6 +100,8 @@ namespace MikuMikuWorld
 		{"lanes_opacity", "Lanes Opacity"},
 		{"video", "Video"},
 		{"notes_se", "Notes SE"},
+		{"se_custom", "Custom"},
+		{"se_custom_folder", "Custom Folder"},
 		{"visuals", "Visuals"},
 		{"preview_draw_toolbar", "Draw Preview Toolbar"},
 		{"notes_speed", "Notes Speed"},

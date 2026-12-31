@@ -94,6 +94,8 @@ lanes_opacity, 轨道不透明度
 video, 画面
 vsync_enable, 启用垂直同步
 notes_se, 音符音效
+se_custom, 自定义
+se_custom_folder, 自定义文件夹
 visuals, 视觉效果
 preview_draw_toolbar, 绘制预览工具栏
 preview_draw_score_hud, 绘制分数条

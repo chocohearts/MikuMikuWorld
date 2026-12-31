@@ -95,6 +95,8 @@ lanes_opacity, レーンの不透明度
 video, 画面
 vsync_enable, VSync（垂直同期）
 notes_se, ノーツのSE
+se_custom, カスタム
+se_custom_folder, カスタムフォルダ
 visuals, ビジュアル
 preview_draw_toolbar, プレビューツールバーを描く
 preview_draw_score_hud, スコアバーを描く

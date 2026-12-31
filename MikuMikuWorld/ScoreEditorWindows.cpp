@@ -810,7 +810,7 @@ namespace MikuMikuWorld
 						ImGui::TableSetupColumn("Play/Stop", ImGuiTableColumnFlags_WidthFixed);
 						ImGui::TableHeadersRow();
 
-						for (size_t i = 0; i < arrayLength(SE_NAMES) * Audio::soundEffectsProfileCount; i++)
+						for (size_t i = 0; i < context.audio.debugSounds.size(); i++)
 						{
 							Audio::SoundInstance& sound = context.audio.debugSounds[i];
 
@@ -1537,11 +1537,80 @@ namespace MikuMikuWorld
 		ImGui::EndPopup();
 	}
 
-	DialogResult SettingsWindow::update()
+	DialogResult SettingsWindow::update(ScoreContext& context)
 	{
 		++skillTextureFrame;
 		pollSkillBrowserLoad();
 		updateSkillDownloads();
+
+		auto drawNotesSESelector = [&]()
+		{
+			const std::vector<std::string>& profileNames = context.audio.getSoundEffectsProfileNames();
+			const size_t builtInCount = Audio::soundEffectsProfileCount;
+			const size_t customCount = profileNames.size() > builtInCount ? profileNames.size() - builtInCount : 0;
+
+			// Built-in profiles plus a Custom option. The custom folder is picked in a second dropdown.
+			std::vector<std::string> options;
+			options.reserve(builtInCount + 1);
+			for (size_t i = 0; i < builtInCount && i < profileNames.size(); ++i)
+				options.push_back(profileNames[i]);
+			if (customCount > 0)
+				options.push_back(getString("se_custom"));
+
+			int selection = config.seProfileIndex < static_cast<int>(builtInCount) ? config.seProfileIndex : static_cast<int>(builtInCount);
+			if (selection < 0 || selection >= static_cast<int>(options.size()))
+				selection = 0;
+
+			const int previousSelection = selection;
+			UI::addSelectProperty(getString("notes_se"), selection, options, static_cast<int>(options.size()));
+			if (selection != previousSelection)
+			{
+				if (selection < static_cast<int>(builtInCount))
+				{
+					config.seProfileIndex = selection;
+				}
+				else
+				{
+					int customIndex = -1;
+					if (!config.seCustomFolder.empty())
+					{
+						for (size_t i = builtInCount; i < profileNames.size(); ++i)
+						{
+							if (profileNames[i] == config.seCustomFolder)
+							{
+								customIndex = static_cast<int>(i - builtInCount);
+								break;
+							}
+						}
+					}
+					if (customIndex < 0)
+						customIndex = 0;
+
+					config.seProfileIndex = static_cast<int>(builtInCount) + customIndex;
+					config.seCustomFolder = profileNames[config.seProfileIndex];
+				}
+			}
+
+			if (config.seProfileIndex >= static_cast<int>(builtInCount) && customCount > 0)
+			{
+				std::vector<std::string> customNames(profileNames.begin() + builtInCount, profileNames.end());
+				int currentCustomIndex = config.seProfileIndex - static_cast<int>(builtInCount);
+				if (currentCustomIndex < 0 || currentCustomIndex >= static_cast<int>(customNames.size()))
+				{
+					currentCustomIndex = 0;
+					config.seProfileIndex = static_cast<int>(builtInCount);
+					config.seCustomFolder = customNames[0];
+				}
+
+				int customSelection = currentCustomIndex;
+				UI::addSelectProperty(getString("se_custom_folder"), customSelection, customNames, static_cast<int>(customNames.size()));
+				if (customSelection != currentCustomIndex)
+				{
+					config.seProfileIndex = static_cast<int>(builtInCount) + customSelection;
+					config.seCustomFolder = customNames[customSelection];
+				}
+			}
+		};
 
 		if (open)
 		{
@@ -1709,7 +1778,7 @@ namespace MikuMikuWorld
 					if (ImGui::CollapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
-						UI::addSelectProperty(getString("notes_se"), config.seProfileIndex, Audio::soundEffectsProfileNames, Audio::soundEffectsProfileCount);
+						drawNotesSESelector();
 						UI::endPropertyColumns();
 					}
 
@@ -1827,7 +1896,7 @@ namespace MikuMikuWorld
 					if (ImGui::CollapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
-						UI::addSelectProperty(getString("notes_se"), config.seProfileIndex, Audio::soundEffectsProfileNames, Audio::soundEffectsProfileCount);
+						drawNotesSESelector();
 						UI::endPropertyColumns();
 					}
 					

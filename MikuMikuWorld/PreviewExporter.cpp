@@ -12,6 +12,7 @@
 #include <limits>
 #include <mutex>
 #include <thread>
+#include <unordered_map>
 #include <utility>
 
 #if __has_include(<libavcodec/avcodec.h>) && __has_include(<libavformat/avformat.h>) && \
@@ -501,6 +502,36 @@ namespace MikuMikuWorld
 
 				std::stable_sort(preparedSoundEvents.begin(), preparedSoundEvents.end(),
 					[](const PreparedSoundEvent& left, const PreparedSoundEvent& right) { return left.startSample < right.startSample; });
+
+				// The editor keeps one voice for each looping sound effect. A hold that overlaps a running hold of the
+				// same sound extends that hold instead of starting a second sound. Merge those events the same way so
+				// the sustain continues without a gap or a doubled sound.
+				std::vector<PreparedSoundEvent> mergedSoundEvents;
+				mergedSoundEvents.reserve(preparedSoundEvents.size());
+				std::unordered_map<int, size_t> lastLoopEventBySound;
+				for (const PreparedSoundEvent& event : preparedSoundEvents)
+				{
+					const PreviewExportSound& sound = audio.sounds[event.soundIndex];
+					const bool loops = sound.loopEnd > sound.loopBegin && sound.loopEnd <= sound.frameCount;
+					if (loops && event.endSample >= 0)
+					{
+						auto active = lastLoopEventBySound.find(event.soundIndex);
+						if (active != lastLoopEventBySound.end())
+						{
+							PreparedSoundEvent& previous = mergedSoundEvents[active->second];
+							if (previous.endSample >= 0 && event.startSample < previous.endSample)
+							{
+								if (event.endSample > previous.endSample)
+									previous.endSample = event.endSample;
+								continue;
+							}
+						}
+						lastLoopEventBySound[event.soundIndex] = mergedSoundEvents.size();
+					}
+					mergedSoundEvents.push_back(event);
+				}
+				preparedSoundEvents = std::move(mergedSoundEvents);
+
 				seVolumeChanges = audio.seVolumeChanges;
 				std::sort(seVolumeChanges.begin(), seVolumeChanges.end(),
 					[](const PreviewExportSEVolumeChange& left, const PreviewExportSEVolumeChange& right) { return left.timeSeconds < right.timeSeconds; });
@@ -667,7 +698,7 @@ namespace MikuMikuWorld
 				const size_t secondIndex = static_cast<size_t>(secondFrame) * sourceAudio->channelCount + sourceChannel;
 				const float first = sourceAudio->samples[firstIndex] / 32768.0f;
 				const float second = sourceAudio->samples[secondIndex] / 32768.0f;
-				const float value = (first + (second - first) * fraction) * sourceAudio->gain;
+				const float value = first + (second - first) * fraction;
 				return std::clamp(value, -1.0f, 1.0f);
 			}
 
@@ -731,7 +762,7 @@ namespace MikuMikuWorld
 							++seVolumeCursor;
 						}
 
-						const float eventGain = audioConfig->soundEffectsGain * currentSeVolume;
+						const float eventGain = currentSeVolume;
 						for (size_t i = 0; i < activeSoundEvents.size();)
 						{
 							ActiveSoundEvent& active = activeSoundEvents[i];

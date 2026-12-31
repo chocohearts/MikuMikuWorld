@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <iterator>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1489,6 +1490,8 @@ namespace MikuMikuWorld
 
 		const Score& score = context.score;
 		std::vector<SoundEventRequest> requests;
+		// The editor plays one sound effect for each tick and sound name. Notes that hit together share it.
+		std::set<std::pair<int, std::string>> addedNoteSEs;
 
 		auto addSingleNoteSE = [&](const Note& note, double noteTime)
 		{
@@ -1508,7 +1511,7 @@ namespace MikuMikuWorld
 				return;
 
 			const std::string_view se = getNoteSE(note, score);
-			if (!se.empty())
+			if (!se.empty() && addedNoteSEs.emplace(note.tick, std::string{ se }).second)
 				requests.push_back({ se, noteTime, -1.0 });
 		};
 
@@ -1575,7 +1578,7 @@ namespace MikuMikuWorld
 			return;
 
 		const size_t profileIndex = context.audio.getSoundEffectsProfileIndex();
-		const std::string soundDir = IO::formatString("%sres/sound/%02d/", Application::getAppDir().c_str(), static_cast<int>(profileIndex + 1));
+		const std::string soundDir = context.audio.getSoundEffectsProfilePath(profileIndex);
 		std::map<std::string, int> soundIndexByName;
 		for (const SoundEventRequest& request : requests)
 		{
@@ -1585,8 +1588,8 @@ namespace MikuMikuWorld
 			{
 				int soundIndex = -1;
 				Audio::SoundBuffer buffer{};
-				const std::string soundFilename = soundDir + name + ".mp3";
-				if (Audio::decodeAudioFile(soundFilename, buffer).isOk() && buffer.isValid())
+				const std::string soundFilename = Audio::findSoundEffectFile(soundDir, name);
+				if (!soundFilename.empty() && Audio::decodeAudioFile(soundFilename, buffer).isOk() && buffer.isValid())
 				{
 					PreviewExportSound sound{};
 					sound.sampleRate = buffer.sampleRate;
@@ -1647,7 +1650,6 @@ namespace MikuMikuWorld
 			}
 		}
 
-		audio.soundEffectsGain = context.audio.getMasterVolume() * context.audio.getSoundEffectsVolume();
 		for (const SEVolumeChange& change : score.seVolumeChanges)
 		{
 			const double time = accumulateDuration(change.tick, TICKS_PER_BEAT, score.tempoChanges) + leadInSeconds;
@@ -1697,7 +1699,6 @@ namespace MikuMikuWorld
 			audio.frameCount = context.audio.musicBuffer.frameCount;
 			audio.samples = context.audio.musicBuffer.samples.get();
 			audio.offsetSeconds = static_cast<float>(leadIn + musicOffsetSec - trimStart);
-			audio.gain = context.audio.getMasterVolume() * context.audio.getMusicVolume();
 		}
 		addMp4ExportSoundEffects(context, audio, leadIn - trimStart, apStart - trimStart, includeAllPerfect);
 

@@ -140,7 +140,7 @@ namespace MikuMikuWorld
 		bool open = false;
 		bool isBackgroundChangePending = false;
 		bool isEffectProfileChangePending = false;
-		DialogResult update();
+		DialogResult update(ScoreContext& context);
 	};
 
 	class RecentFileNotFoundDialog

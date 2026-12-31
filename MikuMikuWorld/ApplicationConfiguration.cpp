@@ -170,7 +170,8 @@ namespace MikuMikuWorld
 
 		if (jsonIO::keyExists(config, "audio"))
 		{
-			seProfileIndex = jsonIO::tryGetValue<int>(config["audio"], "se_profile", 0);
+			seProfileIndex = std::max(0, jsonIO::tryGetValue<int>(config["audio"], "se_profile", 0));
+			seCustomFolder = jsonIO::tryGetValue<std::string>(config["audio"], "se_custom_folder", "");
 			masterVolume	= std::clamp(jsonIO::tryGetValue<float>(config["audio"], "master_volume", 1.0f), 0.0f, 1.0f);
 			bgmVolume		= std::clamp(jsonIO::tryGetValue<float>(config["audio"], "bgm_volume", 1.0f), 0.0f, 1.0f);
 			seVolume		= std::clamp(jsonIO::tryGetValue<float>(config["audio"], "se_volume", 1.0f), 0.0f, 1.0f);
@@ -310,6 +311,7 @@ namespace MikuMikuWorld
 
 		config["audio"] = {
 			{"se_profile", seProfileIndex},
+			{"se_custom_folder", seCustomFolder},
 			{"master_volume", masterVolume},
 			{"bgm_volume", bgmVolume},
 			{"se_volume", seVolume}
@@ -422,6 +424,7 @@ namespace MikuMikuWorld
 		mp4AudioBitRate = 192;
 
 		seProfileIndex = 0;
+		seCustomFolder = "";
 		masterVolume = 1.0f;
 		bgmVolume = 1.0f;
 		seVolume = 1.0f;

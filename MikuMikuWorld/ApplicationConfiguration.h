@@ -122,6 +122,7 @@ namespace MikuMikuWorld
 		float bgmVolume;
 		float seVolume;
 		int seProfileIndex;
+		std::string seCustomFolder;
 		bool debugEnabled;
 		bool pvMirrorScore;
 		bool pvFlickAnimation;
