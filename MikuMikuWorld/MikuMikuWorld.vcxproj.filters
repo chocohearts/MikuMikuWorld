@@ -129,6 +129,12 @@
     <ClCompile Include="ScoreEditorWindows.cpp">
       <Filter>ScoreEditor</Filter>
     </ClCompile>
+    <ClCompile Include="ScoreIssues.cpp">
+      <Filter>ScoreEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="ScoreIssuesWindow.cpp">
+      <Filter>ScoreEditor</Filter>
+    </ClCompile>
     <ClCompile Include="ScoreEditorTimeline.cpp">
       <Filter>ScoreEditor</Filter>
     </ClCompile>
@@ -372,6 +378,12 @@
       <Filter>Score\SUS</Filter>
     </ClInclude>
     <ClInclude Include="ScoreEditorWindows.h">
+      <Filter>ScoreEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="ScoreIssues.h">
+      <Filter>ScoreEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="ScoreIssuesWindow.h">
       <Filter>ScoreEditor</Filter>
     </ClInclude>
     <ClInclude Include="ScoreContext.h">

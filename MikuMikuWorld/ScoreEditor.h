@@ -3,6 +3,7 @@
 #include "ScorePreview.h"
 #include "ScoreSerializeWindow.h"
 #include "PjskMoeWindow.h"
+#include "ScoreIssuesWindow.h"
 #include "DebugEffectView.h"
 #include <future>
 
@@ -27,6 +28,7 @@ namespace MikuMikuWorld
 		AboutDialog aboutDialog{};
 		ScoreSerializeWindow serializeWindow;
 		PjskMoeWindow pjskMoeWindow{};
+		ScoreIssuesWindow issuesWindow{};
 		Effect::DebugEffectView debugEffectView{};
 
 		bool showImGuiDemoWindow{false};

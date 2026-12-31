@@ -361,3 +361,150 @@ mp4_trim_reset, リセット
 mp4_trim_hint, ハンドルをドラッグしてエクスポートする範囲を選択してください。
 mp4_trim_preview, プレビュー
 mp4_option_out_of_range, トリム範囲に含まれていません。
+
+# issues
+issues, 問題
+issues_errors, エラー
+issues_warnings, 警告
+issues_notes, 情報
+issues_error, エラー
+issues_warning, 警告
+issues_note, 情報
+issues_total, 合計
+issues_detect, 検出
+issues_auto, 自動
+issues_file_type, ファイル形式
+issues_format_sus, SUS
+issues_format_leveldata, LevelData
+issues_format_json, .json
+issues_all_categories, すべてのカテゴリ
+issues_search, 検索...
+issues_description, 説明
+issues_measure, 小節
+issues_tick, ティック
+issues_track, トラック
+issues_category, カテゴリ
+issues_select_hint, 問題を選択すると詳細が表示されます。行をダブルクリックするとタイムラインのその位置へ移動します。
+issues_no_match, 現在のフィルターに一致する問題はありません。
+issues_none, 問題は見つかりませんでした。
+issues_press_detect, 「検出」を押して譜面を確認してください。
+issues_out_of_date, 要再検出
+issues_out_of_date_tip, 前回の検出後に譜面が変更されました。「検出」を押して更新してください。
+issues_detect_tip, 選択したファイル形式で譜面のエラー・警告・情報を確認します。
+issues_auto_tip, 譜面が変更されたときに自動で再検出します。
+issues_settings_tip, 表示する問題のカテゴリを選択します。
+issues_file_type_tip, このファイル形式でエクスポートする場合の譜面を確認します。
+issues_categories, カテゴリ
+issues_category_structure, 構造
+issues_category_metadata, メタデータ
+issues_category_events, イベント
+issues_category_notes, ノーツ
+issues_category_format, 形式
+issue_no_notes, 譜面にノーツがありません
+issue_no_notes_detail, この譜面にはまだノーツがありません。エクスポートする前にノーツを追加してください。
+issue_no_time_signature, 譜面に拍子がありません
+issue_no_time_signature_detail, 小節を計算するには拍子が少なくとも 1 つ必要です。
+issue_time_signature_missing_initial, 0 小節目に拍子がありません
+issue_time_signature_missing_initial_detail, 0 小節目に拍子を追加して、譜面の開始拍子を決めてください。
+issue_title_empty, 曲名が空です
+issue_title_empty_detail, 譜面プロパティで曲名を設定してください。
+issue_designer_empty, 譜面作者が空です
+issue_designer_empty_detail, 譜面プロパティで譜面作者を設定してください。
+issue_music_file_empty, 音楽ファイルが設定されていません
+issue_music_file_empty_detail, プレビューで音声を再生するには、譜面プロパティで音楽ファイルを設定してください。
+issue_difficulty_empty, 難易度が設定されていません
+issue_difficulty_empty_detail, .json エクスポートは難易度名を書き込みます。譜面プロパティで設定してください。
+issue_music_id_empty, 楽曲 ID が設定されていません
+issue_music_id_empty_detail, .json エクスポートは MusicId を書き込みます。譜面プロパティで設定してください。
+issue_note_tick_negative, ノーツがティック 0 より前にあります
+issue_note_tick_negative_detail, ノーツはティック 0 以降に配置してください。
+issue_note_lane_out_of_range, ノーツのレーン %d がレーン 1-12 の範囲外です
+issue_note_lane_out_of_range_detail, ノーツをプレイフィールド内に移動してください。レーンは 1 から 12 です。
+issue_note_width_out_of_range, ノーツの幅 %d が 1-12 の範囲外です
+issue_note_width_out_of_range_detail, ノーツの幅は 1 から 12 レーンの間で設定してください。
+issue_note_out_of_bounds, ノーツがレーン 12 を超えています
+issue_note_out_of_bounds_detail, ノーツはレーン %d-%d を覆っています。左に移動するか幅を狭めてください。
+issue_note_invalid_speed_ratio, ノーツの速度倍率が無効です
+issue_note_invalid_speed_ratio_detail, ノーツの速度倍率は 0 より大きい有限の数値にしてください。
+issue_notes_overlap, ティック %d のレーン %d-%d でノーツが重なっています
+issue_notes_overlap_detail, ティック %d で 2 つのノーツがレーン %d-%d を共有しています。片方を移動または削除してください。
+issue_hold_missing_note, ホールドの開始または終了ノーツがありません
+issue_hold_missing_note_detail, ホールドが存在しないノーツを参照しています。このホールドはエクスポートできません。
+issue_hold_empty, ホールドの終了が開始より前にあります
+issue_hold_empty_detail, ホールドの終了ティックは開始ティックより後にしてください。
+issue_hold_step_missing, ホールド中間ノーツが見つかりません
+issue_hold_step_missing_detail, ホールド中間が存在しないノーツを参照しています。
+issue_hold_step_outside, ホールド中間がホールド範囲外にあります
+issue_hold_step_outside_detail, ホールド中間はホールドの開始と終了の間に配置してください。
+issue_hold_duplicate_tick, ホールドに同じティックの点が 2 つあります
+issue_hold_duplicate_tick_detail, 開始・中間・終了が同じティックにあると長さ 0 の区間になります。片方を移動してください。
+issue_hold_mixed_critical, ホールド内でクリティカルの状態が混在しています
+issue_hold_mixed_critical_detail, ホールド内のすべてのノーツは開始ノーツと同じクリティカル状態にしてください。
+issue_hold_critical_end, クリティカルホールドの終了もクリティカルにしてください
+issue_hold_critical_end_detail, クリティカルで始まるホールドは、終了ノーツもクリティカルである必要があります。
+issue_hold_critical_release, 非クリティカルホールドの終了がクリティカルです
+issue_hold_critical_release_detail, 終了ノーツをクリティカルにできるのは、開始がクリティカルか、終了がフリックまたはトレースノーツの場合だけです。
+issue_hold_start_flick_sus, ホールド開始のフリックは SUS にエクスポートされません
+issue_hold_start_flick_sus_detail, SUS はホールドの始点にフリックを持てません。ホールド開始からフリックを外してください。
+issue_hold_start_flick_leveldata, LevelData ではホールド開始をフリックにできません
+issue_hold_start_flick_leveldata_detail, LevelData はホールドの始点のフリックに対応していません。
+issue_hold_guide_mismatch, ガイドホールドの端点がガイドではありません
+issue_hold_guide_mismatch_detail, ガイドホールドの両端はガイドノーツにしてください。
+issue_no_bpm, 譜面に BPM 変更がありません
+issue_no_bpm_detail, ティック 0 に BPM 変更を追加してください。ない場合、エクスポートでは既定のテンポが使われます。
+issue_bpm_invalid, BPM %g が無効です
+issue_bpm_invalid_detail, BPM は %g から %g の間にしてください。
+issue_bpm_first, 最初の BPM 変更がティック 0 にありません
+issue_bpm_first_detail, 譜面の最初からテンポを決めるため、ティック 0 に BPM 変更を追加してください。
+issue_bpm_negative_tick, BPM 変更がティック 0 より前にあります
+issue_bpm_negative_tick_detail, BPM 変更をティック 0 以降に移動してください。
+issue_hispeed_invalid, ハイスピード %g が無効です
+issue_hispeed_invalid_detail, ハイスピードは 0 より大きい有限の数値にしてください。
+issue_hispeed_negative_tick, ハイスピード変更がティック 0 より前にあります
+issue_hispeed_negative_tick_detail, ハイスピード変更をティック 0 以降に移動してください。
+issue_sevolume_invalid, SE 音量 %g が無効です
+issue_sevolume_invalid_detail, SE 音量は有限の数値にしてください。
+issue_sevolume_out_of_range, SE 音量 %g が 0-1 の範囲外です
+issue_sevolume_out_of_range_detail, SE 音量は 0 から 1 の間にしてください。
+issue_sevolume_negative_tick, SE 音量変更がティック 0 より前にあります
+issue_sevolume_negative_tick_detail, SE 音量変更をティック 0 以降に移動してください。
+issue_judge_invalid, 判定タイプ %d が無効です
+issue_judge_invalid_detail, 判定タイプは 0 から %d の間にしてください。
+issue_judge_negative_tick, 判定タイプ変更がティック 0 より前にあります
+issue_judge_negative_tick_detail, 判定タイプ変更をティック 0 以降に移動してください。
+issue_event_duplicate, 同じティックに複数の変更があります
+issue_event_duplicate_detail, 同じ種類の変更は 1 ティックに 1 つだけ有効です。余分な変更を削除してください。
+issue_skill_negative_tick, スキル発動がティック 0 より前にあります
+issue_skill_negative_tick_detail, スキル発動をティック 0 以降に移動してください。
+issue_skill_duplicate, 同じティックに複数のスキル発動があります
+issue_skill_duplicate_detail, スキル発動は 1 ティックに 1 つだけ有効です。余分な発動を削除してください。
+issue_fever_invalid, FEVER の終了が開始より前にあります
+issue_fever_invalid_detail, FEVER の終了ティックは開始ティックより後にしてください。
+issue_fever_incomplete, FEVER に開始または終了の片方しかありません
+issue_fever_incomplete_detail, FEVER の開始と終了の両方を設定してください。
+issue_fever_invalid_tick, FEVER の位置が無効です
+issue_fever_invalid_tick_detail, FEVER の開始と終了はティック 0 以降にしてください。
+issue_time_signature_invalid, 拍子 %d/%d が無効です
+issue_time_signature_invalid_detail, 分子は 1 から 32、分母は 64 以下の 2 の累乗にしてください。
+issue_sus_slide_overflow, SUS で重なり合うホールドが多すぎます
+issue_sus_slide_overflow_detail, SUS のスライドチャンネルは 1 譜面に 36 本です。ティック %d のホールドが最初に空きチャンネルを確保できません。重なっているホールドやガイドを短くするか削除してください。
+issue_sus_too_many_bpms, SUS の BPM の種類が多すぎます
+issue_sus_too_many_bpms_detail, SUS に保存できる BPM は最大 %d 種類です。この譜面には %d 種類あります。
+issue_sus_judge_not_exported, 判定タイプ変更は SUS にエクスポートされません
+issue_sus_judge_not_exported_detail, SUS には判定タイプ変更の項目がないため、エクスポート時に失われます。
+issue_json_skill_not_exported, スキル発動は .json にエクスポートされません
+issue_json_skill_not_exported_detail, .json にはスキル発動の項目がないため、エクスポート時に失われます。
+issue_json_fever_not_exported, FEVER は .json にエクスポートされません
+issue_json_fever_not_exported_detail, .json には FEVER の項目がないため、エクスポート時に FEVER の範囲が失われます。
+issue_leveldata_speed_ratio, ノーツの速度倍率は LevelData にエクスポートされません
+issue_leveldata_speed_ratio_detail, LevelData にはノーツの速度倍率の項目がありません。エクスポート時は通常の速度になります。
+issue_leveldata_time_signature, 拍子は LevelData にエクスポートされません
+issue_leveldata_time_signature_detail, LevelData はノーツの位置を拍で保存し、拍子変更は保持しません。
+issue_leveldata_se_volume, SE 音量変更は LevelData にエクスポートされません
+issue_leveldata_se_volume_detail, LevelData には SE 音量変更の項目がないため、エクスポート時に失われます。
+issue_leveldata_judge, 判定タイプ変更は LevelData にエクスポートされません
+issue_leveldata_judge_detail, LevelData には判定タイプ変更の項目がないため、エクスポート時に失われます。
+issue_leveldata_skill, スキル発動は LevelData にエクスポートされません
+issue_leveldata_skill_detail, LevelData にはスキル発動の項目がないため、エクスポート時に失われます。
+issue_leveldata_fever, FEVER は LevelData にエクスポートされません
+issue_leveldata_fever_detail, LevelData には FEVER の項目がないため、エクスポート時に FEVER の範囲が失われます。

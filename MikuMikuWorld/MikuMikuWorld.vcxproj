@@ -227,6 +227,8 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClCompile Include="ScoreContext.cpp" />
     <ClCompile Include="ScoreEditorTimeline.cpp" />
     <ClCompile Include="ScoreEditorWindows.cpp" />
+    <ClCompile Include="ScoreIssues.cpp" />
+    <ClCompile Include="ScoreIssuesWindow.cpp" />
     <ClCompile Include="FeverOverlay.cpp" />
     <ClCompile Include="ScorePreview.cpp" />
     <ClCompile Include="ScoreSerializeWindow.cpp" />
@@ -319,6 +321,8 @@ xcopy "$(ProjectDir)..\Depends\ffmpeg\dll\*.dll" "$(OutDir)" /Y</Command>
     <ClInclude Include="ScoreContext.h" />
     <ClInclude Include="ScoreEditorTimeline.h" />
     <ClInclude Include="ScoreEditorWindows.h" />
+    <ClInclude Include="ScoreIssues.h" />
+    <ClInclude Include="ScoreIssuesWindow.h" />
     <ClInclude Include="ScoreStats.h" />
     <ClInclude Include="Sonolus.h" />
     <ClInclude Include="SonolusSerializer.h" />

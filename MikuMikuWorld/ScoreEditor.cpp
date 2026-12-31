@@ -272,6 +272,13 @@ namespace MikuMikuWorld
 		}
 		ImGui::End();
 
+		ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_CLIPBOARD_LIST, "issues"), NULL, ImGuiWindowFlags_Static))
+		{
+			issuesWindow.update(context, timeline);
+		}
+		ImGui::End();
+
 #ifdef _DEBUG
 		if (showImGuiDemoWindow)
 			ImGui::ShowDemoWindow(&showImGuiDemoWindow);
@@ -307,6 +314,7 @@ namespace MikuMikuWorld
 		context.waveformL.clear();
 		context.waveformR.clear();
 		context.clearSelection();
+		issuesWindow.reset();
 
 		// New score; nothing to save
 		context.upToDate = true; 

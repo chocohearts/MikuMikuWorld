@@ -364,3 +364,150 @@ mp4_trim_reset, 重置
 mp4_trim_hint, 拖动滑块选择要导出的部分。
 mp4_trim_preview, 预览
 mp4_option_out_of_range, 不在裁剪范围内。
+
+# issues
+issues, 问题
+issues_errors, 错误
+issues_warnings, 警告
+issues_notes, 提示
+issues_error, 错误
+issues_warning, 警告
+issues_note, 提示
+issues_total, 总计
+issues_detect, 检测
+issues_auto, 自动
+issues_file_type, 文件类型
+issues_format_sus, SUS
+issues_format_leveldata, LevelData
+issues_format_json, .json
+issues_all_categories, 所有类别
+issues_search, 搜索...
+issues_description, 说明
+issues_measure, 小节
+issues_tick, Tick
+issues_track, 轨道
+issues_category, 类别
+issues_select_hint, 选择一个问题以查看详情。双击一行可跳转到时间线中的对应位置。
+issues_no_match, 没有符合当前筛选条件的问题。
+issues_none, 未发现问题。
+issues_press_detect, 点击“检测”检查谱面。
+issues_out_of_date, 需要重新检测
+issues_out_of_date_tip, 上次检测后谱面已更改。点击“检测”刷新。
+issues_detect_tip, 按所选文件类型检查谱面的错误、警告和提示。
+issues_auto_tip, 谱面更改时自动重新检测。
+issues_settings_tip, 选择要显示的问题类别。
+issues_file_type_tip, 按导出为此文件类型时的结果检查谱面。
+issues_categories, 类别
+issues_category_structure, 结构
+issues_category_metadata, 元数据
+issues_category_events, 事件
+issues_category_notes, 音符
+issues_category_format, 格式
+issue_no_notes, 谱面没有音符
+issue_no_notes_detail, 谱面还没有音符。请在导出前添加音符。
+issue_no_time_signature, 谱面没有拍号
+issue_no_time_signature_detail, 计算小节至少需要一个拍号。
+issue_time_signature_missing_initial, 第 0 小节没有拍号
+issue_time_signature_missing_initial_detail, 请在第 0 小节添加拍号，让谱面有明确的起始小节长度。
+issue_title_empty, 曲名为空
+issue_title_empty_detail, 请在谱面属性中设置曲名。
+issue_designer_empty, 谱面作者为空
+issue_designer_empty_detail, 请在谱面属性中设置谱面作者。
+issue_music_file_empty, 未设置音乐文件
+issue_music_file_empty_detail, 请在谱面属性中设置音乐文件，以便预览时播放音频。
+issue_difficulty_empty, 未设置难度
+issue_difficulty_empty_detail, .json 导出会写入难度名称。请在谱面属性中设置。
+issue_music_id_empty, 未设置乐曲 ID
+issue_music_id_empty_detail, .json 导出会写入 MusicId。请在谱面属性中设置。
+issue_note_tick_negative, 音符位于 Tick 0 之前
+issue_note_tick_negative_detail, 音符必须放在 Tick 0 或之后。
+issue_note_lane_out_of_range, 音符轨道 %d 超出轨道 1-12
+issue_note_lane_out_of_range_detail, 请把音符移到游玩区域内。轨道编号为 1 到 12。
+issue_note_width_out_of_range, 音符宽度 %d 超出 1-12
+issue_note_width_out_of_range_detail, 音符宽度必须在 1 到 12 个轨道之间。
+issue_note_out_of_bounds, 音符超出轨道 12
+issue_note_out_of_bounds_detail, 音符覆盖轨道 %d-%d。请向左移动或减小宽度。
+issue_note_invalid_speed_ratio, 音符速度倍率无效
+issue_note_invalid_speed_ratio_detail, 音符速度倍率必须是大于 0 的有限数值。
+issue_notes_overlap, 在 Tick %d 的轨道 %d-%d 上音符重叠
+issue_notes_overlap_detail, Tick %d 上的两个音符共用轨道 %d-%d。请移动或删除其中一个。
+issue_hold_missing_note, 长按缺少开始或结束音符
+issue_hold_missing_note_detail, 长按引用了谱面中不存在的音符，无法导出该长按。
+issue_hold_empty, 长按结束不晚于开始
+issue_hold_empty_detail, 长按结束 Tick 必须大于开始 Tick。
+issue_hold_step_missing, 长按中间音符缺失
+issue_hold_step_missing_detail, 长按中间引用了谱面中不存在的音符。
+issue_hold_step_outside, 长按中间超出长按范围
+issue_hold_step_outside_detail, 长按中间必须放在长按开始和结束之间。
+issue_hold_duplicate_tick, 长按有两个点位于同一 Tick
+issue_hold_duplicate_tick_detail, 开始、中间和结束位于同一 Tick 会形成空段。请移动其中一个。
+issue_hold_mixed_critical, 长按内音符的 Critical 状态不一致
+issue_hold_mixed_critical_detail, 长按内的所有音符必须与开始音符具有相同的 Critical 状态。
+issue_hold_critical_end, Critical 长按必须保持 Critical 到结束
+issue_hold_critical_end_detail, 以 Critical 开始的长按需要 Critical 结束音符。
+issue_hold_critical_release, 非 Critical 长按的结束为 Critical
+issue_hold_critical_release_detail, 只有当长按开始为 Critical，或结束为滑键/轨迹音符时，结束音符才能是 Critical。
+issue_hold_start_flick_sus, 长按开始的滑键不会导出到 SUS
+issue_hold_start_flick_sus_detail, SUS 的长按起点不支持滑键。请移除长按开始的滑键。
+issue_hold_start_flick_leveldata, LevelData 中长按开始不能是滑键
+issue_hold_start_flick_leveldata_detail, LevelData 不支持长按起点的滑键。
+issue_hold_guide_mismatch, 引导长按的端点不是引导音符
+issue_hold_guide_mismatch_detail, 引导长按的两个端点都必须是引导音符。
+issue_no_bpm, 谱面没有 BPM 变更
+issue_no_bpm_detail, 请在 Tick 0 添加 BPM 变更。否则导出会使用默认速度。
+issue_bpm_invalid, BPM %g 无效
+issue_bpm_invalid_detail, BPM 必须在 %g 到 %g 之间。
+issue_bpm_first, 第一个 BPM 变更不在 Tick 0
+issue_bpm_first_detail, 请在 Tick 0 添加 BPM 变更，让谱面从一开始就有速度。
+issue_bpm_negative_tick, BPM 变更位于 Tick 0 之前
+issue_bpm_negative_tick_detail, 请把 BPM 变更移到 Tick 0 或之后。
+issue_hispeed_invalid, 流速 %g 无效
+issue_hispeed_invalid_detail, 流速必须是大于 0 的有限数值。
+issue_hispeed_negative_tick, 流速变更位于 Tick 0 之前
+issue_hispeed_negative_tick_detail, 请把流速变更移到 Tick 0 或之后。
+issue_sevolume_invalid, SE 音量 %g 无效
+issue_sevolume_invalid_detail, SE 音量必须是有限数值。
+issue_sevolume_out_of_range, SE 音量 %g 超出 0-1
+issue_sevolume_out_of_range_detail, 请把 SE 音量保持在 0 到 1 之间。
+issue_sevolume_negative_tick, SE 音量变更位于 Tick 0 之前
+issue_sevolume_negative_tick_detail, 请把 SE 音量变更移到 Tick 0 或之后。
+issue_judge_invalid, 判定类型 %d 无效
+issue_judge_invalid_detail, 判定类型必须在 0 到 %d 之间。
+issue_judge_negative_tick, 判定类型变更位于 Tick 0 之前
+issue_judge_negative_tick_detail, 请把判定类型变更移到 Tick 0 或之后。
+issue_event_duplicate, 同一 Tick 有多个变更
+issue_event_duplicate_detail, 同一类型的变更在同一个 Tick 只能有一个生效。请删除多余的变更。
+issue_skill_negative_tick, 技能触发位于 Tick 0 之前
+issue_skill_negative_tick_detail, 请把技能触发移到 Tick 0 或之后。
+issue_skill_duplicate, 同一 Tick 有多个技能触发
+issue_skill_duplicate_detail, 同一个 Tick 只能有一个技能触发。请删除多余的触发。
+issue_fever_invalid, FEVER 结束不晚于开始
+issue_fever_invalid_detail, FEVER 结束 Tick 必须大于开始 Tick。
+issue_fever_incomplete, FEVER 只有开始或只有结束
+issue_fever_incomplete_detail, 请同时设置 FEVER 的开始和结束。
+issue_fever_invalid_tick, FEVER 位置无效
+issue_fever_invalid_tick_detail, FEVER 的开始和结束必须在 Tick 0 或之后。
+issue_time_signature_invalid, 拍号 %d/%d 无效
+issue_time_signature_invalid_detail, 分子必须在 1 到 32 之间，分母必须是 64 以内的 2 的幂。
+issue_sus_slide_overflow, SUS 中重叠的长按过多
+issue_sus_slide_overflow_detail, SUS 每个谱面有 36 条滑条通道。Tick %d 的长按是第一个没有空闲通道的长按。请缩短或删除重叠的长按或引导。
+issue_sus_too_many_bpms, SUS 的 BPM 种类过多
+issue_sus_too_many_bpms_detail, SUS 最多能保存 %d 种 BPM。当前谱面有 %d 种。
+issue_sus_judge_not_exported, 判定类型变更不会导出到 SUS
+issue_sus_judge_not_exported_detail, SUS 没有判定类型变更字段，导出时会丢失。
+issue_json_skill_not_exported, 技能触发不会导出到 .json
+issue_json_skill_not_exported_detail, .json 没有技能触发字段，导出时会丢失。
+issue_json_fever_not_exported, FEVER 不会导出到 .json
+issue_json_fever_not_exported_detail, .json 没有 FEVER 字段，导出时会丢失 FEVER 范围。
+issue_leveldata_speed_ratio, 音符速度倍率不会导出到 LevelData
+issue_leveldata_speed_ratio_detail, LevelData 没有音符速度倍率字段。导出时音符保持普通速度。
+issue_leveldata_time_signature, 拍号不会导出到 LevelData
+issue_leveldata_time_signature_detail, LevelData 以拍为单位保存音符位置，不保留拍号变更。
+issue_leveldata_se_volume, SE 音量变更不会导出到 LevelData
+issue_leveldata_se_volume_detail, LevelData 没有 SE 音量变更字段，导出时会丢失。
+issue_leveldata_judge, 判定类型变更不会导出到 LevelData
+issue_leveldata_judge_detail, LevelData 没有判定类型变更字段，导出时会丢失。
+issue_leveldata_skill, 技能触发不会导出到 LevelData
+issue_leveldata_skill_detail, LevelData 没有技能触发字段，导出时会丢失。
+issue_leveldata_fever, FEVER 不会导出到 LevelData
+issue_leveldata_fever_detail, LevelData 没有 FEVER 字段，导出时会丢失 FEVER 范围。

@@ -309,6 +309,7 @@ namespace MikuMikuWorld
 		void nextTick(ScoreContext& context);
 		int roundTickDown(int tick, int division);
 		void focusCursor(int cursorTick, Direction direction);
+		void scrollToTick(int tick);
 
 		constexpr inline TimelineMode getMode() const { return currentMode; }
 		void changeMode(TimelineMode mode, EditArgs& edit);

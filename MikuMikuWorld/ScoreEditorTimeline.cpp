@@ -323,6 +323,15 @@ namespace MikuMikuWorld
 		}
 	}
 
+	void ScoreEditorTimeline::scrollToTick(int tick)
+	{
+		tick = std::max(0, tick);
+		const float tickPos = tickToPosition(tick);
+		const float timelineOffset = size.y * (1.0f - config.cursorPositionThreshold);
+		offset = std::max(minOffset, tickPos + timelineOffset);
+		visualOffset = offset;
+	}
+
 	void ScoreEditorTimeline::updateScrollbar()
 	{
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
