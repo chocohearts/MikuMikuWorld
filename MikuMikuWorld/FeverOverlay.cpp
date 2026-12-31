@@ -319,7 +319,8 @@ namespace MikuMikuWorld
 		}
 
 		// The fever starts at the fever tag end and lasts for the reference fever time. The rainbow frame
-		// then fades out over 0.25 seconds, like the gauge.
+		// fades in over 0.25 seconds at the fever start and fades out over 0.25 seconds after the fever ends,
+		// like the gauge.
 		localTime = chartTimeSeconds - feverEndSeconds;
 		const double feverFadeEndSeconds = FEVER_DURATION_SECONDS + GAUGE_FADE_SECONDS;
 		if (localTime < 0.0 || localTime >= feverFadeEndSeconds)
@@ -328,7 +329,9 @@ namespace MikuMikuWorld
 		inFever = true;
 		loadAssets();
 
-		frameAlpha = static_cast<float>(std::clamp((feverFadeEndSeconds - localTime) / GAUGE_FADE_SECONDS, 0.0, 1.0));
+		const float frameFadeIn = static_cast<float>(localTime / GAUGE_FADE_SECONDS);
+		const float frameFadeOut = static_cast<float>((feverFadeEndSeconds - localTime) / GAUGE_FADE_SECONDS);
+		frameAlpha = std::clamp(std::min(frameFadeIn, frameFadeOut), 0.0f, 1.0f);
 
 		const int mode = feverType == FeverTypeSuper ? FeverTypeSuper : FeverTypeFever;
 		if (loadedBannerMode != mode)
@@ -455,7 +458,7 @@ namespace MikuMikuWorld
 			drawAdditiveQuad(superFrame.getTexture(), screenPositions, color);
 
 		// Rainbow frame: the rainbow gradient shows through the white frame shape and turns over time.
-		// It fades out over 0.25 seconds after the fever ends.
+		// It fades in over 0.25 seconds at the fever start and fades out over 0.25 seconds after it ends.
 		const int feverShaderIndex = ResourceManager::getShader("fever");
 		if (frameTexture != 0 && rainbowTexture != 0 && feverShaderIndex != -1)
 		{

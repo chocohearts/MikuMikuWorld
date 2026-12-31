@@ -58,7 +58,7 @@ namespace MikuMikuWorld
 		// feverStartSeconds and feverEndSeconds are the start and end of the fever tag: the FEVER CHANCE
 		// gauge fades in over 0.25 seconds from the tag start, stays until the tag end, and then fades out
 		// over 0.25 seconds. The fever starts at the tag end with the selected fever type, and its rainbow
-		// frame fades out over 0.25 seconds after the fever ends.
+		// frame fades in over 0.25 seconds from the fever start and fades out over 0.25 seconds after the fever ends.
 		// gaugeProgress is the part of the notes in the fever tag that has been hit (0..1), including long
 		// note ticks; the gauge fills to the selected fever mark as it grows. In SUPER FEVER mode the gauge
 		// flashes once when it reaches the FEVER! mark. A tag with end <= start hides the overlay.
