@@ -351,3 +351,11 @@ mp4_audio_bitrate, 音频码率
 mp4_summary_output, 输出
 mp4_summary_duration, 时长
 mp4_frames, 帧
+mp4_trim, 裁剪
+mp4_trim_start, 开始
+mp4_trim_end, 结束
+mp4_trim_length, 时长
+mp4_trim_reset, 重置
+mp4_trim_hint, 拖动滑块选择要导出的部分。
+mp4_trim_preview, 预览
+mp4_option_out_of_range, 不在裁剪范围内。

@@ -551,6 +551,220 @@ namespace MikuMikuWorld
 			return timeline;
 		}
 
+		std::string formatMp4TrimTime(double seconds)
+		{
+			if (!std::isfinite(seconds) || seconds < 0.0)
+				seconds = 0.0;
+			const int centiseconds = static_cast<int>(std::llround(seconds * 100.0));
+			return IO::formatString("%02d:%02d.%02d", centiseconds / 6000, (centiseconds / 100) % 60, centiseconds % 100);
+		}
+
+		// Visual trim bar for the MP4 export. It shows the music waveform and the note positions of the
+		// full preview, with draggable handles that select the exported range.
+		void drawMp4ExportTrimControl(const ScoreContext& context, const Mp4ExportTimeline& timeline, double minTrimSpan,
+			double& trimStart, double& trimEnd, double& previewTime, double frameStep, int& dragMode, double& dragOffset)
+		{
+			const double fullDuration = std::isfinite(timeline.duration) && timeline.duration > 0.0 ? timeline.duration : 0.0;
+			const double musicOffsetSec = static_cast<double>(context.workingData.musicOffset) / 1000.0;
+
+			ImGui::TextUnformatted(getString("mp4_trim"));
+			ImGui::SameLine();
+			ImGui::BeginDisabled(fullDuration <= 0.0 || (trimStart <= 0.0 && trimEnd >= fullDuration));
+			if (ImGui::SmallButton(getString("mp4_trim_reset")))
+			{
+				trimStart = 0.0;
+				trimEnd = fullDuration;
+				previewTime = 0.0;
+				dragMode = 0;
+				dragOffset = 0.0;
+			}
+			ImGui::EndDisabled();
+
+			ImGui::Text("%s: %s", getString("mp4_trim_start"), formatMp4TrimTime(trimStart).c_str());
+			ImGui::SameLine();
+			ImGui::Text("%s: %s", getString("mp4_trim_end"), formatMp4TrimTime(trimEnd).c_str());
+			ImGui::SameLine();
+			ImGui::Text("%s: %s", getString("mp4_trim_length"), formatMp4TrimTime(std::max(0.0, trimEnd - trimStart)).c_str());
+
+			const float barWidth = ImGui::GetContentRegionAvail().x;
+			constexpr float barHeight = 64.0f;
+			const ImVec2 barMin = ImGui::GetCursorScreenPos();
+			const ImVec2 barMax{ barMin.x + barWidth, barMin.y + barHeight };
+			ImGui::InvisibleButton("##mp4_trim_bar", ImVec2(barWidth, barHeight), ImGuiButtonFlags_NoNavFocus);
+			const bool barHovered = ImGui::IsItemHovered();
+			const bool barActive = ImGui::IsItemActive();
+
+			auto timeToX = [&](double time) -> float
+			{
+				if (fullDuration <= 0.0)
+					return barMin.x;
+				return barMin.x + static_cast<float>(std::clamp(time / fullDuration, 0.0, 1.0)) * barWidth;
+			};
+			auto xToTime = [&](float x) -> double
+			{
+				if (barWidth <= 0.0f || fullDuration <= 0.0)
+					return 0.0;
+				return std::clamp(static_cast<double>(x - barMin.x) / barWidth, 0.0, 1.0) * fullDuration;
+			};
+
+			const double minSpan = std::min(fullDuration, std::max(0.0, minTrimSpan));
+			float startX = timeToX(trimStart);
+			float endX = timeToX(trimEnd);
+			auto updatePreviewTime = [&]()
+			{
+				previewTime = dragMode == 2 ? std::max(trimStart, trimEnd - std::max(0.0, frameStep)) : trimStart;
+			};
+			const float mouseX = ImGui::GetMousePos().x;
+			constexpr float handleHalfWidth = 4.0f;
+			constexpr float grabRadius = 10.0f;
+
+			if (fullDuration > 0.0)
+			{
+				if (ImGui::IsItemActivated())
+				{
+					const double mouseTime = xToTime(mouseX);
+					const float startDistance = std::abs(mouseX - startX);
+					const float endDistance = std::abs(mouseX - endX);
+					if (startDistance <= grabRadius && startDistance <= endDistance)
+						dragMode = 1;
+					else if (endDistance <= grabRadius)
+						dragMode = 2;
+					else if (mouseX > startX && mouseX < endX)
+					{
+						dragMode = 3;
+						dragOffset = mouseTime - trimStart;
+					}
+					else
+						dragMode = mouseX < startX ? 1 : 2;
+					updatePreviewTime();
+				}
+
+				if (barActive && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+				{
+					const double mouseTime = xToTime(mouseX);
+					if (dragMode == 1)
+						trimStart = std::clamp(mouseTime, 0.0, std::max(0.0, trimEnd - minSpan));
+					else if (dragMode == 2)
+						trimEnd = std::clamp(mouseTime, std::min(fullDuration, trimStart + minSpan), fullDuration);
+					else if (dragMode == 3)
+					{
+						const double span = trimEnd - trimStart;
+						const double newStart = std::clamp(mouseTime - dragOffset, 0.0, std::max(0.0, fullDuration - span));
+						trimStart = newStart;
+						trimEnd = newStart + span;
+					}
+					updatePreviewTime();
+				}
+				if (ImGui::IsItemDeactivated())
+					dragMode = 0;
+			}
+
+			startX = timeToX(trimStart);
+			endX = timeToX(trimEnd);
+
+			int hoverHandle = 0;
+			if (barHovered && !barActive && fullDuration > 0.0)
+			{
+				const float startDistance = std::abs(mouseX - startX);
+				const float endDistance = std::abs(mouseX - endX);
+				if (startDistance <= grabRadius && startDistance <= endDistance)
+					hoverHandle = 1;
+				else if (endDistance <= grabRadius)
+					hoverHandle = 2;
+				else if (mouseX > startX && mouseX < endX)
+					hoverHandle = 3;
+			}
+			if (barActive || hoverHandle != 0)
+				ImGui::SetMouseCursor(hoverHandle == 3 || (barActive && dragMode == 3) ? ImGuiMouseCursor_ResizeAll : ImGuiMouseCursor_ResizeEW);
+
+			ImDrawList* drawList = ImGui::GetWindowDrawList();
+			const ImU32 accent = ImGui::GetColorU32(ImGuiCol_SliderGrab);
+			drawList->AddRectFilled(barMin, barMax, ImGui::GetColorU32(ImGuiCol_FrameBg), 4.0f);
+			drawList->PushClipRect(barMin, barMax, true);
+
+			// Music waveform at the same positions as in the exported video.
+			const Audio::WaveformMipChain& waveform = !context.waveformL.isEmpty() ? context.waveformL : context.waveformR;
+			if (!waveform.isEmpty() && waveform.isDoneProcessing() && barWidth >= 1.0f && fullDuration > 0.0)
+			{
+				const double secondsPerPixel = fullDuration / static_cast<double>(barWidth);
+				const Audio::WaveformMip& mip = waveform.findClosestMip(secondsPerPixel);
+				const float centerY = (barMin.y + barMax.y) * 0.5f;
+				const float maxHalfHeight = barHeight * 0.45f;
+				const int pixelCount = std::max(1, static_cast<int>(barWidth));
+				for (int x = 0; x < pixelCount; ++x)
+				{
+					const double outputTime = fullDuration * (static_cast<double>(x) + 0.5) / pixelCount;
+					const double sourceTime = outputTime - timeline.leadIn - musicOffsetSec;
+					if (sourceTime < 0.0 || sourceTime >= waveform.durationInSeconds)
+						continue;
+					const float amplitude = std::min(1.0f, std::abs(waveform.getAmplitudeAt(mip, sourceTime, secondsPerPixel)));
+					const float halfHeight = std::max(0.5f, amplitude * maxHalfHeight);
+					const float px = barMin.x + static_cast<float>(x) + 0.5f;
+					drawList->AddLine(ImVec2(px, centerY - halfHeight), ImVec2(px, centerY + halfHeight), IM_COL32(255, 255, 255, 48), 1.0f);
+				}
+			}
+
+			// Note positions across the lanes.
+			if (!context.score.tempoChanges.empty())
+			{
+				const float laneTop = barMin.y + 5.0f;
+				const float laneStep = (barHeight - 10.0f) / static_cast<float>(MAX_LANE);
+				for (const auto& [id, note] : context.score.notes)
+				{
+					const double noteTime = static_cast<double>(accumulateDuration(note.tick, TICKS_PER_BEAT, context.score.tempoChanges)) + timeline.leadIn;
+					if (noteTime < 0.0 || noteTime > fullDuration)
+						continue;
+					const int lane = std::clamp(note.lane, MIN_LANE, MAX_LANE);
+					const float x = timeToX(noteTime);
+					const float y = laneTop + static_cast<float>(lane) * laneStep;
+					ImU32 color = IM_COL32(235, 235, 235, 190);
+					if (note.critical)
+						color = IM_COL32(255, 196, 70, 230);
+					else if (note.isFlick())
+						color = IM_COL32(255, 120, 180, 210);
+					else if (note.getType() == NoteType::Hold || note.getType() == NoteType::HoldEnd)
+						color = IM_COL32(100, 210, 230, 200);
+					drawList->AddRectFilled(ImVec2(x - 1.0f, y - 2.0f), ImVec2(x + 1.0f, y + 2.0f), color);
+				}
+			}
+
+			// Dim the parts outside the selected range.
+			drawList->AddRectFilled(barMin, ImVec2(startX, barMax.y), IM_COL32(0, 0, 0, 150));
+			drawList->AddRectFilled(ImVec2(endX, barMin.y), barMax, IM_COL32(0, 0, 0, 150));
+			drawList->AddRectFilled(ImVec2(startX, barMin.y), ImVec2(endX, barMax.y), IM_COL32(255, 255, 255, 10));
+			drawList->AddLine(ImVec2(startX, barMin.y + 1.0f), ImVec2(endX, barMin.y + 1.0f), accent, 2.0f);
+			drawList->AddLine(ImVec2(startX, barMax.y - 1.0f), ImVec2(endX, barMax.y - 1.0f), accent, 2.0f);
+			drawList->PopClipRect();
+
+			drawList->AddRect(barMin, barMax, ImGui::GetColorU32(ImGuiCol_Border), 4.0f);
+
+			if (fullDuration > 0.0)
+			{
+				const float previewX = timeToX(previewTime);
+				drawList->AddLine(ImVec2(previewX, barMin.y + 2.0f), ImVec2(previewX, barMax.y - 2.0f), IM_COL32(255, 255, 255, 210), 1.5f);
+			}
+
+			auto drawHandle = [&](float x, int index)
+			{
+				const bool highlighted = dragMode == index || (dragMode == 0 && hoverHandle == index);
+				const ImU32 color = highlighted ? ImGui::GetColorU32(ImGuiCol_SliderGrabActive) : accent;
+				const float handleMinX = std::clamp(x - handleHalfWidth, barMin.x, std::max(barMin.x, barMax.x - handleHalfWidth * 2.0f));
+				const ImVec2 handleMin{ handleMinX, barMin.y };
+				const ImVec2 handleMax{ handleMinX + handleHalfWidth * 2.0f, barMax.y };
+				drawList->AddRectFilled(handleMin, handleMax, color, 3.0f);
+				const float centerX = (handleMin.x + handleMax.x) * 0.5f;
+				const float centerY = (barMin.y + barMax.y) * 0.5f;
+				const ImU32 gripColor = ImGui::GetColorU32(ImGuiCol_Text);
+				drawList->AddLine(ImVec2(centerX - 1.5f, centerY - 8.0f), ImVec2(centerX - 1.5f, centerY + 8.0f), gripColor, 1.0f);
+				drawList->AddLine(ImVec2(centerX + 1.5f, centerY - 8.0f), ImVec2(centerX + 1.5f, centerY + 8.0f), gripColor, 1.0f);
+			};
+			drawHandle(startX, 1);
+			drawHandle(endX, 2);
+
+			ImGui::Spacing();
+			ImGui::TextDisabled("%s", getString("mp4_trim_hint"));
+		}
+
 		std::string scoreDigitsText(int score)
 		{
 			std::string text = std::to_string(std::max(0, score));
@@ -807,7 +1021,7 @@ namespace MikuMikuWorld
 		}};
 	}
 
-	ScorePreviewWindow::ScorePreviewWindow() : previewBuffer{ 1920, 1080 }, background(), scaledAspectRatio(1)
+	ScorePreviewWindow::ScorePreviewWindow() : previewBuffer{ 1920, 1080 }, mp4PreviewBuffer{ 288, 162 }, background(), scaledAspectRatio(1)
 	{
 		noteEffectsCamera.setFov(50.f);
 		noteEffectsCamera.setRotation(-90.f, 27.1f);
@@ -849,7 +1063,7 @@ namespace MikuMikuWorld
 	}
 
 	void ScorePreviewWindow::renderPreviewContent(ScoreContext& context, Renderer* renderer, float previewWidth, float previewHeight, bool includeHud,
-		float playfieldVisibility, const ExportOverlayDrawState* overlay)
+		float playfieldVisibility, const ExportOverlayDrawState* overlay, Framebuffer* targetBuffer)
 	{
 		if (previewWidth <= 0.0f || previewHeight <= 0.0f)
 			return;
@@ -894,10 +1108,11 @@ namespace MikuMikuWorld
 
 		const unsigned int bufferWidth = static_cast<unsigned int>(previewWidth);
 		const unsigned int bufferHeight = static_cast<unsigned int>(previewHeight);
-		if (previewBuffer.getWidth() != bufferWidth || previewBuffer.getHeight() != bufferHeight)
-			previewBuffer.resize(bufferWidth, bufferHeight);
-		previewBuffer.bind();
-		previewBuffer.clear();
+		Framebuffer& targetBufferRef = targetBuffer ? *targetBuffer : previewBuffer;
+		if (targetBufferRef.getWidth() != bufferWidth || targetBufferRef.getHeight() != bufferHeight)
+			targetBufferRef.resize(bufferWidth, bufferHeight);
+		targetBufferRef.bind();
+		targetBufferRef.clear();
 
 		const MusicVideo& musicVideo = context.workingData.musicVideo;
 		renderer->beginBatch();
@@ -979,7 +1194,7 @@ namespace MikuMikuWorld
 
 		if (includeHud || overlay)
 			drawHudToBuffer(context, previewWidth, previewHeight, overlay);
-		previewBuffer.unblind();
+		targetBufferRef.unblind();
 	}
 
 	void ScorePreviewWindow::drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay)
@@ -1182,6 +1397,15 @@ namespace MikuMikuWorld
 			timeline.setPlaying(context, false);
 
 		mp4ExportError.clear();
+		const int fps = MP4_EXPORT_FPS_VALUES[getMp4ExportFpsIndex(config.mp4Fps)];
+		const Mp4ExportTimeline exportTimeline = computeMp4ExportTimeline(context, config.mp4IncludeIntro, config.mp4IncludeAllPerfect, fps);
+		mp4ExportFullDuration = std::isfinite(exportTimeline.duration) && exportTimeline.duration > 0.0 ? exportTimeline.duration : 0.0;
+		mp4ExportTrimStart = 0.0;
+		mp4ExportTrimEnd = mp4ExportFullDuration;
+		mp4ExportTrimDrag = 0;
+		mp4ExportTrimDragOffset = 0.0;
+		mp4ExportPreviewTime = 0.0;
+		mp4ExportIntro = ExportOverlay::buildIntroCard(context);
 		mp4ExportState = Mp4ExportState::Configuring;
 		mp4ExportOpenDialog = true;
 	}
@@ -1354,11 +1578,17 @@ namespace MikuMikuWorld
 
 			if (found->second >= 0)
 			{
-				audio.soundEvents.push_back({
-					request.startSeconds + leadInSeconds,
-					request.endSeconds >= 0.0 ? request.endSeconds + leadInSeconds : -1.0,
-					found->second
-				});
+				const double eventStart = request.startSeconds + leadInSeconds;
+				if (request.endSeconds >= 0.0)
+				{
+					const double eventEnd = request.endSeconds + leadInSeconds;
+					// A negative end time means a one-shot sound, so skip timed sounds that ended before the export.
+					if (eventEnd <= 0.0)
+						continue;
+					audio.soundEvents.push_back({ eventStart, eventEnd, found->second });
+				}
+				else
+					audio.soundEvents.push_back({ eventStart, -1.0, found->second });
 			}
 		}
 
@@ -1411,9 +1641,12 @@ namespace MikuMikuWorld
 
 		const double musicOffsetSec = static_cast<double>(context.workingData.musicOffset) / 1000.0;
 		const Mp4ExportTimeline timeline = computeMp4ExportTimeline(context, includeIntro, includeAllPerfect, fps);
+		const double fullDuration = std::isfinite(timeline.duration) && timeline.duration > 0.0 ? timeline.duration : 0.0;
+		const double trimStart = std::clamp(mp4ExportTrimStart, 0.0, fullDuration);
+		const double trimEnd = std::clamp(mp4ExportTrimEnd, trimStart, fullDuration);
 		const double leadIn = timeline.leadIn;
 		const double apStart = timeline.apStart;
-		const double duration = timeline.duration;
+		const double duration = trimEnd - trimStart;
 		if (!std::isfinite(duration) || duration <= 0.0)
 		{
 			IO::messageBox(APP_NAME, getString("mp4_export_empty"), IO::MessageBoxButtons::Ok,
@@ -1428,10 +1661,10 @@ namespace MikuMikuWorld
 			audio.channelCount = context.audio.musicBuffer.channelCount;
 			audio.frameCount = context.audio.musicBuffer.frameCount;
 			audio.samples = context.audio.musicBuffer.samples.get();
-			audio.offsetSeconds = static_cast<float>(leadIn + musicOffsetSec);
+			audio.offsetSeconds = static_cast<float>(leadIn + musicOffsetSec - trimStart);
 			audio.gain = context.audio.getMasterVolume() * context.audio.getMusicVolume();
 		}
-		addMp4ExportSoundEffects(context, audio, leadIn, apStart, includeAllPerfect);
+		addMp4ExportSoundEffects(context, audio, leadIn - trimStart, apStart - trimStart, includeAllPerfect);
 
 		PreviewExportOptions options;
 		options.width = width;
@@ -1459,6 +1692,9 @@ namespace MikuMikuWorld
 		mp4ExportSavedTick = context.currentTick;
 		mp4ExportLeadIn = leadIn;
 		mp4ExportApStart = apStart;
+		mp4ExportFullDuration = fullDuration;
+		mp4ExportTrimStart = trimStart;
+		mp4ExportTrimEnd = trimEnd;
 		mp4ExportWidth = width;
 		mp4ExportHeight = height;
 		mp4ExportFps = fps;
@@ -1498,17 +1734,24 @@ namespace MikuMikuWorld
 		if (!mp4ExportWarmedUp)
 		{
 			mp4ExportWarmedUp = true;
-			const float warmupVisibility = mp4ExportIncludeIntro ? 0.0f : 1.0f;
+			const double warmupTime = mp4ExportTrimStart;
+			const double warmupChartTime = warmupTime - mp4ExportLeadIn;
+			const float warmupVisibility = mp4ExportIncludeIntro ? ExportOverlay::getPlayfieldVisibility(warmupTime) : 1.0f;
 			ExportOverlayDrawState warmupState{};
-			warmupState.outputTimeSeconds = 0.0;
+			warmupState.outputTimeSeconds = warmupTime;
 			warmupState.apStartSeconds = mp4ExportApStart;
 			warmupState.hudAlpha = warmupVisibility;
 			warmupState.intro = mp4ExportIncludeIntro ? &mp4ExportIntro : nullptr;
 			warmupState.showAllPerfect = mp4ExportIncludeAllPerfect;
 			warmupState.showWatermark = mp4ExportIncludeWatermark;
-			feverOverlay.update(config.pvLiveMode, config.pvFeverType, 0.0, 0.0, 0.0, 0.0f, false);
+			{
+				double feverStart = 0.0, feverEnd = 0.0;
+				getFeverTimeRange(context, feverStart, feverEnd);
+				feverOverlay.update(config.pvLiveMode, config.pvFeverType, warmupChartTime, feverStart, feverEnd,
+					getFeverGaugeProgress(context, warmupChartTime), false);
+			}
 			const int savedTick = context.currentTick;
-			context.currentTick = accumulateTicks(static_cast<float>(-mp4ExportLeadIn), TICKS_PER_BEAT, context.score.tempoChanges);
+			context.currentTick = accumulateTicks(static_cast<float>(warmupChartTime), TICKS_PER_BEAT, context.score.tempoChanges);
 			renderPreviewContent(context, renderer, static_cast<float>(mp4ExportWidth), static_cast<float>(mp4ExportHeight), true, warmupVisibility, &warmupState);
 			context.currentTick = savedTick;
 			return;
@@ -1518,7 +1761,7 @@ namespace MikuMikuWorld
 		while (mp4ExportNextFrame < mp4ExportTotalFrames && renderedThisUpdate < MP4_EXPORT_FRAMES_PER_UPDATE && exporter->canAcceptFrame())
 		{
 			const int frameIndex = mp4ExportNextFrame;
-			const double frameTime = static_cast<double>(frameIndex) / mp4ExportFps;
+			const double frameTime = mp4ExportTrimStart + static_cast<double>(frameIndex) / mp4ExportFps;
 			const double chartTime = frameTime - mp4ExportLeadIn;
 			const int frameTick = accumulateTicks(static_cast<float>(chartTime), TICKS_PER_BEAT, context.score.tempoChanges);
 			const int savedTick = context.currentTick;
@@ -1604,7 +1847,7 @@ namespace MikuMikuWorld
 		mp4ExportOpenDialog = false;
 	}
 
-	void ScorePreviewWindow::updateMp4ExportDialog(ScoreContext& context)
+	void ScorePreviewWindow::updateMp4ExportDialog(ScoreContext& context, Renderer* renderer)
 	{
 		const char* modalTitle = MODAL_TITLE("export_mp4");
 		if (mp4ExportOpenDialog)
@@ -1614,7 +1857,7 @@ namespace MikuMikuWorld
 		}
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		const float modalWidth = std::min(540.0f, std::max(240.0f, viewport->WorkSize.x - 16.0f));
+		const float modalWidth = std::min(600.0f, std::max(240.0f, viewport->WorkSize.x - 16.0f));
 		ImGui::SetNextWindowPos(viewport->GetWorkCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 		ImGui::SetNextWindowSize(ImVec2(modalWidth, 0.0f), ImGuiCond_Always);
 		ImGui::SetNextWindowViewport(viewport->ID);
@@ -1634,6 +1877,27 @@ namespace MikuMikuWorld
 			config.mp4Quality = std::clamp(config.mp4Quality, 0, 51);
 			config.mp4Fps = MP4_EXPORT_FPS_VALUES[getMp4ExportFpsIndex(config.mp4Fps)];
 			int audioBitRateIndex = getMp4ExportAudioBitRateIndex(config.mp4AudioBitRate);
+
+			const Mp4ExportTimeline timeline = computeMp4ExportTimeline(context, config.mp4IncludeIntro, config.mp4IncludeAllPerfect, config.mp4Fps);
+			const double fullDuration = std::isfinite(timeline.duration) && timeline.duration > 0.0 ? timeline.duration : 0.0;
+			const double minTrimSpan = fullDuration > 0.0 ? std::min(fullDuration, std::max(0.05, 1.0 / std::max(1, config.mp4Fps))) : 0.0;
+			if (std::abs(mp4ExportFullDuration - fullDuration) > 1e-6)
+			{
+				// Keep the end at the full duration when the video length changes and the end was not trimmed.
+				if (mp4ExportTrimEnd >= mp4ExportFullDuration - 1e-4)
+					mp4ExportTrimEnd = fullDuration;
+				mp4ExportFullDuration = fullDuration;
+			}
+			if (fullDuration > 0.0)
+			{
+				mp4ExportTrimStart = std::clamp(mp4ExportTrimStart, 0.0, std::max(0.0, fullDuration - minTrimSpan));
+				mp4ExportTrimEnd = std::clamp(mp4ExportTrimEnd, mp4ExportTrimStart + minTrimSpan, fullDuration);
+			}
+			else
+			{
+				mp4ExportTrimStart = 0.0;
+				mp4ExportTrimEnd = 0.0;
+			}
 
 			const float labelWidth = 170.0f;
 			auto beginRow = [&](const char* label)
@@ -1708,16 +1972,84 @@ namespace MikuMikuWorld
 				config.mp4AudioBitRate = MP4_EXPORT_AUDIO_BITRATES[audioBitRateIndex];
 			endRow();
 
+			const bool introInRange = mp4ExportTrimStart < static_cast<double>(ExportOverlay::HUD_INTRO_DURATION_SEC);
+			const bool allPerfectInRange = mp4ExportTrimEnd > timeline.apStart ||
+				(mp4ExportTrimEnd >= fullDuration - 1e-4 && fullDuration <= timeline.apStart);
+
 			ImGui::Spacing();
+			ImGui::BeginDisabled(!introInRange);
 			ImGui::Checkbox(getString("mp4_include_intro"), &config.mp4IncludeIntro);
+			if (!introInRange && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+				ImGui::SetTooltip("%s", getString("mp4_option_out_of_range"));
+			ImGui::EndDisabled();
+			ImGui::BeginDisabled(!allPerfectInRange);
 			ImGui::Checkbox(getString("mp4_include_all_perfect"), &config.mp4IncludeAllPerfect);
+			if (!allPerfectInRange && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+				ImGui::SetTooltip("%s", getString("mp4_option_out_of_range"));
+			ImGui::EndDisabled();
 			ImGui::Checkbox(getString("mp4_include_watermark"), &config.mp4IncludeWatermark);
 
-			ImGui::Separator();
 			const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution,
 				config.mp4CustomRatioWidth, config.mp4CustomRatioHeight);
-			const Mp4ExportTimeline timeline = computeMp4ExportTimeline(context, config.mp4IncludeIntro, config.mp4IncludeAllPerfect, config.mp4Fps);
-			const double duration = std::isfinite(timeline.duration) && timeline.duration > 0.0 ? timeline.duration : 0.0;
+			const double frameStep = 1.0 / std::max(1, config.mp4Fps);
+
+			ImGui::Separator();
+			drawMp4ExportTrimControl(context, timeline, minTrimSpan, mp4ExportTrimStart, mp4ExportTrimEnd,
+				mp4ExportPreviewTime, frameStep, mp4ExportTrimDrag, mp4ExportTrimDragOffset);
+			mp4ExportPreviewTime = std::clamp(mp4ExportPreviewTime, 0.0, std::max(0.0, fullDuration - frameStep));
+
+			// Show the frame at the current trim position.
+			const double outputAspect = static_cast<double>(width) / std::max(1, height);
+			const float maxPreviewWidth = std::min(288.0f, std::max(64.0f, ImGui::GetContentRegionAvail().x));
+			constexpr float maxPreviewHeight = 162.0f;
+			int previewWidth = static_cast<int>(maxPreviewWidth);
+			int previewHeight = std::max(2, static_cast<int>(std::lround(previewWidth / outputAspect)));
+			if (previewHeight > maxPreviewHeight)
+			{
+				previewHeight = static_cast<int>(maxPreviewHeight);
+				previewWidth = std::max(2, static_cast<int>(std::lround(previewHeight * outputAspect)));
+			}
+			if (renderer && fullDuration > 0.0 && previewWidth >= 2 && previewHeight >= 2)
+			{
+				const double previewTime = std::clamp(mp4ExportPreviewTime, 0.0, fullDuration);
+				const double previewChartTime = previewTime - timeline.leadIn;
+				const int savedTick = context.currentTick;
+				context.currentTick = accumulateTicks(static_cast<float>(previewChartTime), TICKS_PER_BEAT, context.score.tempoChanges);
+				if (context.workingData.musicVideo.hasVideo())
+					context.workingData.musicVideo.updateSync(previewChartTime - (context.workingData.musicOffset + context.workingData.musicVideoOffset) / 1000.0);
+				{
+					double feverStart = 0.0, feverEnd = 0.0;
+					getFeverTimeRange(context, feverStart, feverEnd);
+					feverOverlay.update(config.pvLiveMode, config.pvFeverType, previewChartTime, feverStart, feverEnd,
+						getFeverGaugeProgress(context, previewChartTime), false);
+				}
+				if (config.drawBackground && !context.workingData.musicVideo.hasVideo() && background.shouldUpdate(context.workingData.jacket))
+					background.update(renderer, context.workingData.jacket);
+				context.scorePreviewDrawData.effectView.reset();
+				context.scorePreviewDrawData.effectView.update(context);
+				const float visibility = config.mp4IncludeIntro ? ExportOverlay::getPlayfieldVisibility(previewTime) : 1.0f;
+				ExportOverlayDrawState previewState{};
+				previewState.outputTimeSeconds = previewTime;
+				previewState.apStartSeconds = timeline.apStart;
+				previewState.hudAlpha = visibility;
+				previewState.intro = config.mp4IncludeIntro ? &mp4ExportIntro : nullptr;
+				previewState.showAllPerfect = config.mp4IncludeAllPerfect;
+				previewState.showWatermark = config.mp4IncludeWatermark;
+				renderPreviewContent(context, renderer, static_cast<float>(previewWidth), static_cast<float>(previewHeight), true,
+					visibility, &previewState, &mp4PreviewBuffer);
+				context.currentTick = savedTick;
+				context.scorePreviewDrawData.effectView.reset();
+			}
+
+			ImGui::Spacing();
+			ImGui::Text("%s: %s", getString("mp4_trim_preview"), formatMp4TrimTime(mp4ExportPreviewTime).c_str());
+			const float previewContentWidth = ImGui::GetContentRegionAvail().x;
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (previewContentWidth - static_cast<float>(previewWidth)) * 0.5f));
+			ImGui::Image((ImTextureID)(size_t)mp4PreviewBuffer.getTexture(), ImVec2(static_cast<float>(previewWidth), static_cast<float>(previewHeight)), ImVec2(0, 1), ImVec2(1, 0));
+			ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetColorU32(ImGuiCol_Border));
+
+			ImGui::Separator();
+			const double duration = std::max(0.0, mp4ExportTrimEnd - mp4ExportTrimStart);
 			const int totalFrames = std::max(1, static_cast<int>(std::ceil(duration * config.mp4Fps - 1e-9)));
 			const int totalSeconds = static_cast<int>(std::lround(duration));
 			ImGui::Text("%s: %d x %d @ %d fps", getString("mp4_summary_output"), width, height, config.mp4Fps);

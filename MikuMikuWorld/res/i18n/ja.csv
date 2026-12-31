@@ -348,3 +348,11 @@ mp4_audio_bitrate, 音声ビットレート
 mp4_summary_output, 出力
 mp4_summary_duration, 長さ
 mp4_frames, フレーム
+mp4_trim, トリム
+mp4_trim_start, 開始
+mp4_trim_end, 終了
+mp4_trim_length, 長さ
+mp4_trim_reset, リセット
+mp4_trim_hint, ハンドルをドラッグしてエクスポートする範囲を選択してください。
+mp4_trim_preview, プレビュー
+mp4_option_out_of_range, トリム範囲に含まれていません。

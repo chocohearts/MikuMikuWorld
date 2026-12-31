@@ -318,6 +318,14 @@ namespace MikuMikuWorld
 		{"mp4_summary_output", "Output"},
 		{"mp4_summary_duration", "Duration"},
 		{"mp4_frames", "frames"},
+		{"mp4_trim", "Trim"},
+		{"mp4_trim_start", "Start"},
+		{"mp4_trim_end", "End"},
+		{"mp4_trim_length", "Length"},
+		{"mp4_trim_reset", "Reset"},
+		{"mp4_trim_hint", "Drag the handles to choose the part to export."},
+		{"mp4_trim_preview", "Preview"},
+		{"mp4_option_out_of_range", "Not in the trimmed range."},
 
 		// Presets
 		{"presets", "Presets"},

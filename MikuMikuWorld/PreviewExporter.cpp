@@ -118,6 +118,7 @@ namespace MikuMikuWorld
 				int64_t startSample{};
 				int64_t endSample{ -1 };
 				int soundIndex{ -1 };
+				int64_t sourceOffsetSample{};
 			};
 
 			struct ActiveSoundEvent
@@ -125,6 +126,7 @@ namespace MikuMikuWorld
 				int64_t startSample{};
 				int64_t endSample{ -1 };
 				int soundIndex{ -1 };
+				int64_t sourceOffsetSample{};
 			};
 
 			std::string filename;
@@ -470,9 +472,16 @@ namespace MikuMikuWorld
 						sound.samples.size() < static_cast<size_t>(sound.frameCount) * sound.channelCount)
 						continue;
 
-					int64_t start = std::llround(event.startSeconds * OUTPUT_AUDIO_SAMPLE_RATE);
-					if (start < 0)
-						start = 0;
+					int64_t rawStart = std::llround(event.startSeconds * OUTPUT_AUDIO_SAMPLE_RATE);
+					int64_t sourceOffset = 0;
+					if (rawStart < 0)
+					{
+						// The event started before the exported range: continue partway through the sound.
+						sourceOffset = -rawStart;
+						rawStart = 0;
+					}
+
+					const int64_t start = rawStart;
 					if (start >= totalAudioSamples)
 						continue;
 
@@ -480,12 +489,14 @@ namespace MikuMikuWorld
 					if (event.endSeconds >= 0.0)
 					{
 						end = std::llround(event.endSeconds * OUTPUT_AUDIO_SAMPLE_RATE);
-						if (end <= start)
+						if (end <= 0)
 							continue;
 						end = std::min(end, totalAudioSamples);
+						if (end <= start)
+							continue;
 					}
 
-					preparedSoundEvents.push_back({ start, end, event.soundIndex });
+					preparedSoundEvents.push_back({ start, end, event.soundIndex, sourceOffset });
 				}
 
 				std::stable_sort(preparedSoundEvents.begin(), preparedSoundEvents.end(),
@@ -707,7 +718,7 @@ namespace MikuMikuWorld
 						preparedSoundEvents[nextSoundEvent].startSample <= nextAudioSample)
 					{
 						const PreparedSoundEvent& event = preparedSoundEvents[nextSoundEvent];
-						activeSoundEvents.push_back({ event.startSample, event.endSample, event.soundIndex });
+						activeSoundEvents.push_back({ event.startSample, event.endSample, event.soundIndex, event.sourceOffsetSample });
 						++nextSoundEvent;
 					}
 
@@ -732,7 +743,8 @@ namespace MikuMikuWorld
 							}
 
 							const PreviewExportSound& sound = audioConfig->sounds[active.soundIndex];
-							const uint64_t elapsed = static_cast<uint64_t>(std::max<int64_t>(0, nextAudioSample - active.startSample));
+							const uint64_t elapsed = static_cast<uint64_t>(std::max<int64_t>(0, active.sourceOffsetSample) +
+								std::max<int64_t>(0, nextAudioSample - active.startSample));
 							float leftSample = 0.0f;
 							float rightSample = 0.0f;
 							if (!sampleSoundAt(sound, elapsed, 0, leftSample))

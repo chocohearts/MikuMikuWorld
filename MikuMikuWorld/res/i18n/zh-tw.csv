@@ -351,3 +351,11 @@ mp4_audio_bitrate, 音訊位元率
 mp4_summary_output, 輸出
 mp4_summary_duration, 長度
 mp4_frames, 影格
+mp4_trim, 裁切
+mp4_trim_start, 開始
+mp4_trim_end, 結束
+mp4_trim_length, 長度
+mp4_trim_reset, 重設
+mp4_trim_hint, 拖曳控制點選擇要匯出的部分。
+mp4_trim_preview, 預覽
+mp4_option_out_of_range, 不在裁切範圍內。

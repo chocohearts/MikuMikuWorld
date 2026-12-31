@@ -258,7 +258,7 @@ namespace MikuMikuWorld
 			ImGui::ShowDemoWindow(&showImGuiDemoWindow);
 #endif
 
-		preview.updateMp4ExportDialog(context);
+		preview.updateMp4ExportDialog(context, renderer.get());
 	}
 
 	size_t ScoreEditor::updateRecentFilesList(const std::string& entry)

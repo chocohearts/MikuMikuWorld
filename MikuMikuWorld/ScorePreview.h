@@ -68,6 +68,7 @@ namespace MikuMikuWorld
 		};
 
 		Framebuffer previewBuffer;
+		Framebuffer mp4PreviewBuffer;
 		ScorePreviewBackground background;
 		float scaledAspectRatio;
 		Camera noteEffectsCamera;
@@ -85,6 +86,12 @@ namespace MikuMikuWorld
 		std::string mp4ExportError;
 		double mp4ExportLeadIn{};
 		double mp4ExportApStart{};
+		double mp4ExportTrimStart{};
+		double mp4ExportTrimEnd{};
+		double mp4ExportFullDuration{};
+		double mp4ExportTrimDragOffset{};
+		double mp4ExportPreviewTime{};
+		int mp4ExportTrimDrag{};
 		int mp4ExportWidth{ 1920 };
 		int mp4ExportHeight{ 1080 };
 		int mp4ExportFps{ 60 };
@@ -110,7 +117,7 @@ namespace MikuMikuWorld
 		void updateScrollbar(ScoreEditorTimeline& timeline, ScoreContext& context) const;
 
 		void renderPreviewContent(ScoreContext& context, Renderer* renderer, float width, float height, bool includeHud,
-			float playfieldVisibility = 1.0f, const ExportOverlayDrawState* overlay = nullptr);
+			float playfieldVisibility = 1.0f, const ExportOverlayDrawState* overlay = nullptr, Framebuffer* targetBuffer = nullptr);
 		void drawHudToBuffer(const ScoreContext& context, float width, float height, const ExportOverlayDrawState* overlay = nullptr);
 		void updateMp4Export(ScoreContext& context, Renderer* renderer);
 		bool startMp4Export(ScoreContext& context, const std::string& filename);
@@ -122,7 +129,7 @@ namespace MikuMikuWorld
 		~ScorePreviewWindow();
 		void update(ScoreContext& context, Renderer* renderer);
 		void updateUI(ScoreEditorTimeline& timeline, ScoreContext& context);
-		void updateMp4ExportDialog(ScoreContext& context);
+		void updateMp4ExportDialog(ScoreContext& context, Renderer* renderer);
 		void openMp4ExportDialog(ScoreContext& context, ScoreEditorTimeline& timeline);
 		void cancelMp4Export();
 		static bool isMp4ExportAvailable();
