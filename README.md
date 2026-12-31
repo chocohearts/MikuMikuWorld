@@ -46,14 +46,14 @@ Each folder can contain any of these files. The app looks for the file name and 
 | --- | --- |
 | `se_live_perfect` | Tap |
 | `se_live_flick` | Flick |
-| `se_live_connect` | Trace tick |
-| `se_live_trace` | Trace friction |
-| `se_live_long` | Hold |
-| `se_live_critical` | Critical tap |
-| `se_live_flick_critical` | Critical flick |
-| `se_live_connect_critical` | Critical trace tick |
-| `se_live_trace_critical` | Critical trace friction |
-| `se_live_long_critical` | Critical hold |
+| `se_live_connect` | Long Mid |
+| `se_live_trace` | Trace |
+| `se_live_long` | Long |
+| `se_live_critical` | Critical Tap |
+| `se_live_flick_critical` | Critical Flick |
+| `se_live_connect_critical` | Critical Long Mid |
+| `se_live_trace_critical` | Critical Trace |
+| `se_live_long_critical` | Critical Long |
 
 If a file is missing, that note plays no sound. The app scans the folder at startup, so restart the app after you add or rename a folder.
 
