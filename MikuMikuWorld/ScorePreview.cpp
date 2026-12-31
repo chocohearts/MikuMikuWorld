@@ -298,7 +298,7 @@ namespace MikuMikuWorld
 		}
 
 		// AUTO LIVE tag, replicated from the @Auto script in pjsekai-overlay-APPEND.
-		// The overlay buffer is 330x74 pixels and centered at (1704.5, 996.0) on a 1920x1080 screen.
+		// The overlay buffer is 330x74 pixels and sits at the bottom-right corner of the HUD on a 1920x1080 screen.
 		constexpr float AUTO_LIVE_TAG_CENTER_X = 1704.5f;
 		constexpr float AUTO_LIVE_TAG_CENTER_Y = 996.0f;
 		constexpr float AUTO_LIVE_TAG_WIDTH = 330.0f;
@@ -307,18 +307,18 @@ namespace MikuMikuWorld
 		constexpr float AUTO_LIVE_TAG_PULSE_PERIOD_SEC = 1.25f;
 		constexpr float AUTO_LIVE_TAG_PULSE_CYCLE = 1.2f;
 
-		float evaluateAutoLiveTagAlpha(float chartTimeSec)
+		float evaluateAutoLiveTagAlpha(float autoLiveTimeSec)
 		{
-			if (chartTimeSec - AUTO_LIVE_TAG_START_SEC < 0.0f)
+			if (autoLiveTimeSec - AUTO_LIVE_TAG_START_SEC < 0.0f)
 				return 0.0f;
-			const float phase = std::fmod((chartTimeSec - AUTO_LIVE_TAG_START_SEC) / AUTO_LIVE_TAG_PULSE_PERIOD_SEC,
+			const float phase = std::fmod((autoLiveTimeSec - AUTO_LIVE_TAG_START_SEC) / AUTO_LIVE_TAG_PULSE_PERIOD_SEC,
 				AUTO_LIVE_TAG_PULSE_CYCLE);
 			return std::max(0.0f, std::sin(phase * 3.14159265358979323846f));
 		}
 
-		void drawAutoLiveTag(ImDrawList* drawList, float chartTimeSec, float originX, float originY, float uiScale)
+		void drawAutoLiveTag(ImDrawList* drawList, float autoLiveTimeSec, float x, float y, float width, float height)
 		{
-			const float alpha = evaluateAutoLiveTagAlpha(chartTimeSec);
+			const float alpha = evaluateAutoLiveTagAlpha(autoLiveTimeSec);
 			if (alpha <= 0.001f)
 				return;
 
@@ -326,9 +326,7 @@ namespace MikuMikuWorld
 			if (!texture)
 				return;
 
-			const float x = originX + (AUTO_LIVE_TAG_CENTER_X - AUTO_LIVE_TAG_WIDTH * 0.5f) * uiScale;
-			const float y = originY + (AUTO_LIVE_TAG_CENTER_Y - AUTO_LIVE_TAG_HEIGHT * 0.5f) * uiScale;
-			drawComboImage(drawList, *texture, x, y, AUTO_LIVE_TAG_WIDTH * uiScale, AUTO_LIVE_TAG_HEIGHT * uiScale, alpha);
+			drawComboImage(drawList, *texture, x, y, width, height, alpha);
 		}
 
 		void drawSkillTag(ImDrawList* drawList, const ScoreContext& context, float chartTimeSec,
@@ -1249,7 +1247,7 @@ namespace MikuMikuWorld
 		if (drawHud && hudAlpha > 0.001f)
 		{
 			const int vtxStart = drawList.VtxBuffer.Size;
-			drawHudOverlay(context, &drawList, ImVec2(0.0f, 0.0f), ImVec2(width, height));
+			drawHudOverlay(context, &drawList, ImVec2(0.0f, 0.0f), ImVec2(width, height), overlay);
 			if (hudAlpha < 0.999f)
 			{
 				for (int i = vtxStart; i < drawList.VtxBuffer.Size; ++i)
@@ -2293,7 +2291,8 @@ namespace MikuMikuWorld
 		effectView.init();
 	}
 
-	void ScorePreviewWindow::drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size)
+	void ScorePreviewWindow::drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size,
+		const ExportOverlayDrawState* overlay)
 	{
 		if (!drawList || size.x <= 1.0f || size.y <= 1.0f)
 			return;
@@ -2304,6 +2303,10 @@ namespace MikuMikuWorld
 		const auto& drawData = context.scorePreviewDrawData;
 		const auto& comboTimes = drawData.comboTimes;
 		const float chartTimeSec = static_cast<float>(context.getTimeAtCurrentTick());
+		// The AUTO LIVE tag animation follows the HUD and lane: in exports it starts when their fade-in starts.
+		const float autoLiveTimeSec = overlay
+			? static_cast<float>(overlay->outputTimeSeconds - (overlay->intro ? ExportOverlay::HUD_INTRO_DURATION_SEC : 0.0))
+			: chartTimeSec;
 		int latestComboIndex = -1;
 		if (!comboTimes.empty())
 		{
@@ -2322,6 +2325,7 @@ namespace MikuMikuWorld
 		auto px = [&](float x) { return position.x + offsetX + x * uiScale; };
 		auto py = [&](float y) { return position.y + offsetY + y * uiScale; };
 		auto topPy = [&](float y) { return position.y + y * uiScale; };
+		auto bottomPy = [&](float y) { return position.y + size.y - (1080.0f - y) * uiScale; };
 		auto ps = [&](float v) { return v * uiScale; };
 		auto comboGroupX = [&](float x) {
 			return COMBO_GROUP_CENTER_X + (x - COMBO_GROUP_CENTER_X) * COMBO_GROUP_SCALE;
@@ -2739,7 +2743,10 @@ namespace MikuMikuWorld
 		if (config.pvDrawSkillTag)
 			drawSkillTag(drawList, context, chartTimeSec, position.x + offsetX, position.y + offsetY, uiScale);
 		if (config.pvDrawAutoLive)
-			drawAutoLiveTag(drawList, chartTimeSec, position.x + offsetX, position.y + offsetY, uiScale);
+			drawAutoLiveTag(drawList, autoLiveTimeSec,
+				px(AUTO_LIVE_TAG_CENTER_X - AUTO_LIVE_TAG_WIDTH * 0.5f),
+				bottomPy(AUTO_LIVE_TAG_CENTER_Y - AUTO_LIVE_TAG_HEIGHT * 0.5f),
+				ps(AUTO_LIVE_TAG_WIDTH), ps(AUTO_LIVE_TAG_HEIGHT));
 	}
 
 	const Texture &ScorePreviewWindow::getNoteTexture()

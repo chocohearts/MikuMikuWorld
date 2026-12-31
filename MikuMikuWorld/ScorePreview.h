@@ -107,7 +107,8 @@ namespace MikuMikuWorld
 		void drawFlickArrow(Renderer* renderer, const Note& note, float y, double cur_time);
 
 		void drawStageCoverMask(Renderer* renderer);
-		void drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size);
+		void drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size,
+			const ExportOverlayDrawState* overlay = nullptr);
 		bool getFeverTimeRange(const ScoreContext& context, double& startSeconds, double& endSeconds) const;
 		float getFeverGaugeProgress(const ScoreContext& context, double chartTimeSeconds) const;
 
