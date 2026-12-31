@@ -31,7 +31,7 @@ namespace MikuMikuWorld
 		// The fever tag marks the FEVER CHANCE period: the gauge appears at the tag start and the fever starts
 		// at the tag end. The fever lasts 10 seconds, like the reference fever (frames 1501-2101, 600 frames).
 		constexpr double FEVER_DURATION_SECONDS = 10.0;
-		// The FEVER CHANCE gauge and the background dim fade in and out over this time.
+		// The FEVER CHANCE gauge, the background dim and the rainbow frame fade in and out over this time.
 		constexpr double GAUGE_FADE_SECONDS = 0.25;
 		// The background is dimmed by 60% during FEVER CHANCE.
 		constexpr float CHANCE_DIM_ALPHA = 0.6f;
@@ -257,6 +257,7 @@ namespace MikuMikuWorld
 		inFever = false;
 		inChanceGauge = false;
 		gaugeAlpha = 0.0f;
+		frameAlpha = 1.0f;
 		flashElapsed = -1.0;
 		// FEVER animations only exist in Multi Live. Solo Live has no fever.
 		if (liveMode != LiveModeMulti)
@@ -317,13 +318,17 @@ namespace MikuMikuWorld
 			}
 		}
 
-		// The fever starts at the fever tag end and lasts for the reference fever time.
+		// The fever starts at the fever tag end and lasts for the reference fever time. The rainbow frame
+		// then fades out over 0.25 seconds, like the gauge.
 		localTime = chartTimeSeconds - feverEndSeconds;
-		if (localTime < 0.0 || localTime >= FEVER_DURATION_SECONDS)
+		const double feverFadeEndSeconds = FEVER_DURATION_SECONDS + GAUGE_FADE_SECONDS;
+		if (localTime < 0.0 || localTime >= feverFadeEndSeconds)
 			return;
 
 		inFever = true;
 		loadAssets();
+
+		frameAlpha = static_cast<float>(std::clamp((feverFadeEndSeconds - localTime) / GAUGE_FADE_SECONDS, 0.0, 1.0));
 
 		const int mode = feverType == FeverTypeSuper ? FeverTypeSuper : FeverTypeFever;
 		if (loadedBannerMode != mode)
@@ -335,6 +340,9 @@ namespace MikuMikuWorld
 				bannerFever.load(dir + BANNER_FEVER_FILE);
 			loadedBannerMode = mode;
 		}
+
+		if (localTime >= FEVER_DURATION_SECONDS)
+			return;
 
 		// The FEVER! or SUPER FEVER!!! burst plays once at the start of the fever.
 		FeverVideo& banner = mode == FeverTypeSuper ? bannerSuper : bannerFever;
@@ -433,21 +441,25 @@ namespace MikuMikuWorld
 		if (!inFever)
 			return;
 
+		const bool inFeverEffect = localTime < FEVER_DURATION_SECONDS;
+
 		// FEVER! or SUPER FEVER!!! burst.
 		const FeverVideo& banner = loadedBannerMode == FeverTypeSuper ? bannerSuper : bannerFever;
 		const double bannerDuration = banner.getDuration();
-		if (banner.getTexture() != 0 && (bannerDuration <= 0.0 || localTime < bannerDuration))
+		if (inFeverEffect && banner.getTexture() != 0 && (bannerDuration <= 0.0 || localTime < bannerDuration))
 			drawAdditiveQuad(banner.getTexture(), lanePositions, color);
 
 		// SUPER FEVER white frame flash, over the whole preview screen.
 		const double superFrameDuration = superFrame.getDuration();
-		if (loadedBannerMode == FeverTypeSuper && superFrame.getTexture() != 0 && (superFrameDuration <= 0.0 || localTime < superFrameDuration))
+		if (inFeverEffect && loadedBannerMode == FeverTypeSuper && superFrame.getTexture() != 0 && (superFrameDuration <= 0.0 || localTime < superFrameDuration))
 			drawAdditiveQuad(superFrame.getTexture(), screenPositions, color);
 
 		// Rainbow frame: the rainbow gradient shows through the white frame shape and turns over time.
+		// It fades out over 0.25 seconds after the fever ends.
 		const int feverShaderIndex = ResourceManager::getShader("fever");
 		if (frameTexture != 0 && rainbowTexture != 0 && feverShaderIndex != -1)
 		{
+			const DirectX::XMFLOAT4 rainbowColor{ 1.0f, 1.0f, 1.0f, alpha * frameAlpha };
 			const float radians = DirectX::XMConvertToRadians(RAINBOW_START_DEGREES + RAINBOW_DEGREES_PER_SECOND * static_cast<float>(localTime));
 			const float cosAngle = std::cos(radians);
 			const float sinAngle = std::sin(radians);
@@ -472,7 +484,7 @@ namespace MikuMikuWorld
 			feverShader->setInt("baseTex", 0);
 			feverShader->setInt("maskTex", 1);
 			renderer->beginBatch();
-			renderer->pushQuadMasked(screenPositions, rainbowUV, uv, color, static_cast<int>(rainbowTexture), static_cast<int>(frameTexture));
+			renderer->pushQuadMasked(screenPositions, rainbowUV, uv, rainbowColor, static_cast<int>(rainbowTexture), static_cast<int>(frameTexture));
 			renderer->endBatchWithBlending(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
 
 			basicShader->use();
@@ -480,7 +492,7 @@ namespace MikuMikuWorld
 		}
 
 		// Sparkles along the frame.
-		if (particles.getTexture() != 0)
+		if (inFeverEffect && particles.getTexture() != 0)
 			drawAdditiveQuad(particles.getTexture(), screenPositions, color);
 
 		basicShader->use();
