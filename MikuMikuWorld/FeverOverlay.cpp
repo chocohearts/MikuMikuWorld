@@ -33,6 +33,10 @@ namespace MikuMikuWorld
 		constexpr double FEVER_DURATION_SECONDS = 10.0;
 		// The FEVER CHANCE gauge, the background dim and the rainbow frame fade in and out over this time.
 		constexpr double GAUGE_FADE_SECONDS = 0.25;
+		// The gauge fill eases out toward the hit progress with this time constant, so each fill step rises
+		// slowly instead of jumping. A time jump larger than the reset gap snaps the fill to the progress.
+		constexpr double GAUGE_FILL_TIME_CONSTANT = 0.4;
+		constexpr double GAUGE_FILL_RESET_GAP = 0.25;
 		// The background is dimmed by 60% during FEVER CHANCE.
 		constexpr float CHANCE_DIM_ALPHA = 0.6f;
 
@@ -263,11 +267,13 @@ namespace MikuMikuWorld
 		if (liveMode != LiveModeMulti)
 		{
 			flashStartTime = -1.0;
+			gaugeLastTime = -1.0;
 			return;
 		}
 		if (!(feverEndSeconds > feverStartSeconds))
 		{
 			flashStartTime = -1.0;
+			gaugeLastTime = -1.0;
 			return;
 		}
 
@@ -299,10 +305,20 @@ namespace MikuMikuWorld
 				// SUPER FEVER!! mark. Long notes fill it over their whole length.
 				const float progress = std::clamp(gaugeProgress, 0.0f, 1.0f);
 				const float markY = feverType == FeverTypeSuper ? SUPER_FEVER_MARK_Y : FEVER_MARK_Y;
-				// The gauge fill eases out (cubic) as the progress grows.
-				const float remaining = 1.0f - progress;
-				const float easedProgress = 1.0f - remaining * remaining * remaining;
-				gaugeFillY = GAUGE_EMPTY_Y + (markY - GAUGE_EMPTY_Y) * easedProgress;
+
+				// The fill eases out toward the progress, so it rises slowly instead of jumping. It snaps
+				// when the gauge appears, when the progress goes down, or after a time jump.
+				const double deltaTime = gaugeLastTime >= 0.0 ? chartTimeSeconds - gaugeLastTime : 0.0;
+				if (gaugeLastTime < 0.0 || deltaTime < 0.0 || deltaTime > GAUGE_FILL_RESET_GAP || progress < gaugeDisplayedProgress)
+					gaugeDisplayedProgress = progress;
+				else if (deltaTime > 0.0)
+				{
+					const float blend = 1.0f - std::exp(-static_cast<float>(deltaTime / GAUGE_FILL_TIME_CONSTANT));
+					gaugeDisplayedProgress += (progress - gaugeDisplayedProgress) * blend;
+				}
+				gaugeLastTime = chartTimeSeconds;
+
+				gaugeFillY = GAUGE_EMPTY_Y + (markY - GAUGE_EMPTY_Y) * gaugeDisplayedProgress;
 
 				// In SUPER FEVER mode the gauge passes the FEVER! mark on its way to the SUPER FEVER!! mark.
 				// The gauge flashes once when it reaches the FEVER! mark. In FEVER mode the gauge ends at the
@@ -320,6 +336,8 @@ namespace MikuMikuWorld
 				}
 			}
 		}
+		else
+			gaugeLastTime = -1.0;
 
 		// The fever starts at the fever tag end and lasts for the reference fever time. The rainbow frame
 		// fades in over 0.25 seconds at the fever start and fades out over 0.25 seconds after the fever ends,

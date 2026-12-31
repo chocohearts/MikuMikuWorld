@@ -60,7 +60,7 @@ namespace MikuMikuWorld
 		// over 0.25 seconds. The fever starts at the tag end with the selected fever type, and its rainbow
 		// frame fades in over 0.25 seconds from the fever start and fades out over 0.25 seconds after the fever ends.
 		// gaugeProgress is the part of the notes in the fever tag that has been hit (0..1), including long
-		// note ticks; the gauge fills to the selected fever mark with an ease-out motion as it grows. In SUPER
+		// note ticks; the gauge fills to the selected fever mark slowly, easing out toward the progress. In SUPER
 		// FEVER mode the gauge flashes once when it reaches the FEVER! mark. A tag with end <= start hides the overlay.
 		void update(int liveMode, int feverType, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds,
 			float gaugeProgress, bool sync);
@@ -107,8 +107,10 @@ namespace MikuMikuWorld
 		bool inChanceGauge{ false };
 		float gaugeAlpha{ 0.0f };
 		float frameAlpha{ 1.0f };
+		float gaugeDisplayedProgress{ 0.0f };
 		double localTime{ 0.0 };
 		double gaugeTime{ 0.0 };
+		double gaugeLastTime{ -1.0 };
 		double flashStartTime{ -1.0 };
 		double flashElapsed{ -1.0 };
 		float gaugeFillY{ 1080.0f };
