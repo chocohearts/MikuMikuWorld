@@ -14,12 +14,13 @@
 
 namespace Audio
 {
-	constexpr size_t soundEffectsProfileCount = 2;
+	constexpr size_t soundEffectsProfileCount = 3;
 
 	constexpr const char* soundEffectsProfileNames[]
 	{
 		"SE 01",
-		"SE 02"
+		"SE 02",
+		"Taiko no Tatsujin Collab"
 	};
 
 	// Skill activation sound, shared by all SE profiles.
