@@ -13,7 +13,7 @@ namespace MikuMikuWorld
 	namespace ExportOverlay
 	{
 		constexpr float MIN_LEAD_IN_SEC = 9.0f;
-		constexpr float HUD_INTRO_DURATION_SEC = 6.0f;
+		constexpr float HUD_INTRO_DURATION_SEC = 5.0f;
 		constexpr float INTRO_PLAYFIELD_FADE_IN_SEC = 1.8f;
 		// White cover fades to the info card in a linear 1 s fade, starting at once.
 		constexpr float INTRO_ENTER_FADE_SEC = 1.0f;

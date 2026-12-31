@@ -458,14 +458,17 @@ namespace Audio
 		for (size_t i = 0; i < pool.size(); i++)
 		{
 #ifdef _WIN32
-			ma_result result = ma_sound_init_from_file_w(engine, wPath.c_str(), maSoundFlagsDecodeAsync, group, NULL, &pool[i].source);
+			ma_result result = ma_sound_init_from_file_w(engine, wPath.c_str(), maSoundFlagsDecode, group, NULL, &pool[i].source);
 #else
-			ma_result result = ma_sound_init_from_file(engine, path.c_str(), maSoundFlagsDecodeAsync, group, NULL, &pool[i].source);
+			ma_result result = ma_sound_init_from_file(engine, path.c_str(), maSoundFlagsDecode, group, NULL, &pool[i].source);
 #endif
 			if (result != MA_SUCCESS)
 			{
 				for (size_t j = 0; j < i; j++)
+				{
 					ma_sound_uninit(&pool[j].source);
+					pool[j].initialized = false;
+				}
 				return;
 			}
 
@@ -494,7 +497,10 @@ namespace Audio
 			if (result != MA_SUCCESS)
 			{
 				for (size_t j = 0; j < i; j++)
+				{
 					ma_sound_uninit(&pool[j].source);
+					pool[j].initialized = false;
+				}
 				return;
 			}
 

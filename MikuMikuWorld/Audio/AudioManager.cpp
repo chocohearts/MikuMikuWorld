@@ -232,9 +232,9 @@ namespace Audio
 				debugSounds.emplace_back();
 				SoundInstance& debugSound = debugSounds.back();
 #ifdef _WIN32
-				ma_result debugResult = ma_sound_init_from_file_w(&engine, IO::mbToWideStr(loadFilename).c_str(), maSoundFlagsDecodeAsync, &soundEffectsGroup, nullptr, &debugSound.source);
+				ma_result debugResult = ma_sound_init_from_file_w(&engine, IO::mbToWideStr(loadFilename).c_str(), maSoundFlagsDecode, &soundEffectsGroup, nullptr, &debugSound.source);
 #else
-				ma_result debugResult = ma_sound_init_from_file(&engine, loadFilename.c_str(), maSoundFlagsDecodeAsync, &soundEffectsGroup, nullptr, &debugSound.source);
+				ma_result debugResult = ma_sound_init_from_file(&engine, loadFilename.c_str(), maSoundFlagsDecode, &soundEffectsGroup, nullptr, &debugSound.source);
 #endif
 				if (debugResult == MA_SUCCESS)
 				{

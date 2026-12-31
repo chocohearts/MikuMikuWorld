@@ -37,11 +37,10 @@ namespace Audio
 	DECLARE_ENUM_FLAG_OPERATORS(SoundFlags)
 
 	constexpr ma_uint32 maSoundFlagsDefault = MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION;
-	constexpr ma_uint32 maSoundFlagsDecodeAsync =
+	constexpr ma_uint32 maSoundFlagsDecode =
 		MA_SOUND_FLAG_NO_PITCH |
 		MA_SOUND_FLAG_NO_SPATIALIZATION |
-		MA_SOUND_FLAG_DECODE |
-		MA_SOUND_FLAG_ASYNC;
+		MA_SOUND_FLAG_DECODE;
 
 	struct SoundBuffer
 	{

@@ -14,10 +14,10 @@
 namespace MikuMikuWorld
 {
 #ifndef MIKUMIKUWORLD_VERSION
-#define MIKUMIKUWORLD_VERSION "4.6.0"
+#define MIKUMIKUWORLD_VERSION "4.6.1"
 #endif
 
-	std::string Application::version{ "4.6.0" };
+	std::string Application::version{ "4.6.1" };
 	std::string Application::appDir{ "" };
 	static std::string userDataDir{ "" };
 	std::string Application::pendingLoadScoreFile{ "" };
