@@ -299,7 +299,10 @@ namespace MikuMikuWorld
 				// SUPER FEVER!! mark. Long notes fill it over their whole length.
 				const float progress = std::clamp(gaugeProgress, 0.0f, 1.0f);
 				const float markY = feverType == FeverTypeSuper ? SUPER_FEVER_MARK_Y : FEVER_MARK_Y;
-				gaugeFillY = GAUGE_EMPTY_Y + (markY - GAUGE_EMPTY_Y) * progress;
+				// The gauge fill eases out (cubic) as the progress grows.
+				const float remaining = 1.0f - progress;
+				const float easedProgress = 1.0f - remaining * remaining * remaining;
+				gaugeFillY = GAUGE_EMPTY_Y + (markY - GAUGE_EMPTY_Y) * easedProgress;
 
 				// In SUPER FEVER mode the gauge passes the FEVER! mark on its way to the SUPER FEVER!! mark.
 				// The gauge flashes once when it reaches the FEVER! mark. In FEVER mode the gauge ends at the
@@ -365,7 +368,7 @@ namespace MikuMikuWorld
 		particles.update(localTime, sync, true);
 	}
 
-	void FeverOverlay::draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
+	void FeverOverlay::drawLane(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
 		float screenTop, float screenBottom, float alpha) const
 	{
 		if ((!inFever && !inChanceGauge) || alpha <= 0.001f)
@@ -376,9 +379,8 @@ namespace MikuMikuWorld
 			return;
 
 		Shader* basicShader = ResourceManager::shaders[basicShaderIndex];
-		// The gauge and the FEVER videos use the 1920x1080 design mapped through the lane (see designToLaneX/Y).
-		// The frame layers (rainbow frame, sparkles, SUPER FEVER frame) fill the whole preview screen.
-		const auto screenPositions = Engine::quadvPos(screenLeft, screenRight, screenTop, screenBottom);
+		// The gauge, the FEVER CHANCE! burst and the FEVER! burst use the 1920x1080 design mapped through
+		// the lane (see designToLaneX/Y), so they stay glued to the lane under the notes and particles.
 		const auto lanePositions = Engine::quadvPos(designToLaneX(0.0f), designToLaneX(FEVER_DESIGN_WIDTH),
 			designToLaneY(0.0f), designToLaneY(FEVER_DESIGN_HEIGHT));
 		const auto uv = Engine::quadvPos(0.0f, 1.0f, 0.0f, 1.0f);
@@ -436,26 +438,61 @@ namespace MikuMikuWorld
 			const double burstDuration = chanceBurst.getDuration();
 			if (chanceBurst.getTexture() != 0 && (burstDuration <= 0.0 || gaugeTime < burstDuration))
 				drawAdditiveQuad(chanceBurst.getTexture(), lanePositions, gaugeAdditiveColor);
-
-			basicShader->use();
-			basicShader->setMatrix4("projection", viewProjection);
 		}
 
-		if (!inFever)
+		// FEVER! or SUPER FEVER!!! burst.
+		if (inFever)
+		{
+			const FeverVideo& banner = loadedBannerMode == FeverTypeSuper ? bannerSuper : bannerFever;
+			const double bannerDuration = banner.getDuration();
+			if (localTime < FEVER_DURATION_SECONDS && banner.getTexture() != 0 && (bannerDuration <= 0.0 || localTime < bannerDuration))
+				drawAdditiveQuad(banner.getTexture(), lanePositions, color);
+		}
+
+		basicShader->use();
+		basicShader->setMatrix4("projection", viewProjection);
+	}
+
+	void FeverOverlay::draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
+		float screenTop, float screenBottom, float alpha) const
+	{
+		if (!inFever || alpha <= 0.001f)
 			return;
+
+		const int basicShaderIndex = ResourceManager::getShader("basic2d");
+		if (basicShaderIndex == -1)
+			return;
+
+		Shader* basicShader = ResourceManager::shaders[basicShaderIndex];
+		// The frame layers (rainbow frame, sparkles, SUPER FEVER frame) fill the whole preview screen.
+		const auto screenPositions = Engine::quadvPos(screenLeft, screenRight, screenTop, screenBottom);
+		const auto uv = Engine::quadvPos(0.0f, 1.0f, 0.0f, 1.0f);
+		const DirectX::XMMATRIX identity = DirectX::XMMatrixIdentity();
+		const DirectX::XMFLOAT4 color{ 1.0f, 1.0f, 1.0f, alpha };
+
+		basicShader->use();
+		basicShader->setMatrix4("projection", viewProjection);
+
+		// The reference layers are additive: the black background of the videos adds nothing.
+		const auto drawAdditiveQuad = [&](unsigned int texture, const std::array<DirectX::XMFLOAT4, 4>& quadPositions,
+			const DirectX::XMFLOAT4& quadColor)
+		{
+			renderer->beginBatch();
+			renderer->pushQuad(quadPositions, uv, identity, quadColor, static_cast<int>(texture), 0);
+			renderer->endBatchWithBlending(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
+		};
 
 		const bool inFeverEffect = localTime < FEVER_DURATION_SECONDS;
 
-		// FEVER! or SUPER FEVER!!! burst.
-		const FeverVideo& banner = loadedBannerMode == FeverTypeSuper ? bannerSuper : bannerFever;
-		const double bannerDuration = banner.getDuration();
-		if (inFeverEffect && banner.getTexture() != 0 && (bannerDuration <= 0.0 || localTime < bannerDuration))
-			drawAdditiveQuad(banner.getTexture(), lanePositions, color);
-
-		// SUPER FEVER white frame flash, over the whole preview screen.
+		// SUPER FEVER white frame flash, over the whole preview screen. It fades in over 0.25 seconds at the
+		// fever start. Additive blending ignores vertex alpha, so it fades with its RGB color.
 		const double superFrameDuration = superFrame.getDuration();
 		if (inFeverEffect && loadedBannerMode == FeverTypeSuper && superFrame.getTexture() != 0 && (superFrameDuration <= 0.0 || localTime < superFrameDuration))
-			drawAdditiveQuad(superFrame.getTexture(), screenPositions, color);
+		{
+			const float superFrameFade = static_cast<float>(std::clamp(localTime / GAUGE_FADE_SECONDS, 0.0, 1.0));
+			drawAdditiveQuad(superFrame.getTexture(), screenPositions,
+				DirectX::XMFLOAT4(superFrameFade, superFrameFade, superFrameFade, alpha));
+		}
 
 		// Rainbow frame: the rainbow gradient shows through the white frame shape and turns over time.
 		// It fades in over 0.25 seconds at the fever start and fades out over 0.25 seconds after it ends.

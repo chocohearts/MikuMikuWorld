@@ -60,16 +60,22 @@ namespace MikuMikuWorld
 		// over 0.25 seconds. The fever starts at the tag end with the selected fever type, and its rainbow
 		// frame fades in over 0.25 seconds from the fever start and fades out over 0.25 seconds after the fever ends.
 		// gaugeProgress is the part of the notes in the fever tag that has been hit (0..1), including long
-		// note ticks; the gauge fills to the selected fever mark as it grows. In SUPER FEVER mode the gauge
-		// flashes once when it reaches the FEVER! mark. A tag with end <= start hides the overlay.
+		// note ticks; the gauge fills to the selected fever mark with an ease-out motion as it grows. In SUPER
+		// FEVER mode the gauge flashes once when it reaches the FEVER! mark. A tag with end <= start hides the overlay.
 		void update(int liveMode, int feverType, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds,
 			float gaugeProgress, bool sync);
 
 		bool isVisible() const { return inFever || inChanceGauge; }
 
-		// Draws the overlay with the preview view-projection. screenLeft/Right/Top/Bottom are the visible preview
-		// screen in engine coordinates: the frame layers fill that rectangle. The basic2d shader is active
-		// again when this returns.
+		// Draws the lane-anchored FEVER parts (FEVER CHANCE gauge, its flash and burst, and the FEVER! burst) with
+		// the preview view-projection. Call it after the stage and before the notes and their particles, so the
+		// parts stay on the lane under the notes. The basic2d shader is active again when this returns.
+		void drawLane(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
+			float screenTop, float screenBottom, float alpha) const;
+
+		// Draws the screen-wide FEVER layers (SUPER FEVER frame flash, rainbow frame, sparkles) with the preview
+		// view-projection. screenLeft/Right/Top/Bottom are the visible preview screen in engine coordinates: the
+		// frame layers fill that rectangle. The basic2d shader is active again when this returns.
 		void draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
 			float screenTop, float screenBottom, float alpha) const;
 

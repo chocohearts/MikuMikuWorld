@@ -1143,6 +1143,9 @@ namespace MikuMikuWorld
 			drawStage(renderer);
 			renderer->endBatch();
 
+			// FEVER lane animations stay on the lane, under the notes and their particles.
+			feverOverlay.drawLane(renderer, viewProjection, screenLeft, screenRight, screenTop, screenBottom, visibility);
+
 			context.scorePreviewDrawData.effectView.updateEffects(context, noteEffectsCamera, currentTime);
 
 			shader->use();
