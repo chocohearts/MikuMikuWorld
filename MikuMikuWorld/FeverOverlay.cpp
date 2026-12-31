@@ -17,23 +17,56 @@ namespace MikuMikuWorld
 	namespace
 	{
 		constexpr const char* FEVER_ASSET_DIR = "res/editor/overlay/fever/";
-		constexpr const char* BANNER_SOLO_FILE = "fx_fever_v2.mp4";
-		constexpr const char* BANNER_MULTI_FILE = "fx_super_fever_v2.mp4";
+		constexpr const char* BANNER_FEVER_FILE = "fx_fever_v2.mp4";
+		constexpr const char* BANNER_SUPER_FILE = "fx_super_fever_v2.mp4";
+		constexpr const char* SUPER_FRAME_FILE = "fx_super_fever_frame.mp4";
 		constexpr const char* FRAME_FILE = "fx_fever_frame.mp4";
 		constexpr const char* PARTICLES_FILE = "fx_fever_frame_pt.mp4";
 		constexpr const char* RAINBOW_FILE = "rainbow.png";
+		constexpr const char* GAUGE_FRAME_FILE = "t.png";
+		constexpr const char* GAUGE_GLOW_FILE = "fx_fever_gauge.mp4";
+		constexpr const char* CHANCE_BURST_FILE = "fx_fever_chance_v2.mp4";
+		constexpr const char* GAUGE_FLASH_FILE = "fx_fever_gauge_flash_v2.mp4";
 
-		// The reference overlay is designed on a 1920x1080 screen. The same design is mapped onto
-		// the lane rectangle of the preview stage.
+		// The fever tag marks the FEVER CHANCE period: the gauge appears at the tag start and the fever starts
+		// at the tag end. The fever lasts 10 seconds, like the reference fever (frames 1501-2101, 600 frames).
+		constexpr double FEVER_DURATION_SECONDS = 10.0;
+		// In the reference the gauge flash starts 5 seconds before the fever (gauge 599-1500, flash 1201-1329).
+		constexpr double GAUGE_FLASH_LEAD_SECONDS = 5.0;
+
+		// The reference overlay is designed on a 1920x1080 screen.
 		constexpr float FEVER_DESIGN_WIDTH = 1920.0f;
 		constexpr float FEVER_DESIGN_HEIGHT = 1080.0f;
 
-		// Lane rectangle in engine coordinates, the same space drawStage() uses:
-		// the 12 lanes, from the top of the stage down to the judgement line.
-		constexpr float LANE_LEFT = -Engine::STAGE_NUM_LANES * 0.5f;
-		constexpr float LANE_RIGHT = Engine::STAGE_NUM_LANES * 0.5f;
-		constexpr float LANE_TOP = Engine::STAGE_LANE_TOP / Engine::STAGE_LANE_HEIGHT;
-		constexpr float LANE_BOTTOM = LANE_TOP + Engine::STAGE_LANE_BOTTOM / Engine::STAGE_LANE_HEIGHT;
+		// In the reference overlay the lane texture (lane_full.png, 2048x1176) is drawn at 107% zoom, centred at
+		// (960, 626.5) of the design screen. The preview draws the same lane texture into the stage rectangle
+		// (see drawStage(): STAGE_TEX_WIDTH x STAGE_TEX_HEIGHT into STAGE_WORLD_WIDTH x STAGE_WORLD_HEIGHT).
+		// Mapping the design through the lane keeps the gauge and the FEVER videos glued to the lane, like the
+		// reference, at any preview aspect ratio.
+		constexpr float REF_LANE_ZOOM = 1.07f;
+		constexpr float REF_LANE_LEFT = 960.0f - (Engine::STAGE_TEX_WIDTH * 0.5f) * REF_LANE_ZOOM;
+		constexpr float REF_LANE_TOP = 626.5f - (Engine::STAGE_TEX_HEIGHT * 0.5f) * REF_LANE_ZOOM;
+		constexpr float STAGE_WORLD_WIDTH = (Engine::STAGE_TEX_WIDTH / Engine::STAGE_LANE_WIDTH) * Engine::STAGE_NUM_LANES;
+		constexpr float STAGE_WORLD_LEFT = -STAGE_WORLD_WIDTH * 0.5f;
+		constexpr float STAGE_WORLD_TOP = Engine::STAGE_LANE_TOP / Engine::STAGE_LANE_HEIGHT;
+		constexpr float STAGE_WORLD_HEIGHT = Engine::STAGE_TEX_HEIGHT / Engine::STAGE_LANE_HEIGHT;
+
+		constexpr float designToLaneX(float designX)
+		{
+			return STAGE_WORLD_LEFT + ((designX - REF_LANE_LEFT) / REF_LANE_ZOOM) * (STAGE_WORLD_WIDTH / Engine::STAGE_TEX_WIDTH);
+		}
+
+		constexpr float designToLaneY(float designY)
+		{
+			return STAGE_WORLD_TOP + ((designY - REF_LANE_TOP) / REF_LANE_ZOOM) * (STAGE_WORLD_HEIGHT / Engine::STAGE_TEX_HEIGHT);
+		}
+
+		// Tick marks on the gauge, in pixels of the 1920x1080 reference design from its top edge (measured from
+		// t.png): the FEVER! mark on the arms and the SUPER FEVER!! mark above it. The gauge fills from the
+		// bottom of the screen up to the mark of the selected fever type as the notes of the fever tag are tapped.
+		constexpr float FEVER_MARK_Y = 225.0f;
+		constexpr float SUPER_FEVER_MARK_Y = 100.0f;
+		constexpr float GAUGE_EMPTY_Y = FEVER_DESIGN_HEIGHT;
 
 		// rainbow.png is shown at 850% zoom in the reference and turns twice during the 10 second fever.
 		constexpr float RAINBOW_SIZE = 268.0f;
@@ -157,6 +190,9 @@ namespace MikuMikuWorld
 		if (frameTexture != 0 && glfwGetCurrentContext())
 			glDeleteTextures(1, &frameTexture);
 		frameTexture = 0;
+		if (gaugeGlowTexture != 0 && glfwGetCurrentContext())
+			glDeleteTextures(1, &gaugeGlowTexture);
+		gaugeGlowTexture = 0;
 	}
 
 	void FeverOverlay::loadAssets()
@@ -169,49 +205,104 @@ namespace MikuMikuWorld
 		// The frame video only pulses slightly, so the first frame is used as a static frame shape.
 		frameTexture = loadFirstFrameTexture(dir + FRAME_FILE);
 		particles.load(dir + PARTICLES_FILE);
+		superFrame.load(dir + SUPER_FRAME_FILE);
 
 		const int rainbowIndex = ResourceManager::getTextureByFilename(dir + RAINBOW_FILE);
 		if (rainbowIndex >= 0)
 			rainbowTexture = ResourceManager::textures[static_cast<size_t>(rainbowIndex)].getID();
 	}
 
-	void FeverOverlay::update(int liveMode, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds, bool sync)
+	void FeverOverlay::loadGaugeAssets()
+	{
+		if (gaugeAssetsLoaded)
+			return;
+		gaugeAssetsLoaded = true;
+
+		const std::string dir = std::string(Application::getAppDir()) + FEVER_ASSET_DIR;
+		const int frameIndex = ResourceManager::getTextureByFilename(dir + GAUGE_FRAME_FILE);
+		if (frameIndex >= 0)
+			gaugeFrameTexture = ResourceManager::textures[static_cast<size_t>(frameIndex)].getID();
+
+		// The gauge glow video is static, so the first frame is used as a static glow.
+		gaugeGlowTexture = loadFirstFrameTexture(dir + GAUGE_GLOW_FILE);
+		chanceBurst.load(dir + CHANCE_BURST_FILE);
+		gaugeFlash.load(dir + GAUGE_FLASH_FILE);
+	}
+
+	void FeverOverlay::update(int liveMode, int feverType, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds,
+		float gaugeProgress, bool sync)
 	{
 		inFever = false;
+		inChanceGauge = false;
+		flashElapsed = -1.0;
+		// FEVER animations only exist in Multi Live. Solo Live has no fever.
+		if (liveMode != LiveModeMulti)
+			return;
 		if (!(feverEndSeconds > feverStartSeconds))
 			return;
-		if (chartTimeSeconds < feverStartSeconds || chartTimeSeconds >= feverEndSeconds)
+
+		// The FEVER CHANCE gauge appears at the fever tag start and stays until the tag end.
+		if (chartTimeSeconds >= feverStartSeconds && chartTimeSeconds < feverEndSeconds)
+		{
+			inChanceGauge = true;
+			loadGaugeAssets();
+
+			gaugeTime = chartTimeSeconds - feverStartSeconds;
+			chanceBurst.update(gaugeTime, sync, false);
+
+			// Every tapped note fills the gauge a step up, from the bottom of the lane to the FEVER! or
+			// SUPER FEVER!! mark.
+			const float progress = std::clamp(gaugeProgress, 0.0f, 1.0f);
+			const float markY = feverType == FeverTypeSuper ? SUPER_FEVER_MARK_Y : FEVER_MARK_Y;
+			gaugeFillY = GAUGE_EMPTY_Y + (markY - GAUGE_EMPTY_Y) * progress;
+
+			// The gauge flashes in the seconds before the fever, when the tag is long enough.
+			flashElapsed = GAUGE_FLASH_LEAD_SECONDS - (feverEndSeconds - chartTimeSeconds);
+			if (flashElapsed >= 0.0)
+				gaugeFlash.update(flashElapsed, sync, false);
+		}
+
+		// The fever starts at the fever tag end and lasts for the reference fever time.
+		localTime = chartTimeSeconds - feverEndSeconds;
+		if (localTime < 0.0 || localTime >= FEVER_DURATION_SECONDS)
 			return;
 
 		inFever = true;
 		loadAssets();
 
-		const int mode = liveMode == LiveModeMulti ? LiveModeMulti : LiveModeSolo;
+		const int mode = feverType == FeverTypeSuper ? FeverTypeSuper : FeverTypeFever;
 		if (loadedBannerMode != mode)
 		{
 			const std::string dir = std::string(Application::getAppDir()) + FEVER_ASSET_DIR;
-			if (mode == LiveModeMulti)
-				bannerMulti.load(dir + BANNER_MULTI_FILE);
+			if (mode == FeverTypeSuper)
+				bannerSuper.load(dir + BANNER_SUPER_FILE);
 			else
-				bannerSolo.load(dir + BANNER_SOLO_FILE);
+				bannerFever.load(dir + BANNER_FEVER_FILE);
 			loadedBannerMode = mode;
 		}
 
-		localTime = chartTimeSeconds - feverStartSeconds;
-
-		// The FEVER! / SUPER FEVER!!! burst plays once at the start of the fever.
-		FeverVideo& banner = mode == LiveModeMulti ? bannerMulti : bannerSolo;
+		// The FEVER! or SUPER FEVER!!! burst plays once at the start of the fever.
+		FeverVideo& banner = mode == FeverTypeSuper ? bannerSuper : bannerFever;
 		const double bannerDuration = banner.getDuration();
 		if (bannerDuration <= 0.0 || localTime < bannerDuration)
 			banner.update(localTime, sync, false);
+
+		// SUPER FEVER also plays a white frame flash over the rainbow frame.
+		if (mode == FeverTypeSuper)
+		{
+			const double superFrameDuration = superFrame.getDuration();
+			if (superFrameDuration <= 0.0 || localTime < superFrameDuration)
+				superFrame.update(localTime, sync, false);
+		}
 
 		// The frame and sparkles stay for the whole fever. The sparkles loop.
 		particles.update(localTime, sync, true);
 	}
 
-	void FeverOverlay::draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float alpha) const
+	void FeverOverlay::draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
+		float screenTop, float screenBottom, float alpha) const
 	{
-		if (!inFever || alpha <= 0.001f)
+		if ((!inFever && !inChanceGauge) || alpha <= 0.001f)
 			return;
 
 		const int basicShaderIndex = ResourceManager::getShader("basic2d");
@@ -219,7 +310,11 @@ namespace MikuMikuWorld
 			return;
 
 		Shader* basicShader = ResourceManager::shaders[basicShaderIndex];
-		const auto positions = Engine::quadvPos(LANE_LEFT, LANE_RIGHT, LANE_TOP, LANE_BOTTOM);
+		// The gauge and the FEVER videos use the 1920x1080 design mapped through the lane (see designToLaneX/Y).
+		// The frame layers (rainbow frame, sparkles, SUPER FEVER frame) fill the whole preview screen.
+		const auto screenPositions = Engine::quadvPos(screenLeft, screenRight, screenTop, screenBottom);
+		const auto lanePositions = Engine::quadvPos(designToLaneX(0.0f), designToLaneX(FEVER_DESIGN_WIDTH),
+			designToLaneY(0.0f), designToLaneY(FEVER_DESIGN_HEIGHT));
 		const auto uv = Engine::quadvPos(0.0f, 1.0f, 0.0f, 1.0f);
 		const DirectX::XMMATRIX identity = DirectX::XMMatrixIdentity();
 		const DirectX::XMFLOAT4 color{ 1.0f, 1.0f, 1.0f, alpha };
@@ -227,19 +322,67 @@ namespace MikuMikuWorld
 		basicShader->use();
 		basicShader->setMatrix4("projection", viewProjection);
 
-		// The reference layers are additive over the lane: the black background of the videos adds nothing.
-		const auto drawAdditiveQuad = [&](unsigned int texture)
+		// The reference layers are additive: the black background of the videos adds nothing.
+		const auto drawAdditiveQuad = [&](unsigned int texture, const std::array<DirectX::XMFLOAT4, 4>& quadPositions)
 		{
 			renderer->beginBatch();
-			renderer->pushQuad(positions, uv, identity, color, static_cast<int>(texture), 0);
+			renderer->pushQuad(quadPositions, uv, identity, color, static_cast<int>(texture), 0);
 			renderer->endBatchWithBlending(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
 		};
 
-		// FEVER! (Solo Live) or SUPER FEVER!!! (Multi Live) burst.
-		const FeverVideo& banner = loadedBannerMode == LiveModeMulti ? bannerMulti : bannerSolo;
+		// FEVER CHANCE gauge (Multi Live), glued to the lane like the reference overlay.
+		if (inChanceGauge)
+		{
+			// t.png is the gauge frame with the FEVER! and SUPER FEVER!! markers; it has alpha and is
+			// drawn normally over the lane.
+			if (gaugeFrameTexture != 0)
+			{
+				renderer->beginBatch();
+				renderer->pushQuad(lanePositions, uv, identity, color, static_cast<int>(gaugeFrameTexture), 0);
+				renderer->endBatch();
+			}
+
+			// The gauge fill: only the part of the glowing arms below the fill line is drawn, so the gauge
+			// fills up from the bottom of the lane to the FEVER! or SUPER FEVER!! mark. The glow is additive.
+			if (gaugeGlowTexture != 0 && gaugeFillY < GAUGE_EMPTY_Y - 0.5f)
+			{
+				const float fillV = gaugeFillY / FEVER_DESIGN_HEIGHT;
+				const float fillTop = designToLaneY(gaugeFillY);
+				const auto fillPositions = Engine::quadvPos(designToLaneX(0.0f), designToLaneX(FEVER_DESIGN_WIDTH),
+					fillTop, designToLaneY(FEVER_DESIGN_HEIGHT));
+				const auto fillUV = Engine::quadvPos(0.0f, 1.0f, fillV, 1.0f);
+				renderer->beginBatch();
+				renderer->pushQuad(fillPositions, fillUV, identity, color, static_cast<int>(gaugeGlowTexture), 0);
+				renderer->endBatchWithBlending(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
+			}
+
+			// The gauge flashes in the last seconds before the fever.
+			const double flashDuration = gaugeFlash.getDuration();
+			if (flashElapsed >= 0.0 && gaugeFlash.getTexture() != 0 && (flashDuration <= 0.0 || flashElapsed < flashDuration))
+				drawAdditiveQuad(gaugeFlash.getTexture(), lanePositions);
+
+			// FEVER CHANCE! burst plays once when the gauge appears.
+			const double burstDuration = chanceBurst.getDuration();
+			if (chanceBurst.getTexture() != 0 && (burstDuration <= 0.0 || gaugeTime < burstDuration))
+				drawAdditiveQuad(chanceBurst.getTexture(), lanePositions);
+
+			basicShader->use();
+			basicShader->setMatrix4("projection", viewProjection);
+		}
+
+		if (!inFever)
+			return;
+
+		// FEVER! or SUPER FEVER!!! burst.
+		const FeverVideo& banner = loadedBannerMode == FeverTypeSuper ? bannerSuper : bannerFever;
 		const double bannerDuration = banner.getDuration();
 		if (banner.getTexture() != 0 && (bannerDuration <= 0.0 || localTime < bannerDuration))
-			drawAdditiveQuad(banner.getTexture());
+			drawAdditiveQuad(banner.getTexture(), lanePositions);
+
+		// SUPER FEVER white frame flash, over the whole preview screen.
+		const double superFrameDuration = superFrame.getDuration();
+		if (loadedBannerMode == FeverTypeSuper && superFrame.getTexture() != 0 && (superFrameDuration <= 0.0 || localTime < superFrameDuration))
+			drawAdditiveQuad(superFrame.getTexture(), screenPositions);
 
 		// Rainbow frame: the rainbow gradient shows through the white frame shape and turns over time.
 		const int feverShaderIndex = ResourceManager::getShader("fever");
@@ -269,7 +412,7 @@ namespace MikuMikuWorld
 			feverShader->setInt("baseTex", 0);
 			feverShader->setInt("maskTex", 1);
 			renderer->beginBatch();
-			renderer->pushQuadMasked(positions, rainbowUV, uv, color, static_cast<int>(rainbowTexture), static_cast<int>(frameTexture));
+			renderer->pushQuadMasked(screenPositions, rainbowUV, uv, color, static_cast<int>(rainbowTexture), static_cast<int>(frameTexture));
 			renderer->endBatchWithBlending(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
 
 			basicShader->use();
@@ -278,7 +421,7 @@ namespace MikuMikuWorld
 
 		// Sparkles along the frame.
 		if (particles.getTexture() != 0)
-			drawAdditiveQuad(particles.getTexture());
+			drawAdditiveQuad(particles.getTexture(), screenPositions);
 
 		basicShader->use();
 		basicShader->setMatrix4("projection", viewProjection);

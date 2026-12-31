@@ -10,7 +10,7 @@ using namespace nlohmann;
 namespace MikuMikuWorld
 {
 	ApplicationConfiguration config{};
-	constexpr const char* CONFIG_VERSION{ "1.19.0" };
+	constexpr const char* CONFIG_VERSION{ "1.20.0" };
 
 	ApplicationConfiguration::ApplicationConfiguration() : version{ CONFIG_VERSION }
 	{
@@ -112,6 +112,7 @@ namespace MikuMikuWorld
 			pvDrawPerfect = jsonIO::tryGetValue<bool>(previewObj, "draw_perfect", true);
 			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
 			pvLiveMode = std::clamp(jsonIO::tryGetValue<int>(previewObj, "live_mode", 0), 0, 1);
+			pvFeverType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "fever_type", 0), 0, 1);
 			pvDrawSkillTag = jsonIO::tryGetValue<bool>(previewObj, "draw_skill_tag", true);
 			pvSkillEffect = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_effect", 0), 0, 2);
 			pvSkillLevel = std::clamp(jsonIO::tryGetValue<int>(previewObj, "skill_level", 4), 1, 4);
@@ -255,6 +256,7 @@ namespace MikuMikuWorld
 			{"draw_perfect", pvDrawPerfect},
 			{"judge_type", pvJudgeType},
 			{"live_mode", pvLiveMode},
+			{"fever_type", pvFeverType},
 			{"draw_skill_tag", pvDrawSkillTag},
 			{"skill_effect", pvSkillEffect},
 			{"skill_level", pvSkillLevel},
@@ -379,6 +381,7 @@ namespace MikuMikuWorld
 		pvDrawPerfect = true;
 		pvJudgeType = 0;
 		pvLiveMode = 0;
+		pvFeverType = 0;
 		pvDrawSkillTag = true;
 		pvSkillEffect = 0;
 		pvSkillLevel = 4;

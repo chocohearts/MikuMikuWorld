@@ -80,6 +80,20 @@ namespace MikuMikuWorld
 		constexpr float SCORE_DELTA_SLIDE_DISTANCE = 54.0f;
 		constexpr float SCORE_DELTA_ROOT_OFFSET_X = 46.0f;
 		constexpr float SCORE_DELTA_SLOT_STEP = 20.3f;
+		// Multi Live player cards, replicated from pjsekai-overlay-MULTI's Player1..Player5 objects (1920x1080 design).
+		constexpr int MULTI_PLAYER_COUNT = 5;
+		constexpr float MULTI_PLAYER_FIRST_X = 247.0f;
+		constexpr float MULTI_PLAYER_STEP_X = 85.0f;
+		constexpr float MULTI_PLAYER_CARD_CENTER_Y = 182.1f;
+		constexpr float MULTI_PLAYER_FRAME_SIZE = 76.5f;
+		constexpr float MULTI_PLAYER_ICON_SIZE = 68.544f;
+		constexpr float MULTI_PLAYER_COMBO_CENTER_Y = 237.0f;
+		constexpr float MULTI_PLAYER_COMBO_LABEL_CENTER_Y = 259.5f;
+		constexpr float MULTI_PLAYER_COMBO_DIGIT_STEP = 16.2f;
+		constexpr float MULTI_PLAYER_COMBO_DIGIT_SCALE = 0.1575f;
+		constexpr float MULTI_PLAYER_COMBO_LABEL_SCALE = 0.315f;
+		constexpr float MULTI_PLAYER_COMBO_POP_FRAMES = 8.0f;
+		constexpr float MULTI_PLAYER_COMBO_GLOW_FRAMES = 14.0f;
 		constexpr float JUDGE_VISIBLE_WINDOW_SEC = 0.24f;
 		constexpr float HUD_LIFE_Y = 11.0f;
 		constexpr float HUD_LIFE_HEIGHT = 104.0f;
@@ -914,7 +928,14 @@ namespace MikuMikuWorld
 		}
 
 		if (visibility > 0.001f)
-			feverOverlay.draw(renderer, viewProjection, visibility);
+		{
+			// Visible preview screen in engine coordinates, from the same view transform as viewProjection.
+			const float screenLeft = -width * 0.5f / scaledWidth;
+			const float screenRight = width * 0.5f / scaledWidth;
+			const float screenTop = (scrTop - height * 0.5f) / scaledHeight;
+			const float screenBottom = (scrTop + height * 0.5f) / scaledHeight;
+			feverOverlay.draw(renderer, viewProjection, screenLeft, screenRight, screenTop, screenBottom, visibility);
+		}
 
 		if (includeHud || overlay)
 			drawHudToBuffer(context, previewWidth, previewHeight, overlay);
@@ -1002,6 +1023,36 @@ namespace MikuMikuWorld
 		return endSeconds > startSeconds;
 	}
 
+	// The FEVER CHANCE gauge fills with every tapped note: the fraction of note heads (taps, flicks and hold
+	// starts) inside the fever tag that have been reached at the given chart time.
+	float ScorePreviewWindow::getFeverGaugeProgress(const ScoreContext& context, double chartTimeSeconds) const
+	{
+		if (context.score.tempoChanges.empty())
+			return 0.0f;
+
+		const Fever& fever = context.score.fever;
+		if (fever.startTick < 0 || fever.endTick <= fever.startTick)
+			return 0.0f;
+
+		int total = 0;
+		int tapped = 0;
+		for (const auto& [id, note] : context.score.notes)
+		{
+			const NoteType type = note.getType();
+			if (type != NoteType::Tap && type != NoteType::Hold)
+				continue;
+			if (note.tick < fever.startTick || note.tick >= fever.endTick)
+				continue;
+
+			++total;
+			const double noteTime = static_cast<double>(accumulateDuration(note.tick, TICKS_PER_BEAT, context.score.tempoChanges));
+			if (noteTime <= chartTimeSeconds)
+				++tapped;
+		}
+
+		return total > 0 ? static_cast<float>(tapped) / static_cast<float>(total) : 0.0f;
+	}
+
 	void ScorePreviewWindow::update(ScoreContext& context, Renderer* renderer)
 	{
 		const bool isWindowActive = !ImGui::IsWindowDocked() || ImGui::GetCurrentWindow()->TabId == ImGui::GetWindowDockNode()->SelectedTabId;
@@ -1056,7 +1107,8 @@ namespace MikuMikuWorld
 		{
 			double feverStart = 0.0, feverEnd = 0.0;
 			getFeverTimeRange(context, feverStart, feverEnd);
-			feverOverlay.update(config.pvLiveMode, context.getTimeAtCurrentTick(), feverStart, feverEnd, false);
+			const double chartTime = context.getTimeAtCurrentTick();
+			feverOverlay.update(config.pvLiveMode, config.pvFeverType, chartTime, feverStart, feverEnd, getFeverGaugeProgress(context, chartTime), false);
 		}
 		renderPreviewContent(context, renderer, size.x, size.y, false);
 		drawList->AddImage((ImTextureID)(size_t)previewBuffer.getTexture(), position, position + size, { 0, 1 }, { 1, 0 });
@@ -1415,7 +1467,7 @@ namespace MikuMikuWorld
 			warmupState.intro = mp4ExportIncludeIntro ? &mp4ExportIntro : nullptr;
 			warmupState.showAllPerfect = mp4ExportIncludeAllPerfect;
 			warmupState.showWatermark = mp4ExportIncludeWatermark;
-			feverOverlay.update(config.pvLiveMode, 0.0, 0.0, 0.0, false);
+			feverOverlay.update(config.pvLiveMode, config.pvFeverType, 0.0, 0.0, 0.0, 0.0f, false);
 			const int savedTick = context.currentTick;
 			context.currentTick = accumulateTicks(static_cast<float>(-mp4ExportLeadIn), TICKS_PER_BEAT, context.score.tempoChanges);
 			renderPreviewContent(context, renderer, static_cast<float>(mp4ExportWidth), static_cast<float>(mp4ExportHeight), true, warmupVisibility, &warmupState);
@@ -1437,7 +1489,7 @@ namespace MikuMikuWorld
 			{
 				double feverStart = 0.0, feverEnd = 0.0;
 				getFeverTimeRange(context, feverStart, feverEnd);
-				feverOverlay.update(config.pvLiveMode, chartTime, feverStart, feverEnd, true);
+				feverOverlay.update(config.pvLiveMode, config.pvFeverType, chartTime, feverStart, feverEnd, getFeverGaugeProgress(context, chartTime), true);
 			}
 			context.scorePreviewDrawData.effectView.update(context);
 			const float visibility = mp4ExportIncludeIntro ? ExportOverlay::getPlayfieldVisibility(frameTime) : 1.0f;
@@ -1736,6 +1788,12 @@ namespace MikuMikuWorld
 						config.pvLiveMode = 0;
 					if (ImGui::MenuItem(getString("live_mode_multi"), nullptr, config.pvLiveMode == 1))
 						config.pvLiveMode = 1;
+					ImGui::Separator();
+					const bool multiLive = config.pvLiveMode == 1;
+					if (ImGui::MenuItem(getString("fever_type_fever"), nullptr, config.pvFeverType == 0, multiLive))
+						config.pvFeverType = 0;
+					if (ImGui::MenuItem(getString("fever_type_super"), nullptr, config.pvFeverType == 1, multiLive))
+						config.pvFeverType = 1;
 					ImGui::EndMenu();
 				}
 				ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
@@ -1996,6 +2054,78 @@ namespace MikuMikuWorld
 						drawComboImage(drawList, *shadow, shadowCenterX - shadowWidth * 0.5f, topPy(deltaTopY - deltaShadowOffsetYRaw), shadowWidth, deltaShadowHeight, deltaAlpha);
 						drawComboImage(drawList, *main, mainCenterX - mainWidth * 0.5f, topPy(deltaTopY), mainWidth, deltaMainHeight, deltaAlpha);
 					}
+				}
+			}
+		}
+
+		if (config.pvLiveMode == 1 && config.pvDrawScoreHud)
+		{
+			const float comboElapsedSec = combo > 0 ? std::max(0.0f, chartTimeSec - comboTimes[latestComboIndex]) : 0.0f;
+			const float comboProgressFrames = comboElapsedSec * 60.0f;
+			const float comboPopScale = comboProgressFrames > MULTI_PLAYER_COMBO_POP_FRAMES
+				? 1.0f
+				: (comboProgressFrames / MULTI_PLAYER_COMBO_POP_FRAMES) * 0.5f + 0.5f;
+			const float comboGlowAlpha = comboProgressFrames < MULTI_PLAYER_COMBO_GLOW_FRAMES
+				? 1.0f - comboProgressFrames / MULTI_PLAYER_COMBO_GLOW_FRAMES
+				: 0.0f;
+			const std::string comboText = std::to_string(combo);
+			const float comboMid = static_cast<float>(comboText.size()) * 0.5f;
+			const Texture* comboLabel = getComboTexture("nt.png");
+
+			for (int i = 0; i < MULTI_PLAYER_COUNT; ++i)
+			{
+				const float cardCenterX = MULTI_PLAYER_FIRST_X + MULTI_PLAYER_STEP_X * static_cast<float>(i);
+				const std::string index = std::to_string(i + 1);
+				drawTopImage(
+					getHudTexture("players/frame" + index + ".png"),
+					cardCenterX - MULTI_PLAYER_FRAME_SIZE * 0.5f,
+					MULTI_PLAYER_CARD_CENTER_Y - MULTI_PLAYER_FRAME_SIZE * 0.5f,
+					MULTI_PLAYER_FRAME_SIZE,
+					MULTI_PLAYER_FRAME_SIZE
+				);
+				drawTopImage(
+					getHudTexture("players/player" + index + ".png"),
+					cardCenterX - MULTI_PLAYER_ICON_SIZE * 0.5f,
+					MULTI_PLAYER_CARD_CENTER_Y - MULTI_PLAYER_ICON_SIZE * 0.5f,
+					MULTI_PLAYER_ICON_SIZE,
+					MULTI_PLAYER_ICON_SIZE
+				);
+
+				if (combo <= 0)
+					continue;
+
+				if (comboLabel)
+				{
+					const float labelWidth = static_cast<float>(comboLabel->getWidth()) * MULTI_PLAYER_COMBO_LABEL_SCALE;
+					const float labelHeight = static_cast<float>(comboLabel->getHeight()) * MULTI_PLAYER_COMBO_LABEL_SCALE;
+					drawTopImage(
+						comboLabel,
+						cardCenterX - labelWidth * 0.5f,
+						MULTI_PLAYER_COMBO_LABEL_CENTER_Y - labelHeight * 0.5f,
+						labelWidth,
+						labelHeight
+					);
+				}
+
+				const float digitScale = MULTI_PLAYER_COMBO_DIGIT_SCALE * comboPopScale;
+				for (size_t j = 0; j < comboText.size(); ++j)
+				{
+					const char ch = comboText[j];
+					const float digitCenterX = cardCenterX + (static_cast<float>(j) - comboMid + 0.5f) * MULTI_PLAYER_COMBO_DIGIT_STEP * comboPopScale;
+					const Texture* glow = getComboTexture(std::string("b") + ch + ".png");
+					const Texture* main = getComboTexture(std::string("n") + ch + ".png");
+					if (!main)
+						continue;
+
+					auto drawDigit = [&](const Texture& texture, float alpha)
+					{
+						const float width = static_cast<float>(texture.getWidth()) * digitScale;
+						const float height = static_cast<float>(texture.getHeight()) * digitScale;
+						drawTopImage(&texture, digitCenterX - width * 0.5f, MULTI_PLAYER_COMBO_CENTER_Y - height * 0.5f, width, height, alpha);
+					};
+					if (glow && comboGlowAlpha > 0.001f)
+						drawDigit(*glow, comboGlowAlpha);
+					drawDigit(*main, 1.0f);
 				}
 			}
 		}

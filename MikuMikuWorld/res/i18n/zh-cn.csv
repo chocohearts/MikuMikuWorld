@@ -104,6 +104,9 @@ preview_judge, 预览判定
 live_mode, Live 模式
 live_mode_solo, 单人 Live
 live_mode_multi, 多人 Live
+fever_type, Fever 类型
+fever_type_fever, FEVER
+fever_type_super, SUPER FEVER
 preview_draw_skill_tag, 绘制预览技能标签
 skill_tag, 技能标签
 skill_tag_help, 按顺序在每次技能触发时显示选中的卡牌。

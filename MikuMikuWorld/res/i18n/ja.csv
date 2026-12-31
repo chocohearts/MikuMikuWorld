@@ -105,6 +105,9 @@ preview_judge, プレビュー判定
 live_mode, ライブモード
 live_mode_solo, ひとりでライブ
 live_mode_multi, みんなでライブ
+fever_type, FEVERの種類
+fever_type_fever, FEVER
+fever_type_super, SUPER FEVER
 preview_draw_skill_tag, プレビューのスキルタグを描く
 skill_tag, スキルタグ
 skill_tag_help, 選択したカードをスキル発動ごとに順番に表示します。

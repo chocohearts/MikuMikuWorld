@@ -1645,6 +1645,11 @@ namespace MikuMikuWorld
 						UI::addSelectProperty(getString("preview_judge"), config.pvJudgeType, previewJudgeTypes, arrayLength(previewJudgeTypes));
 						static const char* const liveModes[] = { "live_mode_solo", "live_mode_multi" };
 						UI::addSelectProperty(getString("live_mode"), config.pvLiveMode, liveModes, arrayLength(liveModes));
+						if (config.pvLiveMode == 1)
+						{
+							static const char* const feverTypes[] = { "fever_type_fever", "fever_type_super" };
+							UI::addSelectProperty(getString("fever_type"), config.pvFeverType, feverTypes, arrayLength(feverTypes));
+						}
 						UI::endPropertyColumns();
 					}
 

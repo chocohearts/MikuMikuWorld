@@ -31,10 +31,11 @@ namespace MikuMikuWorld
 		void uploadFrame(const unsigned char* pixels);
 	};
 
-	// FEVER lane animation from the pjsekai-overlay-MULTI reference: a rainbow frame around the lane,
-	// sparkles and a FEVER! (Solo Live) or SUPER FEVER!!! (Multi Live) burst at the fever start.
-	// The 1920x1080 reference design is mapped to the lane rectangle in engine space, so the
-	// animation stays aligned with the lane at any preview aspect ratio.
+	// FEVER animation from the pjsekai-overlay-MULTI reference. It only shows in Multi Live (Solo Live in
+	// Project SEKAI has no fever): a rainbow frame around the preview screen, sparkles, a FEVER! or
+	// SUPER FEVER!!! burst at the fever start, and the FEVER CHANCE gauge between the fever tag start and end.
+	// The gauge and the FEVER videos map the 1920x1080 reference design through the lane, so they stay glued
+	// to the lane at any aspect ratio. The frame layers fill the whole preview screen.
 	class FeverOverlay
 	{
 	public:
@@ -44,27 +45,53 @@ namespace MikuMikuWorld
 			LiveModeMulti = 1
 		};
 
+		// Multi Live fever variant: FEVER! or SUPER FEVER!!!
+		enum FeverType : int
+		{
+			FeverTypeFever = 0,
+			FeverTypeSuper = 1
+		};
+
 		~FeverOverlay();
 
-		// Call once per frame with chart times in seconds. A fever range with end <= start hides the overlay.
-		void update(int liveMode, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds, bool sync);
+		// Call once per frame with chart times in seconds. Nothing shows outside Multi Live. In Multi Live,
+		// feverStartSeconds and feverEndSeconds are the start and end of the fever tag: the FEVER CHANCE
+		// gauge shows from start to end and the fever starts at the end with the selected fever type.
+		// gaugeProgress is the part of the notes in the fever tag that has been tapped (0..1); the gauge
+		// fills to the selected fever mark as it grows. A tag with end <= start hides the overlay.
+		void update(int liveMode, int feverType, double chartTimeSeconds, double feverStartSeconds, double feverEndSeconds,
+			float gaugeProgress, bool sync);
 
-		bool isVisible() const { return inFever; }
+		bool isVisible() const { return inFever || inChanceGauge; }
 
-		// Draws the overlay with the preview view-projection. The basic2d shader is active again when this returns.
-		void draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float alpha) const;
+		// Draws the overlay with the preview view-projection. screenLeft/Right/Top/Bottom are the visible preview
+		// screen in engine coordinates: the frame layers fill that rectangle. The basic2d shader is active
+		// again when this returns.
+		void draw(Renderer* renderer, const DirectX::XMMATRIX& viewProjection, float screenLeft, float screenRight,
+			float screenTop, float screenBottom, float alpha) const;
 
 	private:
-		FeverVideo bannerSolo;
-		FeverVideo bannerMulti;
+		FeverVideo bannerFever;
+		FeverVideo bannerSuper;
+		FeverVideo superFrame;
 		FeverVideo particles;
+		FeverVideo chanceBurst;
+		FeverVideo gaugeFlash;
 		unsigned int frameTexture{ 0 };
 		unsigned int rainbowTexture{ 0 };
+		unsigned int gaugeFrameTexture{ 0 };
+		unsigned int gaugeGlowTexture{ 0 };
 		int loadedBannerMode{ -1 };
 		bool assetsLoaded{ false };
+		bool gaugeAssetsLoaded{ false };
 		bool inFever{ false };
+		bool inChanceGauge{ false };
 		double localTime{ 0.0 };
+		double gaugeTime{ 0.0 };
+		double flashElapsed{ -1.0 };
+		float gaugeFillY{ 1080.0f };
 
 		void loadAssets();
+		void loadGaugeAssets();
 	};
 }

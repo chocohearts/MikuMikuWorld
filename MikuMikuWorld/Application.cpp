@@ -422,10 +422,12 @@ namespace MikuMikuWorld
 		const std::string comboAssetsDir = editorAssetsDir + "combo/";
 		ResourceManager::loadTexture(comboAssetsDir + "pt.png");
 		ResourceManager::loadTexture(comboAssetsDir + "pe.png");
+		ResourceManager::loadTexture(comboAssetsDir + "nt.png");
 		for (char digit = '0'; digit <= '9'; ++digit)
 		{
 			ResourceManager::loadTexture(comboAssetsDir + std::string("p") + digit + ".png");
 			ResourceManager::loadTexture(comboAssetsDir + std::string("b") + digit + ".png");
+			ResourceManager::loadTexture(comboAssetsDir + std::string("n") + digit + ".png");
 		}
 		const std::string hudAssetsDir = editorAssetsDir + "hud/";
 		ResourceManager::loadTexture(hudAssetsDir + "score/bg.png");
@@ -447,6 +449,12 @@ namespace MikuMikuWorld
 		ResourceManager::loadTexture(hudAssetsDir + "life/normal.png");
 		for (const char* judgeName : { "perfect", "great", "good", "bad", "miss", "auto" })
 			ResourceManager::loadTexture(hudAssetsDir + "judge/" + judgeName + ".png");
+		for (int i = 1; i <= 5; ++i)
+		{
+			const std::string index = std::to_string(i);
+			ResourceManager::loadTexture(hudAssetsDir + "players/frame" + index + ".png");
+			ResourceManager::loadTexture(hudAssetsDir + "players/player" + index + ".png");
+		}
 
 		const std::string overlayAssetsDir = editorAssetsDir + "overlay/";
 		ResourceManager::loadTexture(overlayAssetsDir + "start_grad.png");
@@ -457,6 +465,7 @@ namespace MikuMikuWorld
 		ResourceManager::loadTexture(overlayAssetsDir + "sparkle.png");
 		ResourceManager::loadTexture(overlayAssetsDir + "all-perfect-circle.png");
 		ResourceManager::loadTexture(overlayAssetsDir + "fever/rainbow.png");
+		ResourceManager::loadTexture(overlayAssetsDir + "fever/t.png");
 
 		ResourceManager::loadTransforms(appDir + "res/effect/transform.txt");
 

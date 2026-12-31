@@ -102,6 +102,7 @@ namespace MikuMikuWorld
 		void drawStageCoverMask(Renderer* renderer);
 		void drawHudOverlay(const ScoreContext& context, ImDrawList* drawList, ImVec2 position, ImVec2 size);
 		bool getFeverTimeRange(const ScoreContext& context, double& startSeconds, double& endSeconds) const;
+		float getFeverGaugeProgress(const ScoreContext& context, double chartTimeSeconds) const;
 
 		void updateHudControls(ScoreEditorTimeline& timeline, ScoreContext& context) const;
 		void updateToolbar(ScoreEditorTimeline& timeline, ScoreContext& context);
