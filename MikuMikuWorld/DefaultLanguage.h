@@ -271,6 +271,7 @@ namespace MikuMikuWorld
 		{"division", "Division"},
 		{"lane_divisions", "Lane Divisions"},
 		{"division_suffix", " Division"},
+		{"lane_suffix", " Lanes"},
 		{"custom", "Custom "},
 		{"custom_division", "Custom Division"},
 		{"zoom", "Zoom"},

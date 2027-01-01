@@ -242,6 +242,7 @@ goto_measure, 前往小節
 division, 分割
 lane_divisions, 軌道分割
 division_suffix, 分割音符
+lane_suffix, 軌道
 custom, 自訂
 custom_division, 自訂分割
 zoom, 縮放

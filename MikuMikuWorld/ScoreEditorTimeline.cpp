@@ -1129,11 +1129,9 @@ namespace MikuMikuWorld
 			ImGui::SameLine();
 			ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 			ImGui::SameLine();
-			ImGui::TextDisabled("%s", getString("lane_divisions"));
-			ImGui::SameLine();
-			ImGui::SetNextItemWidth(70);
+			ImGui::SetNextItemWidth(100);
 			int laneCount = laneDivision * NUM_LANES;
-			if (ImGui::InputInt("##lane_division", &laneCount, NUM_LANES, NUM_LANES * 4))
+			if (ImGui::InputScalar("##lane_division", ImGuiDataType_S32, &laneCount, 0, 0, IO::concat("%d", getString("lane_suffix")).c_str(), ImGuiInputTextFlags_AutoSelectAll))
 			{
 				laneCount = std::clamp(laneCount, MIN_LANE_COUNT, MAX_LANE_COUNT);
 				laneDivision = std::clamp(static_cast<int>(std::lround(static_cast<float>(laneCount) / NUM_LANES)), MIN_LANE_DIVISIONS, MAX_LANE_DIVISIONS);

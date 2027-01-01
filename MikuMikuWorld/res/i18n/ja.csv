@@ -238,6 +238,7 @@ goto_measure, 小節に移動
 division, 小節の分割
 lane_divisions, レーン分割
 division_suffix, 分音符
+lane_suffix, レーン
 custom, カスタム：
 custom_division, カスタム分割
 zoom, ズーム
