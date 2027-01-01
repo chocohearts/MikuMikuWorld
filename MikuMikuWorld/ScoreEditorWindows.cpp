@@ -1668,6 +1668,7 @@ namespace MikuMikuWorld
 					{
 						UI::beginPropertyColumns();
 						UI::addSelectProperty(getString("base_theme"), config.baseTheme, baseThemes, (int)BaseTheme::BASE_THEME_MAX);
+						UI::addSliderProperty(getString("ui_font_size"), config.uiFontSize, MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE, "%.0f px", 1.0f, 2.0f);
 						UI::endPropertyColumns();
 
 						ImGui::TextWrapped(getString("accent_color_help"));

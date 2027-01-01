@@ -16,6 +16,7 @@ namespace MikuMikuWorld
 		BaseTheme theme{};
 		int accentColor{ 1 };
 		float styleScale{ 1.0f };
+		float fontSize{ DEFAULT_UI_FONT_SIZE };
 
 	public:
 		ImGuiManager();
@@ -30,9 +31,11 @@ namespace MikuMikuWorld
 		void draw(GLFWwindow* window);
 
 		void setBaseTheme(BaseTheme theme);
+		void setFontSize(float size);
 		void applyAccentColor(int colIndex);
 
 		inline constexpr BaseTheme getBaseTheme() const { return theme; }
 		inline constexpr int getAccentColor() const { return accentColor; }
+		inline constexpr float getFontSize() const { return fontSize; }
 	};
 }

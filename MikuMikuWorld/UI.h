@@ -45,6 +45,10 @@ namespace MikuMikuWorld
 		BASE_THEME_MAX
 	};
 
+	constexpr float MIN_UI_FONT_SIZE = 10.0f;
+	constexpr float MAX_UI_FONT_SIZE = 32.0f;
+	constexpr float DEFAULT_UI_FONT_SIZE = 14.0f;
+
 	constexpr const char* colorDisplayStr[]
 	{
 		"RGB", "HSV", "Hex"
@@ -104,6 +108,10 @@ namespace MikuMikuWorld
 		static bool toolbarImageButton(const char* img, const char* label, const char* shortcut, bool enabled = true, bool selected = false);
 		static bool toolbarImageButton(const char* img, int spr, const char* label, const char* shortcut, bool enabled = true, bool selected = false);
 		static void toolbarSeparator();
+
+		// UI touch ripple: expands and fades at the click point on every left click of the UI.
+		static void updateTouchRipple(bool spawn);
+		static void drawTouchRipple();
 
 		static void setWindowTitle(std::string title);
 

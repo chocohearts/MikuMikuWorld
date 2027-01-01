@@ -84,11 +84,163 @@ namespace MikuMikuWorld
 
 	}
 
+	namespace
+	{
+		// UI touch ripple, based on the Project SEKAI UI touch effect (ScreenLayerTouchEffect / fx_Tap_single).
+		// The source flipbook has 16 frames over 0.5 s: a dot appears, then two rings expand and fade.
+		constexpr float touchRippleDuration = 0.5f;
+		constexpr int touchRippleFrameCount = 16;
+		constexpr int touchRippleMaxCount = 5;
+		// The 256 px flipbook frame is drawn at 160 px, as in the source prefab.
+		constexpr float touchRippleFrameScale = 160.0f / 256.0f;
+
+		struct TouchRippleFrame
+		{
+			float dotRadius;
+			float dotAlpha;
+			float innerRadius;
+			float innerThickness;
+			float innerAlpha;
+			float outerRadius;
+			float outerThickness;
+			float outerAlpha;
+		};
+
+		// Radii and thickness are in flipbook pixels, alpha is 0..1. Values measured from the flipbook frames.
+		constexpr TouchRippleFrame touchRippleFrames[touchRippleFrameCount]
+		{
+			// dot radius, alpha, inner radius, thickness, alpha, outer radius, thickness, alpha
+			{ 18.0f, 0.30f,  0.0f, 0.0f, 0.00f,   0.0f,  0.0f, 0.00f },
+			{ 12.0f, 0.30f, 49.0f, 12.0f, 0.30f,   0.0f,  0.0f, 0.00f },
+			{ 16.0f, 0.30f, 44.0f, 10.0f, 0.42f,  89.0f, 20.0f, 0.42f },
+			{ 16.0f, 0.28f, 54.5f,  9.0f, 0.53f,  94.5f, 17.0f, 0.53f },
+			{ 18.0f, 0.24f, 61.0f,  8.0f, 0.65f,  99.5f, 15.0f, 0.65f },
+			{ 18.0f, 0.18f, 66.5f,  7.0f, 0.77f, 103.5f, 13.0f, 0.77f },
+			{ 18.0f, 0.12f, 70.0f,  6.0f, 0.89f, 106.5f, 11.0f, 0.89f },
+			{  0.0f, 0.00f, 73.5f,  5.0f, 1.00f, 108.5f,  9.0f, 1.00f },
+			{  0.0f, 0.00f, 76.0f,  4.0f, 1.00f, 110.5f,  7.0f, 1.00f },
+			{  0.0f, 0.00f, 78.0f,  2.0f, 0.98f, 112.0f,  6.0f, 1.00f },
+			{  0.0f, 0.00f, 80.0f,  2.0f, 0.87f, 113.0f,  4.0f, 1.00f },
+			{  0.0f, 0.00f, 81.5f,  1.0f, 0.65f, 114.5f,  3.0f, 0.96f },
+			{  0.0f, 0.00f, 82.5f,  1.0f, 0.15f, 115.0f,  2.0f, 0.71f },
+			{  0.0f, 0.00f, 83.0f,  1.0f, 0.15f, 115.5f,  1.0f, 0.31f },
+			{  0.0f, 0.00f,  0.0f,  0.0f, 0.00f,   0.0f,  0.0f, 0.00f },
+			{  0.0f, 0.00f,  0.0f,  0.0f, 0.00f,   0.0f,  0.0f, 0.00f },
+		};
+
+		struct ActiveTouchRipple
+		{
+			ImVec2 position{ 0.0f, 0.0f };
+			float age = 0.0f;
+			bool active = false;
+		};
+
+		ActiveTouchRipple activeTouchRipples[touchRippleMaxCount];
+
+		TouchRippleFrame interpolateTouchRippleFrame(float frame)
+		{
+			const int indexA = std::clamp(static_cast<int>(frame), 0, touchRippleFrameCount - 1);
+			const int indexB = std::min(indexA + 1, touchRippleFrameCount - 1);
+			const float t = std::clamp(frame - static_cast<float>(indexA), 0.0f, 1.0f);
+			const TouchRippleFrame& a = touchRippleFrames[indexA];
+			const TouchRippleFrame& b = touchRippleFrames[indexB];
+
+			auto lerp = [t](float from, float to) { return from + (to - from) * t; };
+			TouchRippleFrame result;
+			result.dotRadius = lerp(a.dotRadius, b.dotRadius);
+			result.dotAlpha = lerp(a.dotAlpha, b.dotAlpha);
+			result.innerRadius = lerp(a.innerRadius, b.innerRadius);
+			result.innerThickness = lerp(a.innerThickness, b.innerThickness);
+			result.innerAlpha = lerp(a.innerAlpha, b.innerAlpha);
+			result.outerRadius = lerp(a.outerRadius, b.outerRadius);
+			result.outerThickness = lerp(a.outerThickness, b.outerThickness);
+			result.outerAlpha = lerp(a.outerAlpha, b.outerAlpha);
+			return result;
+		}
+	}
+
 	const char* UI::labelID(const char* label)
 	{
 		strcpy(idStr, "##");
 		strcpy(idStr + 2, label);
 		return idStr;
+	}
+
+	void UI::updateTouchRipple(bool spawn)
+	{
+		const float deltaTime = std::clamp(ImGui::GetIO().DeltaTime, 0.0f, 0.1f);
+
+		ActiveTouchRipple* oldest = nullptr;
+		for (ActiveTouchRipple& ripple : activeTouchRipples)
+		{
+			if (!ripple.active)
+				continue;
+
+			ripple.age += deltaTime;
+			if (ripple.age >= touchRippleDuration)
+			{
+				ripple.active = false;
+				continue;
+			}
+
+			if (!oldest || ripple.age > oldest->age)
+				oldest = &ripple;
+		}
+
+		if (!spawn || !ImGui::IsMouseClicked(ImGuiMouseButton_Left) || !ImGui::IsMousePosValid())
+			return;
+
+		ActiveTouchRipple* slot = nullptr;
+		for (ActiveTouchRipple& ripple : activeTouchRipples)
+		{
+			if (!ripple.active)
+			{
+				slot = &ripple;
+				break;
+			}
+		}
+
+		if (!slot)
+			slot = oldest ? oldest : &activeTouchRipples[0];
+
+		slot->position = ImGui::GetIO().MousePos;
+		slot->age = 0.0f;
+		slot->active = true;
+	}
+
+	void UI::drawTouchRipple()
+	{
+		ImDrawList* drawList = ImGui::GetForegroundDrawList();
+		if (!drawList)
+			return;
+
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const float dpiScale = viewport && viewport->DpiScale > 0.0f ? viewport->DpiScale : 1.0f;
+		const float scale = touchRippleFrameScale * dpiScale;
+		// The source ripple uses the SEKAI mint accent, so follow the current accent color.
+		const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_CheckMark];
+		auto color = [&accent](float alpha)
+		{
+			return ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, accent.w * alpha));
+		};
+
+		for (const ActiveTouchRipple& ripple : activeTouchRipples)
+		{
+			if (!ripple.active)
+				continue;
+
+			const float progress = std::clamp(ripple.age / touchRippleDuration, 0.0f, 1.0f);
+			const TouchRippleFrame frame = interpolateTouchRippleFrame(progress * static_cast<float>(touchRippleFrameCount));
+
+			if (frame.outerAlpha > 0.0f && frame.outerRadius > 0.0f)
+				drawList->AddCircle(ripple.position, frame.outerRadius * scale, color(frame.outerAlpha), 0, std::max(frame.outerThickness * scale, 0.5f));
+
+			if (frame.innerAlpha > 0.0f && frame.innerRadius > 0.0f)
+				drawList->AddCircle(ripple.position, frame.innerRadius * scale, color(frame.innerAlpha), 0, std::max(frame.innerThickness * scale, 0.5f));
+
+			if (frame.dotAlpha > 0.0f && frame.dotRadius > 0.0f)
+				drawList->AddCircleFilled(ripple.position, frame.dotRadius * scale, color(frame.dotAlpha));
+		}
 	}
 
 	bool UI::button(const char* label, ImVec2 size)

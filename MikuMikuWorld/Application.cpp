@@ -91,6 +91,7 @@ namespace MikuMikuWorld
 			return result;
 
 		imgui->setBaseTheme(config.baseTheme);
+		imgui->setFontSize(config.uiFontSize);
 		imgui->applyAccentColor(config.accentColor);
 
 		loadResources();
@@ -272,6 +273,9 @@ namespace MikuMikuWorld
 		ImGui::GetMainViewport()->DpiScale = dpiX;
 		UI::updateBtnSizesDpiScaling(dpiScale);
 
+		if (config.uiFontSize != imgui->getFontSize())
+			imgui->setFontSize(config.uiFontSize);
+
 		if (!windowState.dragDropHandled)
 			handlePendingOpenFiles();
 
@@ -386,6 +390,10 @@ namespace MikuMikuWorld
 			ImGui::PopStyleVar();
 			ImGui::EndMainMenuBar();
 		}
+
+		// UI touch ripple on clicks. The fullscreen score preview is a live show, so it gets no UI ripple.
+		UI::updateTouchRipple(!editor->isFullScreenPreview());
+		UI::drawTouchRipple();
 
 		const ImVec4 clearColor = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
 		glClearColor(clearColor.x, clearColor.y, clearColor.z, 1.0f);

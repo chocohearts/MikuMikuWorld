@@ -95,6 +95,7 @@ namespace MikuMikuWorld
 		int accentColor;
 		Color userColor;
 		BaseTheme baseTheme;
+		float uiFontSize;
 		std::string language;
 		int division;
 		float zoom;

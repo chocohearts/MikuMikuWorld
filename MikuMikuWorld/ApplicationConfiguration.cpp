@@ -182,6 +182,7 @@ namespace MikuMikuWorld
 			accentColor = jsonIO::tryGetValue<int>(config["theme"], "accent_color", 1);
 			userColor = jsonIO::tryGetValue(config["theme"], "user_color", Color{});
 			baseTheme = (BaseTheme)jsonIO::tryGetValue<int>(config["theme"], "base_theme", 0);
+			uiFontSize = std::clamp(jsonIO::tryGetValue<float>(config["theme"], "ui_font_size", DEFAULT_UI_FONT_SIZE), MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE);
 		}
 
 		if (jsonIO::keyExists(config, "audio"))
@@ -334,7 +335,8 @@ namespace MikuMikuWorld
 					{"a", userColor.a}
 				}
 			},
-			{ "base_theme", static_cast<int>(baseTheme) }
+			{ "base_theme", static_cast<int>(baseTheme) },
+			{ "ui_font_size", uiFontSize }
 		};
 
 		config["audio"] = {
@@ -385,6 +387,7 @@ namespace MikuMikuWorld
 		showFPS = false;
 		accentColor = 1;
 		baseTheme = BaseTheme::DARK;
+		uiFontSize = DEFAULT_UI_FONT_SIZE;
 		userColor = Color(0.2f, 0.2f, 0.2f, 1.0f);
 		language = "en-us";
 

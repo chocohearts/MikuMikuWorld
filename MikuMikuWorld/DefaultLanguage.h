@@ -72,6 +72,7 @@ namespace MikuMikuWorld
 		{"auto", "Auto"},
 		{"theme", "Theme"},
 		{"base_theme", "Base Theme"},
+		{"ui_font_size", "UI Font Size"},
 		{"theme_light", "Light"},
 		{"theme_dark", "Dark"},
 		{"accent_color", "Accent Color"},

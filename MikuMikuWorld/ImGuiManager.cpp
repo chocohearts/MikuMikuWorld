@@ -86,13 +86,22 @@ namespace MikuMikuWorld
 		return Result::Ok();
 	}
 
+	void ImGuiManager::setFontSize(float size)
+	{
+		fontSize = std::clamp(size, MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE);
+		ImGuiStyle& style = ImGui::GetStyle();
+		style.FontSizeBase = fontSize * (styleScale > 0.0f ? styleScale : 1.0f);
+		// The style's FontSizeBase is restored from the font stack at frame end, so ask ImGui to apply the new size on the next frame.
+		style._NextFrameFontSizeBase = style.FontSizeBase;
+	}
+
 	void ImGuiManager::setBaseTheme(BaseTheme theme)
 	{
 		ImGuiStyle* style = &ImGui::GetStyle();
 		ThemePalette& p = palette;
 
-		// Sizes and corners from Canvas Editor's SEKAI style. UI font size is 16px (MikuMikuWorld's size).
-		style->FontSizeBase = 16.0f;
+		// Sizes and corners from Canvas Editor's SEKAI style.
+		style->FontSizeBase = fontSize * (styleScale > 0.0f ? styleScale : 1.0f);
 		style->WindowPadding = ImVec2(12, 10);
 		style->FramePadding = ImVec2(10, 5);
 		style->CellPadding = ImVec2(6, 4);
@@ -253,8 +262,10 @@ namespace MikuMikuWorld
 
 		io.FontDefault = nullptr;
 
-		// UI font size: 16px (scales with DPI). Fonts keep their relative icon size.
-		ImGui::GetStyle().FontSizeBase = 16.0f * dpiScale;
+		// UI font size from the app config (scales with DPI). Fonts keep their relative icon size.
+		ImGuiStyle& style = ImGui::GetStyle();
+		style.FontSizeBase = fontSize * dpiScale;
+		style._NextFrameFontSizeBase = style.FontSizeBase;
 
 		// FOT-RodinNTLGPro-DB as body font, with Noto Sans CJK as glyph fallback.
 		const float fontSize = 16.0f * dpiScale;

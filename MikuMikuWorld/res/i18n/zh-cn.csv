@@ -70,6 +70,7 @@ select_accent_color, 自定义颜色
 display_mode, 显示
 theme, 主题
 base_theme, 基础主题
+ui_font_size, UI 字体大小
 theme_light, 浅色
 theme_dark, 深色
 custom_color, 自定义颜色
