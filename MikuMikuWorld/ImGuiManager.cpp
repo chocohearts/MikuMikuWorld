@@ -367,7 +367,8 @@ namespace MikuMikuWorld
 		c[ImGuiCol_ResizeGripActive] = withAlpha(p.accent, 0.85f);
 		c[ImGuiCol_InputTextCursor] = p.accentDark;
 		c[ImGuiCol_TabHovered] = mixColor(p.card, p.accent, 0.12f);
-		c[ImGuiCol_TabSelected] = p.accent;
+		// The active tab uses the hover color, a little brighter.
+		c[ImGuiCol_TabSelected] = mixColor(p.card, p.accent, 0.20f);
 		c[ImGuiCol_TabSelectedOverline] = p.accent;
 		c[ImGuiCol_DockingPreview] = withAlpha(p.accent, 0.45f);
 		c[ImGuiCol_PlotLines] = p.accent;

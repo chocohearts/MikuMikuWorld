@@ -159,6 +159,346 @@ namespace MikuMikuWorld
 		}
 	}
 
+	namespace
+	{
+		// Tap triangles and long-hold loop of the Project SEKAI UI touch effect.
+		// fx_Tap_single: particle2 and particle2_1 (pastel triangles, tex_sekai_01_1), particle3 (additive triangle, tex_sekai_02_1).
+		// fx_Tap_loop: particle2 and particle3 (orbiting triangles), PT_01 (white ring), PT_02 (additive glow), repeated while the pointer is held still.
+		constexpr float touchHoldDelay = 0.4f;
+		// Size factor for the whole touch effect (ripple, triangles and hold loop), to fit the app UI. 1.0 is the source prefab size.
+		constexpr float touchParticleScale = 0.5f;
+
+		// Lossy scale of the triangle emitters in the source prefab (157 * 157 * 0.00139 and 210 * 210 * 0.00139).
+		constexpr float touchTapScale = 34.262f;
+		constexpr float touchHoldScale = 61.299f;
+		constexpr float touchTapSpawnRadius = 0.8f * touchTapScale * touchParticleScale;
+
+		constexpr int touchTapTrianglePoolSize = 160;
+		constexpr int touchHoldTrianglePoolSize = 48;
+		constexpr int touchHoldFlarePoolSize = 8;
+		constexpr int touchHoldRingPoolSize = 4;
+
+		constexpr float touchHoldTriangleInterval = 1.0f / 6.0f;
+		constexpr float touchHoldRingInterval = 1.4f;
+		constexpr float touchHoldRingDuration = 0.45f;
+		constexpr float touchHoldRingScale = 330.0f / 256.0f * touchParticleScale;
+		constexpr float touchHoldFlareInterval = 0.25f;
+		constexpr float touchHoldFlareDuration = 0.5f;
+		// Visible glow radius of the 650 px flare quad (tex_tap_flare.png fades out at 72 of 128 px).
+		constexpr float touchHoldFlareRadius = 183.0f * touchParticleScale;
+		constexpr float touchHoldSpawnRadiusInner = 0.48f * 3.0f * touchHoldScale * touchParticleScale;
+		constexpr float touchHoldSpawnRadiusOuter = 3.0f * touchHoldScale * touchParticleScale;
+
+		struct TouchTriangleColor
+		{
+			ImVec4 fill;
+			ImVec4 outline;
+		};
+
+		// Triangle fill and outline colors sampled from the 2x2 pastel atlas (tex_sekai_01_1 / tex_sekai_01_2).
+		const TouchTriangleColor touchTriangleColors[4]
+		{
+			{ ImVec4(1.000f, 0.659f, 0.831f, 1.0f), ImVec4(1.000f, 0.784f, 0.784f, 1.0f) }, // pink
+			{ ImVec4(1.000f, 1.000f, 0.667f, 1.0f), ImVec4(1.000f, 0.890f, 0.780f, 1.0f) }, // yellow
+			{ ImVec4(0.573f, 0.984f, 0.937f, 1.0f), ImVec4(0.725f, 1.000f, 0.655f, 1.0f) }, // green
+			{ ImVec4(0.651f, 0.843f, 1.000f, 1.0f), ImVec4(0.765f, 0.808f, 1.000f, 1.0f) }, // blue
+		};
+		constexpr float touchTapFillAlpha = 0.40f;
+		constexpr float touchTapOutlineAlpha = 0.56f;
+		constexpr float touchHoldFillAlpha = 0.61f;
+		constexpr float touchHoldOutlineAlpha = 0.84f;
+
+		struct TouchTapTriangle
+		{
+			ImVec2 origin{ 0.0f, 0.0f };
+			float direction = 0.0f;
+			float startDistance = 0.0f;
+			float speed = 0.0f;
+			float angle = 0.0f;
+			float spin = 0.0f;
+			float age = 0.0f;
+			float lifetime = 0.0f;
+			float size = 0.0f;
+			int colorIndex = 0; // 0..3 pastel, -1 additive white
+			bool active = false;
+		};
+
+		struct TouchHoldTriangle
+		{
+			ImVec2 origin{ 0.0f, 0.0f };
+			float startAngle = 0.0f;
+			float radius = 0.0f;
+			float radiusSpeed = 0.0f;
+			float orbitSpeed = 0.0f;
+			float angle = 0.0f;
+			float spin = 0.0f;
+			float age = 0.0f;
+			float lifetime = 0.0f;
+			float size = 0.0f;
+			int colorIndex = 0; // 0..3 pastel, -1 additive white
+			bool active = false;
+		};
+
+		struct TouchHoldFlare
+		{
+			ImVec2 position{ 0.0f, 0.0f };
+			float age = 0.0f;
+			float lifetime = 0.0f;
+			bool active = false;
+		};
+
+		struct TouchHoldRing
+		{
+			ImVec2 position{ 0.0f, 0.0f };
+			float age = 0.0f;
+			bool active = false;
+		};
+
+		struct TouchHoldRingFrame
+		{
+			float radius;
+			float thickness;
+			float alpha;
+		};
+
+		// Ring radius, thickness and alpha measured from the 4x4 flipbook tex_tap_texturesheet_1 (256 px tiles).
+		constexpr TouchHoldRingFrame touchHoldRingFrames[16]
+		{
+			{ 62.0f, 8.0f, 0.501f }, { 74.0f, 12.5f, 0.502f }, { 85.5f, 15.0f, 0.503f }, { 90.0f, 14.0f, 0.502f },
+			{ 93.5f, 13.0f, 0.502f }, { 96.5f, 11.0f, 0.502f }, { 99.5f, 9.0f, 0.505f }, { 102.0f, 8.0f, 0.502f },
+			{ 104.5f, 7.0f, 0.502f }, { 107.0f, 6.0f, 0.505f }, { 109.0f, 4.0f, 0.505f }, { 110.5f, 3.0f, 0.489f },
+			{ 112.0f, 2.0f, 0.484f }, { 113.0f, 2.0f, 0.281f }, { 114.5f, 1.5f, 0.124f }, { 115.0f, 1.0f, 0.076f },
+		};
+
+		TouchTapTriangle tapTriangles[touchTapTrianglePoolSize];
+		TouchHoldTriangle holdTriangles[touchHoldTrianglePoolSize];
+		TouchHoldFlare holdFlares[touchHoldFlarePoolSize];
+		TouchHoldRing holdRings[touchHoldRingPoolSize];
+
+		struct TouchHoldState
+		{
+			bool pressed = false;
+			bool active = false;
+			ImVec2 position{ 0.0f, 0.0f };
+			ImVec2 lastMouse{ 0.0f, 0.0f };
+			float stillTime = 0.0f;
+			float ringTimer = 0.0f;
+			float flareTimer = 0.0f;
+			float triangleTimer = 0.0f;
+		};
+
+		TouchHoldState touchHold;
+
+		float touchRandom(float low, float high)
+		{
+			const float unit = static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
+			return low + (high - low) * unit;
+		}
+
+		// Alpha ramp 0 -> 1 (inEnd) -> 1 -> 0 (outStart..1), matching the source Color over Lifetime keys.
+		float touchFadeInOut(float t, float inEnd, float outStart)
+		{
+			if (t <= 0.0f || t >= 1.0f)
+				return 0.0f;
+			if (t < inEnd)
+				return t / inEnd;
+			if (t > outStart)
+				return (1.0f - t) / (1.0f - outStart);
+			return 1.0f;
+		}
+
+		// Size over Lifetime key curve (0 -> 0.848 at 19% -> 0.947 at 31% -> 1).
+		float touchPopSize(float t)
+		{
+			if (t <= 0.0f)
+				return 0.0f;
+			if (t < 0.19f)
+				return 0.848f * t / 0.19f;
+			if (t < 0.31f)
+				return 0.848f + (0.947f - 0.848f) * (t - 0.19f) / 0.12f;
+			if (t < 1.0f)
+				return 0.947f + (1.0f - 0.947f) * (t - 0.31f) / 0.69f;
+			return 1.0f;
+		}
+
+		TouchHoldRingFrame interpolateTouchHoldRingFrame(float frame)
+		{
+			const int indexA = std::clamp(static_cast<int>(frame), 0, 15);
+			const int indexB = std::min(indexA + 1, 15);
+			const float t = std::clamp(frame - static_cast<float>(indexA), 0.0f, 1.0f);
+			const TouchHoldRingFrame& a = touchHoldRingFrames[indexA];
+			const TouchHoldRingFrame& b = touchHoldRingFrames[indexB];
+			auto lerp = [t](float from, float to) { return from + (to - from) * t; };
+			TouchHoldRingFrame result;
+			result.radius = lerp(a.radius, b.radius);
+			result.thickness = lerp(a.thickness, b.thickness);
+			result.alpha = lerp(a.alpha, b.alpha);
+			return result;
+		}
+
+		void spawnTapTriangle(ImVec2 origin, int colorIndex, float minSize, float maxSize, float minLifetime, float maxLifetime)
+		{
+			for (TouchTapTriangle& particle : tapTriangles)
+			{
+				if (particle.active)
+					continue;
+
+				particle.origin = origin;
+				particle.direction = touchRandom(0.0f, 2.0f * IM_PI);
+				particle.startDistance = touchTapSpawnRadius;
+				particle.speed = touchRandom(35.0f, 100.0f) * touchParticleScale;
+				particle.angle = touchRandom(-IM_PI, IM_PI);
+				particle.spin = 0.2618f + touchRandom(0.436f, 0.785f);
+				particle.age = 0.0f;
+				particle.lifetime = touchRandom(minLifetime, maxLifetime);
+				particle.size = touchRandom(minSize, maxSize) * touchParticleScale;
+				particle.colorIndex = colorIndex;
+				particle.active = true;
+				return;
+			}
+		}
+
+		// Burst of fx_Tap_single: 8 pastel (particle2), 7 smaller pastel (particle2_1) and 5 additive white (particle3).
+		void spawnTapTriangles(ImVec2 origin)
+		{
+			for (int i = 0; i < 8; ++i)
+				spawnTapTriangle(origin, std::rand() % 4, 0.70f * touchTapScale, 1.0f * touchTapScale, 0.1f, 0.7f);
+			for (int i = 0; i < 7; ++i)
+				spawnTapTriangle(origin, std::rand() % 4, 0.236f * touchTapScale, 1.0f * touchTapScale, 0.2f, 0.7f);
+			for (int i = 0; i < 5; ++i)
+				spawnTapTriangle(origin, -1, 0.081f * touchTapScale, 1.0f * touchTapScale, 0.3f, 0.7f);
+		}
+
+		void spawnHoldTriangle(ImVec2 origin, int colorIndex)
+		{
+			for (TouchHoldTriangle& particle : holdTriangles)
+			{
+				if (particle.active)
+					continue;
+
+				particle.origin = origin;
+				particle.startAngle = touchRandom(0.0f, 2.0f * IM_PI);
+				particle.radius = touchRandom(touchHoldSpawnRadiusInner, touchHoldSpawnRadiusOuter);
+				particle.radiusSpeed = touchRandom(0.0f, 0.45f) * touchParticleScale;
+				particle.orbitSpeed = touchRandom(-0.48f, -0.14f);
+				particle.angle = touchRandom(-IM_PI, IM_PI);
+				particle.spin = 0.2618f;
+				particle.age = 0.0f;
+				particle.lifetime = touchRandom(0.3f, 1.5f);
+				particle.size = (colorIndex >= 0 ? touchRandom(0.05f, 0.1f) : touchRandom(0.2f, 0.7f)) * touchHoldScale * touchParticleScale;
+				particle.colorIndex = colorIndex;
+				particle.active = true;
+				return;
+			}
+		}
+
+		void spawnHoldFlare(ImVec2 position)
+		{
+			for (TouchHoldFlare& flare : holdFlares)
+			{
+				if (flare.active)
+					continue;
+
+				flare.position = position;
+				flare.age = 0.0f;
+				flare.lifetime = touchHoldFlareDuration;
+				flare.active = true;
+				return;
+			}
+		}
+
+		void spawnHoldRing(ImVec2 position)
+		{
+			for (TouchHoldRing& ring : holdRings)
+			{
+				if (ring.active)
+					continue;
+
+				ring.position = position;
+				ring.age = 0.0f;
+				ring.active = true;
+				return;
+			}
+		}
+
+		void setTouchAdditiveBlend(const ImDrawList*, const ImDrawCmd*)
+		{
+			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
+		}
+
+		void drawTouchTriangleShape(ImDrawList* drawList, ImVec2 center, float size, float angle, ImU32 fillColor, ImU32 outlineColor, float outlineThickness)
+		{
+			const float c = std::cos(angle);
+			const float s = std::sin(angle);
+			const ImVec2 local[3]
+			{
+				ImVec2(0.0f, -0.457f),
+				ImVec2(-0.49f, 0.418f),
+				ImVec2(0.49f, 0.418f),
+			};
+			ImVec2 point[3];
+			for (int i = 0; i < 3; ++i)
+			{
+				const float x = local[i].x * size;
+				const float y = local[i].y * size;
+				point[i] = ImVec2(center.x + x * c - y * s, center.y + x * s + y * c);
+			}
+			drawList->AddTriangleFilled(point[0], point[1], point[2], fillColor);
+			if ((outlineColor & IM_COL32_A_MASK) != 0 && outlineThickness > 0.0f)
+				drawList->AddTriangle(point[0], point[1], point[2], outlineColor, outlineThickness);
+		}
+
+		// Additive white triangle (particle3): color runs from (0.39, 0.42, 0.52) to (0.14, 0.18, 0.3), alpha peaks at 0.5.
+		ImU32 touchWhiteTriangleColor(float t, float inEnd, float outStart)
+		{
+			const float alpha = 0.5f * touchFadeInOut(t, inEnd, outStart);
+			const float clamped = std::clamp(t, 0.0f, 1.0f);
+			return ImGui::GetColorU32(ImVec4(0.39f - 0.25f * clamped, 0.42f - 0.24f * clamped, 0.52f - 0.22f * clamped, alpha));
+		}
+
+		// Soft additive glow of tex_tap_flare.png. Alpha by radius follows the texture profile.
+		void drawTouchGlow(ImDrawList* drawList, ImVec2 center, float radius, float alpha)
+		{
+			if (radius <= 0.0f || alpha <= 0.0f)
+				return;
+
+			static constexpr float stops[][2]
+			{
+				{ 0.000f, 1.00f }, { 0.167f, 1.00f }, { 0.333f, 0.96f }, { 0.500f, 0.77f },
+				{ 0.667f, 0.44f }, { 0.833f, 0.16f }, { 0.944f, 0.03f }, { 1.000f, 0.00f },
+			};
+			auto profile = [](float u)
+			{
+				if (u <= 0.0f)
+					return 1.0f;
+				if (u >= 1.0f)
+					return 0.0f;
+				for (size_t i = 1; i < sizeof(stops) / sizeof(stops[0]); ++i)
+				{
+					if (u <= stops[i][0])
+					{
+						const float span = stops[i][0] - stops[i - 1][0];
+						const float k = span > 0.0f ? (u - stops[i - 1][0]) / span : 0.0f;
+						return stops[i - 1][1] + (stops[i][1] - stops[i - 1][1]) * k;
+					}
+				}
+				return 0.0f;
+			};
+
+			// Additive stack of discs: cumulative alpha at radius u * radius is alpha * profile(u).
+			constexpr int steps = 12;
+			for (int i = 1; i <= steps; ++i)
+			{
+				const float uInner = static_cast<float>(i - 1) / static_cast<float>(steps);
+				const float uOuter = static_cast<float>(i) / static_cast<float>(steps);
+				const float stepAlpha = alpha * (profile(uInner) - profile(uOuter));
+				if (stepAlpha <= 0.0f)
+					continue;
+				drawList->AddCircleFilled(center, radius * uOuter, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, stepAlpha)), 48);
+			}
+		}
+	}
+
 	const char* UI::labelID(const char* label)
 	{
 		strcpy(idStr, "##");
@@ -168,7 +508,8 @@ namespace MikuMikuWorld
 
 	void UI::updateTouchRipple(bool spawn)
 	{
-		const float deltaTime = std::clamp(ImGui::GetIO().DeltaTime, 0.0f, 0.1f);
+		const ImGuiIO& io = ImGui::GetIO();
+		const float deltaTime = std::clamp(io.DeltaTime, 0.0f, 0.1f);
 
 		ActiveTouchRipple* oldest = nullptr;
 		for (ActiveTouchRipple& ripple : activeTouchRipples)
@@ -187,25 +528,138 @@ namespace MikuMikuWorld
 				oldest = &ripple;
 		}
 
-		if (!spawn || !ImGui::IsMouseClicked(ImGuiMouseButton_Left) || !ImGui::IsMousePosValid())
-			return;
-
-		ActiveTouchRipple* slot = nullptr;
-		for (ActiveTouchRipple& ripple : activeTouchRipples)
+		for (TouchTapTriangle& particle : tapTriangles)
 		{
-			if (!ripple.active)
-			{
-				slot = &ripple;
-				break;
-			}
+			if (!particle.active)
+				continue;
+			particle.age += deltaTime;
+			if (particle.age >= particle.lifetime)
+				particle.active = false;
 		}
 
-		if (!slot)
-			slot = oldest ? oldest : &activeTouchRipples[0];
+		for (TouchHoldTriangle& particle : holdTriangles)
+		{
+			if (!particle.active)
+				continue;
+			particle.age += deltaTime;
+			if (particle.age >= particle.lifetime)
+				particle.active = false;
+		}
 
-		slot->position = ImGui::GetIO().MousePos;
-		slot->age = 0.0f;
-		slot->active = true;
+		for (TouchHoldFlare& flare : holdFlares)
+		{
+			if (!flare.active)
+				continue;
+			flare.age += deltaTime;
+			if (flare.age >= flare.lifetime)
+				flare.active = false;
+		}
+
+		for (TouchHoldRing& ring : holdRings)
+		{
+			if (!ring.active)
+				continue;
+			ring.age += deltaTime;
+			if (ring.age >= touchHoldRingDuration)
+				ring.active = false;
+		}
+
+		if (!spawn)
+		{
+			touchHold.pressed = false;
+			touchHold.active = false;
+			return;
+		}
+
+		const ImVec2 mousePos = io.MousePos;
+		if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::IsMousePosValid())
+		{
+			ActiveTouchRipple* slot = nullptr;
+			for (ActiveTouchRipple& ripple : activeTouchRipples)
+			{
+				if (!ripple.active)
+				{
+					slot = &ripple;
+					break;
+				}
+			}
+
+			if (!slot)
+				slot = oldest ? oldest : &activeTouchRipples[0];
+
+			slot->position = mousePos;
+			slot->age = 0.0f;
+			slot->active = true;
+
+			spawnTapTriangles(mousePos);
+
+			// Start counting the long hold from this press.
+			touchHold.pressed = true;
+			touchHold.active = false;
+			touchHold.position = mousePos;
+			touchHold.lastMouse = mousePos;
+			touchHold.stillTime = 0.0f;
+			touchHold.ringTimer = 0.0f;
+			touchHold.flareTimer = 0.0f;
+			touchHold.triangleTimer = 0.0f;
+			return;
+		}
+
+		if (!touchHold.pressed)
+			return;
+
+		if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsMousePosValid())
+		{
+			// Same rule as ScreenLayerTouchEffect: any pointer movement cancels the long hold.
+			const bool moved = mousePos.x != touchHold.lastMouse.x || mousePos.y != touchHold.lastMouse.y;
+			if (!moved)
+				touchHold.stillTime = std::min(touchHold.stillTime + deltaTime, touchHoldDelay);
+
+			const bool wantHold = !moved && touchHold.stillTime >= touchHoldDelay;
+			if (wantHold && !touchHold.active)
+			{
+				touchHold.active = true;
+				touchHold.position = mousePos;
+				touchHold.ringTimer = 0.0f;
+				touchHold.flareTimer = 0.0f;
+				touchHold.triangleTimer = 0.0f;
+			}
+			else if (!wantHold)
+			{
+				touchHold.active = false;
+			}
+
+			if (touchHold.active)
+			{
+				touchHold.ringTimer -= deltaTime;
+				if (touchHold.ringTimer <= 0.0f)
+				{
+					touchHold.ringTimer += touchHoldRingInterval;
+					spawnHoldRing(touchHold.position);
+				}
+
+				touchHold.flareTimer -= deltaTime;
+				if (touchHold.flareTimer <= 0.0f)
+				{
+					touchHold.flareTimer += touchHoldFlareInterval;
+					spawnHoldFlare(touchHold.position);
+				}
+
+				touchHold.triangleTimer -= deltaTime;
+				if (touchHold.triangleTimer <= 0.0f)
+				{
+					touchHold.triangleTimer += touchHoldTriangleInterval;
+					spawnHoldTriangle(touchHold.position, std::rand() % 4);
+					spawnHoldTriangle(touchHold.position, -1);
+				}
+			}
+
+			touchHold.lastMouse = mousePos;
+			return;
+		}
+
+		touchHold.pressed = false;
+		touchHold.active = false;
 	}
 
 	void UI::drawTouchRipple()
@@ -216,14 +670,54 @@ namespace MikuMikuWorld
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		const float dpiScale = viewport && viewport->DpiScale > 0.0f ? viewport->DpiScale : 1.0f;
-		const float scale = touchRippleFrameScale * dpiScale;
+		const float scale = touchRippleFrameScale * touchParticleScale * dpiScale;
 		// The source ripple uses the SEKAI mint accent, so follow the current accent color.
 		const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_CheckMark];
 		auto color = [&accent](float alpha)
 		{
 			return ImGui::GetColorU32(ImVec4(accent.x, accent.y, accent.z, accent.w * alpha));
 		};
+		auto white = [](float alpha)
+		{
+			return ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, alpha));
+		};
 
+		// Long-hold pastel triangles orbit and fade around the held point (fx_Tap_loop / particle2).
+		for (const TouchHoldTriangle& particle : holdTriangles)
+		{
+			if (!particle.active || particle.colorIndex < 0)
+				continue;
+
+			const float t = std::clamp(particle.age / particle.lifetime, 0.0f, 1.0f);
+			const float alpha = touchFadeInOut(t, 0.34f, 0.60f);
+			if (alpha <= 0.0f)
+				continue;
+
+			const float radialAngle = particle.startAngle + particle.orbitSpeed * particle.age;
+			const float radius = (particle.radius + particle.radiusSpeed * particle.age) * dpiScale;
+			const ImVec2 center(particle.origin.x + std::cos(radialAngle) * radius, particle.origin.y + std::sin(radialAngle) * radius);
+			const float size = particle.size * dpiScale;
+			const TouchTriangleColor& triangleColor = touchTriangleColors[particle.colorIndex];
+			const ImU32 fill = ImGui::GetColorU32(ImVec4(triangleColor.fill.x, triangleColor.fill.y, triangleColor.fill.z, touchHoldFillAlpha * alpha));
+			const ImU32 outline = ImGui::GetColorU32(ImVec4(triangleColor.outline.x, triangleColor.outline.y, triangleColor.outline.z, touchHoldOutlineAlpha * alpha));
+			drawTouchTriangleShape(drawList, center, size, particle.angle + particle.spin * particle.age, fill, outline, std::max(size * 0.06f, 1.0f));
+		}
+
+		// Long-hold white ring (fx_Tap_loop / PT_01), one pulse at start and then every 1.4 s.
+		for (const TouchHoldRing& ring : holdRings)
+		{
+			if (!ring.active)
+				continue;
+
+			const float progress = std::clamp(ring.age / touchHoldRingDuration, 0.0f, 1.0f);
+			const TouchHoldRingFrame frame = interpolateTouchHoldRingFrame(progress * 16.0f);
+			if (frame.alpha <= 0.0f || frame.radius <= 0.0f)
+				continue;
+
+			drawList->AddCircle(ring.position, frame.radius * touchHoldRingScale * dpiScale, white(frame.alpha), 0, std::max(frame.thickness * touchHoldRingScale * dpiScale, 0.5f));
+		}
+
+		// Tap ripple (fx_Tap_single / PT_01).
 		for (const ActiveTouchRipple& ripple : activeTouchRipples)
 		{
 			if (!ripple.active)
@@ -241,6 +735,76 @@ namespace MikuMikuWorld
 			if (frame.dotAlpha > 0.0f && frame.dotRadius > 0.0f)
 				drawList->AddCircleFilled(ripple.position, frame.dotRadius * scale, color(frame.dotAlpha));
 		}
+
+		// Tap pastel triangles (fx_Tap_single / particle2 and particle2_1).
+		for (const TouchTapTriangle& particle : tapTriangles)
+		{
+			if (!particle.active || particle.colorIndex < 0)
+				continue;
+
+			const float t = std::clamp(particle.age / particle.lifetime, 0.0f, 1.0f);
+			const float alpha = touchFadeInOut(t, 0.05f, 0.70f);
+			if (alpha <= 0.0f)
+				continue;
+
+			const float distance = (particle.startDistance + particle.speed * particle.age) * dpiScale;
+			const ImVec2 center(particle.origin.x + std::cos(particle.direction) * distance, particle.origin.y + std::sin(particle.direction) * distance);
+			const float size = particle.size * touchPopSize(t) * dpiScale;
+			const TouchTriangleColor& triangleColor = touchTriangleColors[particle.colorIndex];
+			const ImU32 fill = ImGui::GetColorU32(ImVec4(triangleColor.fill.x, triangleColor.fill.y, triangleColor.fill.z, touchTapFillAlpha * alpha));
+			const ImU32 outline = ImGui::GetColorU32(ImVec4(triangleColor.outline.x, triangleColor.outline.y, triangleColor.outline.z, touchTapOutlineAlpha * alpha));
+			drawTouchTriangleShape(drawList, center, size, particle.angle + particle.spin * particle.age, fill, outline, std::max(size * 0.045f, 1.0f));
+		}
+
+		// Additive pass: flare glow pulses and white additive triangles (fx_Tap_loop / PT_02 and particle3).
+		drawList->AddCallback(setTouchAdditiveBlend, nullptr);
+
+		for (const TouchHoldFlare& flare : holdFlares)
+		{
+			if (!flare.active)
+				continue;
+
+			const float t = std::clamp(flare.age / flare.lifetime, 0.0f, 1.0f);
+			const float alpha = 0.24f * touchFadeInOut(t, 0.5f, 0.5f);
+			if (alpha <= 0.0f)
+				continue;
+
+			const float growth = 0.72f + 0.28f * t;
+			drawTouchGlow(drawList, flare.position, touchHoldFlareRadius * growth * dpiScale, alpha);
+		}
+
+		for (const TouchTapTriangle& particle : tapTriangles)
+		{
+			if (!particle.active || particle.colorIndex >= 0)
+				continue;
+
+			const float t = std::clamp(particle.age / particle.lifetime, 0.0f, 1.0f);
+			const ImU32 col = touchWhiteTriangleColor(t, 0.25f, 0.70f);
+			if ((col & IM_COL32_A_MASK) == 0)
+				continue;
+
+			const float distance = (particle.startDistance + particle.speed * particle.age) * dpiScale;
+			const ImVec2 center(particle.origin.x + std::cos(particle.direction) * distance, particle.origin.y + std::sin(particle.direction) * distance);
+			drawTouchTriangleShape(drawList, center, particle.size * dpiScale, particle.angle + particle.spin * particle.age, col, 0, 0.0f);
+		}
+
+		for (const TouchHoldTriangle& particle : holdTriangles)
+		{
+			if (!particle.active || particle.colorIndex >= 0)
+				continue;
+
+			const float t = std::clamp(particle.age / particle.lifetime, 0.0f, 1.0f);
+			const ImU32 col = touchWhiteTriangleColor(t, 0.25f, 0.70f);
+			if ((col & IM_COL32_A_MASK) == 0)
+				continue;
+
+			const float radialAngle = particle.startAngle + particle.orbitSpeed * particle.age;
+			const float radius = (particle.radius + particle.radiusSpeed * particle.age) * dpiScale;
+			const ImVec2 center(particle.origin.x + std::cos(radialAngle) * radius, particle.origin.y + std::sin(radialAngle) * radius);
+			drawTouchTriangleShape(drawList, center, particle.size * dpiScale, particle.angle + particle.spin * particle.age, col, 0, 0.0f);
+		}
+
+		drawList->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
 	}
 
 	bool UI::button(const char* label, ImVec2 size)
@@ -927,7 +1491,7 @@ namespace MikuMikuWorld
 		if (selected)
 		{
 			// Selected tools use the mint accent button, with text that reads on it.
-			const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_TabSelected];
+			const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_CheckMark];
 			const float lum = 0.2126f * accent.x + 0.7152f * accent.y + 0.0722f * accent.z;
 			const ImVec4 text = lum > 0.55f ? ImVec4(0.267f, 0.267f, 0.400f, 1.0f) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
 			ImGui::PushStyleColor(ImGuiCol_Button, accent);
@@ -975,7 +1539,7 @@ namespace MikuMikuWorld
 
 		if (selected)
 		{
-			const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_TabSelected];
+			const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_CheckMark];
 			ImGui::PushStyleColor(ImGuiCol_Button, accent);
 			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);

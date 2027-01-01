@@ -151,8 +151,8 @@ namespace MikuMikuWorld
 				return;
 
 			const ImVec4* colors = ImGui::GetStyle().Colors;
-			ImGui::PushStyleColor(ImGuiCol_Button, colors[ImGuiCol_TabActive]);
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors[ImGuiCol_TabActive]);
+			ImGui::PushStyleColor(ImGuiCol_Button, colors[ImGuiCol_CheckMark]);
+			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors[ImGuiCol_CheckMark]);
 		}
 
 		void popSeverityButtonStyle(bool active)

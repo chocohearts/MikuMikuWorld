@@ -109,7 +109,7 @@ namespace MikuMikuWorld
 		static bool toolbarImageButton(const char* img, int spr, const char* label, const char* shortcut, bool enabled = true, bool selected = false);
 		static void toolbarSeparator();
 
-		// UI touch ripple: expands and fades at the click point on every left click of the UI.
+		// UI touch effect: ripple and triangle burst on every left click, plus a looping ring, glow and triangles while the left button is held still.
 		static void updateTouchRipple(bool spawn);
 		static void drawTouchRipple();
 
