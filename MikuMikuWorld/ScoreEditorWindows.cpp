@@ -148,7 +148,7 @@ namespace MikuMikuWorld
 
 	void ScorePropertiesWindow::update(ScoreContext& context)
 	{
-		if (ImGui::CollapsingHeader(IO::concat(ICON_FA_ALIGN_LEFT, getString("metadata"), " ").c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+		if (UI::collapsingHeader(IO::concat(ICON_FA_ALIGN_LEFT, getString("metadata"), " ").c_str(), ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			UI::beginPropertyColumns();
 			UI::addStringProperty(getString("title"), context.workingData.title);
@@ -219,7 +219,7 @@ namespace MikuMikuWorld
 			UI::endPropertyColumns();
 		}
 
-		if (ImGui::CollapsingHeader(IO::concat(ICON_FA_VOLUME_UP, getString("audio"), " ").c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+		if (UI::collapsingHeader(IO::concat(ICON_FA_VOLUME_UP, getString("audio"), " ").c_str(), ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			UI::beginPropertyColumns();
 			
@@ -276,7 +276,7 @@ namespace MikuMikuWorld
 				context.audio.setSoundEffectsVolume(se);
 		}
 
-		if (ImGui::CollapsingHeader(IO::concat(ICON_FA_CHART_BAR, getString("statistics"), " ").c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+		if (UI::collapsingHeader(IO::concat(ICON_FA_CHART_BAR, getString("statistics"), " ").c_str(), ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			constexpr ImGuiTableFlags tableFlags
 			{	ImGuiTableFlags_BordersInner |
@@ -746,9 +746,9 @@ namespace MikuMikuWorld
 		{
 			constexpr ImGuiTreeNodeFlags headerFlags = ImGuiTreeNodeFlags_DefaultOpen;
 			constexpr ImGuiTreeNodeFlags treeNodeFlags = headerFlags | ImGuiTreeNodeFlags_Framed;
-			if (ImGui::TreeNodeEx("Audio", treeNodeFlags))
+			if (UI::treeNodeEx("Audio", treeNodeFlags))
 			{
-				if (ImGui::CollapsingHeader("Engine", headerFlags))
+				if (UI::collapsingHeader("Engine", headerFlags))
 				{
 					UI::beginPropertyColumns();
 					UI::addReadOnlyProperty("Sample Rate", context.audio.getDeviceSampleRate());
@@ -757,7 +757,7 @@ namespace MikuMikuWorld
 					UI::endPropertyColumns();
 				}
 
-				if (ImGui::CollapsingHeader("Music", headerFlags))
+				if (UI::collapsingHeader("Music", headerFlags))
 				{
 					UI::beginPropertyColumns();
 					UI::addReadOnlyProperty("Music Initialized", boolToString(context.audio.isMusicInitialized()));
@@ -776,7 +776,7 @@ namespace MikuMikuWorld
 					UI::endPropertyColumns();
 				}
 
-				if (ImGui::CollapsingHeader("Waveform", headerFlags))
+				if (UI::collapsingHeader("Waveform", headerFlags))
 				{
 					UI::beginPropertyColumns();
 					UI::addReadOnlyProperty("Waveform L", boolToString(!context.waveformL.isEmpty()));
@@ -794,7 +794,7 @@ namespace MikuMikuWorld
 					}
 				}
 
-				if (ImGui::CollapsingHeader("Sound Test", headerFlags))
+				if (UI::collapsingHeader("Sound Test", headerFlags))
 				{
 					constexpr ImGuiTableFlags tableFlags =
 						ImGuiTableFlags_BordersOuter |
@@ -860,7 +860,7 @@ namespace MikuMikuWorld
 				ImGui::TreePop();
 			}
 
-			if (ImGui::TreeNodeEx("Timeline", treeNodeFlags))
+			if (UI::treeNodeEx("Timeline", treeNodeFlags))
 			{
 				timeline.debug(context);
 				ImGui::TreePop();
@@ -901,7 +901,7 @@ namespace MikuMikuWorld
 
 					ImGui::TableSetColumnIndex(0);
 					ImGui::PushID(i);
-					if (ImGui::Selectable(getString(bindings[i]->name), i == selectedBindingIndex, selectionFlags))
+					if (UI::selectable(getString(bindings[i]->name), i == selectedBindingIndex, selectionFlags))
 					{
 						listeningForInput = false;
 						selectedBindingIndex = i;
@@ -1200,7 +1200,7 @@ namespace MikuMikuWorld
 
 	void SettingsWindow::drawSkillTagSettings()
 	{
-		if (!ImGui::CollapsingHeader(getString("skill_tag"), ImGuiTreeNodeFlags_DefaultOpen))
+		if (!UI::collapsingHeader(getString("skill_tag"), ImGuiTreeNodeFlags_DefaultOpen))
 			return;
 
 		UI::beginPropertyColumns();
@@ -1268,7 +1268,7 @@ namespace MikuMikuWorld
 
 	void SettingsWindow::drawAutoLiveSettings()
 	{
-		if (!ImGui::CollapsingHeader(getString("auto_live_tag"), ImGuiTreeNodeFlags_DefaultOpen))
+		if (!UI::collapsingHeader(getString("auto_live_tag"), ImGuiTreeNodeFlags_DefaultOpen))
 			return;
 
 		UI::beginPropertyColumns();
@@ -1280,7 +1280,7 @@ namespace MikuMikuWorld
 
 	void SettingsWindow::drawMultiLiveSettings()
 	{
-		if (!ImGui::CollapsingHeader(getString("multi_live_player_cards"), ImGuiTreeNodeFlags_DefaultOpen))
+		if (!UI::collapsingHeader(getString("multi_live_player_cards"), ImGuiTreeNodeFlags_DefaultOpen))
 			return;
 
 		UI::beginPropertyColumns();
@@ -1375,7 +1375,7 @@ namespace MikuMikuWorld
 		{
 			for (int i = 0; i < PjskMoe::SERVER_COUNT; ++i)
 			{
-				if (ImGui::Selectable(PjskMoe::SERVER_LABELS[i], i == server))
+				if (UI::selectable(PjskMoe::SERVER_LABELS[i], i == server))
 				{
 					skillBrowserServerIndex = i;
 					if (!skillBrowserLoading && skillBrowserCache.find(i) == skillBrowserCache.end() &&
@@ -1636,10 +1636,10 @@ namespace MikuMikuWorld
 			if (ImGui::BeginTabBar("##settings_tabs"))
 			{
 				const ImVec2 tabChildWindowSize = ImGui::GetContentRegionAvail() - ImVec2(0, UI::btnNormal.y + padding.y);
-				if (ImGui::BeginTabItem(IMGUI_TITLE("", "general")))
+				if (UI::beginTabItem(IMGUI_TITLE("", "general")))
 				{
 					ImGui::BeginChild("##settings_tab_general", tabChildWindowSize, ImGuiChildFlags_Borders);
-					if (ImGui::CollapsingHeader(getString("language"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("language"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::propertyLabel(getString("language"));
@@ -1651,7 +1651,7 @@ namespace MikuMikuWorld
 
 						if (UI::beginCombo("##language", curr.c_str()))
 						{
-							if (ImGui::Selectable(getString("auto"), config.language == "auto"))
+							if (UI::selectable(getString("auto"), config.language == "auto"))
 								config.language = "auto";
 
 							for (const auto& [code, language] : Localization::languages)
@@ -1659,7 +1659,7 @@ namespace MikuMikuWorld
 								const bool selected = curr == code;
 								std::string str = language->getDisplayName();
 
-								if (ImGui::Selectable(str.c_str(), selected))
+								if (UI::selectable(str.c_str(), selected))
 									config.language = code;
 							}
 
@@ -1669,7 +1669,7 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("theme"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("theme"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addSelectProperty(getString("base_theme"), config.baseTheme, baseThemes, (int)BaseTheme::BASE_THEME_MAX);
@@ -1715,7 +1715,7 @@ namespace MikuMikuWorld
 							for (int i = 0; i < 3; ++i)
 							{
 								const bool selected = (int)displayMode == i;
-								if (ImGui::Selectable(colorDisplayStr[i], selected))
+								if (UI::selectable(colorDisplayStr[i], selected))
 									displayMode = (ColorDisplay)i;
 							}
 
@@ -1733,7 +1733,7 @@ namespace MikuMikuWorld
 						ImGui::PopStyleVar();
 					}
 
-					if (ImGui::CollapsingHeader(getString("video"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("video"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						bool vsync = Application::windowState.vsync;
 						UI::beginPropertyColumns();
@@ -1748,10 +1748,10 @@ namespace MikuMikuWorld
 					ImGui::EndTabItem();
 				}
 
-				if (ImGui::BeginTabItem(IMGUI_TITLE("", "timeline")))
+				if (UI::beginTabItem(IMGUI_TITLE("", "timeline")))
 				{
 					ImGui::BeginChild("##settings_tab_timeline", tabChildWindowSize, ImGuiChildFlags_Borders);
-					if (ImGui::CollapsingHeader(getString("timeline"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("timeline"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addCheckboxProperty(getString("match_timeline_size_to_window"), config.matchTimelineSizeToScreen);
@@ -1768,7 +1768,7 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("scrolling"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("scrolling"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addFloatProperty(getString("scroll_speed_normal"), config.scrollSpeedNormal, "%.1fx");
@@ -1782,14 +1782,14 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						drawNotesSESelector();
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addCheckboxProperty(getString("draw_background"), config.drawBackground);
@@ -1826,10 +1826,10 @@ namespace MikuMikuWorld
 					ImGui::EndTabItem();
 				}
 
-				if (ImGui::BeginTabItem(IMGUI_TITLE("", "preview")))
+				if (UI::beginTabItem(IMGUI_TITLE("", "preview")))
 				{
 					ImGui::BeginChild("##settings_tab_preview", tabChildWindowSize, ImGuiChildFlags_Borders);
-					if (ImGui::CollapsingHeader(getString("general"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("general"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addSliderProperty(getString("notes_speed"), config.pvNoteSpeed, 1, 12, "%.2f");
@@ -1858,7 +1858,7 @@ namespace MikuMikuWorld
 					if (config.pvLiveMode == 1)
 						drawMultiLiveSettings();
 
-					if (ImGui::CollapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addCheckboxProperty(getString("draw_background"), config.drawBackground);
@@ -1892,7 +1892,7 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("music_video"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("music_video"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						UI::addCheckboxProperty(getString("music_video_span_full_width"), config.pvMusicVideoSpanFullWidth);
@@ -1900,14 +1900,14 @@ namespace MikuMikuWorld
 						UI::endPropertyColumns();
 					}
 
-					if (ImGui::CollapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
 						drawNotesSESelector();
 						UI::endPropertyColumns();
 					}
 					
-					if (ImGui::CollapsingHeader(getString("visuals"), ImGuiTreeNodeFlags_DefaultOpen))
+					if (UI::collapsingHeader(getString("visuals"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						const std::vector<std::string>& noteSkinNames = noteSkins.getSkinNames();
 
@@ -1915,11 +1915,11 @@ namespace MikuMikuWorld
 						if (noteSkins.count() > 1)
 						{
 							float spacing = ImGui::GetContentRegionAvail().x * 0.5f;
-							if (ImGui::RadioButton(getString(noteSkinNames[0]), config.notesSkin == 0))
+							if (UI::radioButton(getString(noteSkinNames[0]), config.notesSkin == 0))
 								config.notesSkin = 0;
 
 							ImGui::SameLine(spacing);
-							if (ImGui::RadioButton(getString(noteSkinNames[1]), config.notesSkin == 1))
+							if (UI::radioButton(getString(noteSkinNames[1]), config.notesSkin == 1))
 								config.notesSkin = 1;
 
 							ImGui::Separator();
@@ -1928,11 +1928,11 @@ namespace MikuMikuWorld
 						{
 							float spacing = ImGui::GetContentRegionAvail().x * 0.5f;
 							ImGui::Text(getString("notes_effect"));
-							if (ImGui::RadioButton(getString("effects_normal"), config.pvEffectsProfile == 0))
+							if (UI::radioButton(getString("effects_normal"), config.pvEffectsProfile == 0))
 								setEffectsProfile(0);
 
 							ImGui::SameLine(spacing);
-							if (ImGui::RadioButton(getString("effects_reduced"), config.pvEffectsProfile == 1))
+							if (UI::radioButton(getString("effects_reduced"), config.pvEffectsProfile == 1))
 								setEffectsProfile(1);
 
 							ImGui::Separator();
@@ -1959,7 +1959,7 @@ namespace MikuMikuWorld
 					ImGui::EndTabItem();
 				}
 
-				if (ImGui::BeginTabItem(IMGUI_TITLE("", "key_config")))
+				if (UI::beginTabItem(IMGUI_TITLE("", "key_config")))
 				{
 					ImGui::BeginChild("##settings_tab_key_config", tabChildWindowSize, ImGuiChildFlags_Borders);
 					updateKeyConfig(bindings, sizeof(bindings) / sizeof(MultiInputBinding*));

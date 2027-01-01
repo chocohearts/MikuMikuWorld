@@ -591,26 +591,26 @@ namespace MikuMikuWorld
 		ImGui::BeginMainMenuBar();
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(10, 2));
 
-		if (ImGui::BeginMenu(getString("file")))
+		if (UI::beginMenu(getString("file")))
 		{
-			if (ImGui::MenuItem(getString("new"), ToShortcutString(config.input.create)))
+			if (UI::menuItem(getString("new"), ToShortcutString(config.input.create)))
 				Application::windowState.resetting = true;
 
-			if (ImGui::MenuItem(getString("open"), ToShortcutString(config.input.open)))
+			if (UI::menuItem(getString("open"), ToShortcutString(config.input.open)))
 			{
 				Application::windowState.resetting = true;
 				Application::windowState.shouldPickScore = true;
 			}
 
-			if (ImGui::MenuItem(getString("browse_pjsk_moe")))
+			if (UI::menuItem(getString("browse_pjsk_moe")))
 				pjskMoeWindow.focus();
 
-			if (ImGui::BeginMenu(getString("open_recent")))
+			if (UI::beginMenu(getString("open_recent")))
 			{
 				for (size_t index = 0; index < config.recentFiles.size(); index++)
 				{
 					const std::string& entry = config.recentFiles[index];
-					if (ImGui::MenuItem(entry.c_str()))
+					if (UI::menuItem(entry.c_str()))
 					{
 						if (IO::File::exists(entry))
 						{
@@ -627,38 +627,38 @@ namespace MikuMikuWorld
 				}
 
 				ImGui::Separator();
-				if (ImGui::MenuItem(getString("clear"), nullptr, false, !config.recentFiles.empty()))
+				if (UI::menuItem(getString("clear"), nullptr, false, !config.recentFiles.empty()))
 					config.recentFiles.clear();
 
 				ImGui::EndMenu();
 			}
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("save"), ToShortcutString(config.input.save)))
+			if (UI::menuItem(getString("save"), ToShortcutString(config.input.save)))
 				trySave(context.workingData.filename);
 
-			if (ImGui::MenuItem(getString("save_as"), ToShortcutString(config.input.saveAs)))
+			if (UI::menuItem(getString("save_as"), ToShortcutString(config.input.saveAs)))
 				saveAs();
 
-			if (ImGui::MenuItem(getString("export"), ToShortcutString(config.input.exportScore)))
+			if (UI::menuItem(getString("export"), ToShortcutString(config.input.exportScore)))
 				exportScore();
 
-			if (ImGui::MenuItem(getString("export_mp4"), nullptr, false, preview.isMp4ExportAvailable() && !preview.isMp4Exporting()))
+			if (UI::menuItem(getString("export_mp4"), nullptr, false, preview.isMp4ExportAvailable() && !preview.isMp4Exporting()))
 				preview.openMp4ExportDialog(context, timeline);
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("exit"), ToShortcutString(ImGuiKey_F4, ImGuiMod_Alt)))
+			if (UI::menuItem(getString("exit"), ToShortcutString(ImGuiKey_F4, ImGuiMod_Alt)))
 				Application::windowState.closing = true;
 
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu(getString("edit")))
+		if (UI::beginMenu(getString("edit")))
 		{
-			if (ImGui::MenuItem(getString("undo"), ToShortcutString(config.input.undo), false, context.history.hasUndo()))
+			if (UI::menuItem(getString("undo"), ToShortcutString(config.input.undo), false, context.history.hasUndo()))
 				context.undo();
 
-			if (ImGui::MenuItem(getString("redo"), ToShortcutString(config.input.redo), false, context.history.hasRedo()))
+			if (UI::menuItem(getString("redo"), ToShortcutString(config.input.redo), false, context.history.hasRedo()))
 				context.redo();
 
 			ImGui::Separator();
@@ -666,7 +666,7 @@ namespace MikuMikuWorld
 			const bool hasSEVolumeSelection = timeline.hasSelectedSEVolume(context);
 			const bool hasJudgeTypeSelection = timeline.hasSelectedJudgeType(context);
 			const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || hasJudgeTypeSelection || context.selectedNotes.size();
-			if (ImGui::MenuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
+			if (UI::menuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
 			{
 				const bool deletedHiSpeed = timeline.deleteSelectedHiSpeed(context);
 				const bool deletedSEVolume = timeline.deleteSelectedSEVolume(context);
@@ -675,80 +675,80 @@ namespace MikuMikuWorld
 					context.deleteSelection();
 			}
 
-			if (ImGui::MenuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
+			if (UI::menuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
 			{
 				if (!timeline.cutSelectedHiSpeed(context) && !timeline.cutSelectedSEVolume(context) && !timeline.cutSelectedJudgeType(context))
 					context.cutSelection();
 			}
 
-			if (ImGui::MenuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
+			if (UI::menuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
 			{
 				if (!timeline.copySelectedHiSpeed(context) && !timeline.copySelectedSEVolume(context) && !timeline.copySelectedJudgeType(context))
 					context.copySelection();
 			}
 
-			if (ImGui::MenuItem(getString("paste"), ToShortcutString(config.input.paste)))
+			if (UI::menuItem(getString("paste"), ToShortcutString(config.input.paste)))
 			{
 				if (!timeline.pasteHiSpeed(context, false) && !timeline.pasteSEVolume(context, false) && !timeline.pasteJudgeType(context, false))
 					context.paste(false);
 			}
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("select_all"), ToShortcutString(config.input.selectAll)))
+			if (UI::menuItem(getString("select_all"), ToShortcutString(config.input.selectAll)))
 				context.selectAll();
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("insert_skill"), ToShortcutString(config.input.insertSkill), nullptr, !timeline.isPlaying()))
+			if (UI::menuItem(getString("insert_skill"), ToShortcutString(config.input.insertSkill), nullptr, !timeline.isPlaying()))
 				timeline.insertSkill(context, context.currentTick);
 
-			if (ImGui::MenuItem(getString("insert_fever"), ToShortcutString(config.input.insertFever), nullptr, !timeline.isPlaying()))
+			if (UI::menuItem(getString("insert_fever"), ToShortcutString(config.input.insertFever), nullptr, !timeline.isPlaying()))
 				timeline.beginInsertFever(context, context.currentTick);
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("settings"), ToShortcutString(config.input.openSettings)))
+			if (UI::menuItem(getString("settings"), ToShortcutString(config.input.openSettings)))
 				settingsWindow.open = true;
 
 			ImGui::EndMenu();
 		}
 		
-		if (ImGui::BeginMenu(getString("view")))
+		if (UI::beginMenu(getString("view")))
 		{
-			ImGui::MenuItem(getString("show_step_outlines"), NULL, &timeline.drawHoldStepOutlines);
-			ImGui::MenuItem(getString("hide_step_outlines_in_playback"), NULL, &config.hideStepOutlinesInPlayback);
-			ImGui::MenuItem(getString("cursor_auto_scroll"), NULL, &config.followCursorInPlayback);
-			ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
-			ImGui::MenuItem(getString("draw_waveform"), NULL, &config.drawWaveform);
-			ImGui::MenuItem(getString("stop_at_end"), NULL, &config.stopAtEnd);
-			ImGui::MenuItem(getString("preview_draw_toolbar"), NULL, &config.pvDrawToolbar);
-			ImGui::MenuItem(getString("preview_draw_score_hud"), NULL, &config.pvDrawScoreHud);
-			ImGui::MenuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
-			ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
-			ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
-			ImGui::MenuItem(getString("preview_draw_auto_live"), NULL, &config.pvDrawAutoLive);
+			UI::menuItem(getString("show_step_outlines"), NULL, &timeline.drawHoldStepOutlines);
+			UI::menuItem(getString("hide_step_outlines_in_playback"), NULL, &config.hideStepOutlinesInPlayback);
+			UI::menuItem(getString("cursor_auto_scroll"), NULL, &config.followCursorInPlayback);
+			UI::menuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
+			UI::menuItem(getString("draw_waveform"), NULL, &config.drawWaveform);
+			UI::menuItem(getString("stop_at_end"), NULL, &config.stopAtEnd);
+			UI::menuItem(getString("preview_draw_toolbar"), NULL, &config.pvDrawToolbar);
+			UI::menuItem(getString("preview_draw_score_hud"), NULL, &config.pvDrawScoreHud);
+			UI::menuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
+			UI::menuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
+			UI::menuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
+			UI::menuItem(getString("preview_draw_auto_live"), NULL, &config.pvDrawAutoLive);
 			
 			bool isPreviewFullScreen = isFullScreenPreview();
-			if (ImGui::MenuItem(getString("fullscreen_preview"), ToShortcutString(config.input.togglePreviewFullWindow), &isPreviewFullScreen))
+			if (UI::menuItem(getString("fullscreen_preview"), ToShortcutString(config.input.togglePreviewFullWindow), &isPreviewFullScreen))
 				preview.setFullWindow(isPreviewFullScreen);
 
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu(getString("presets")))
+		if (UI::beginMenu(getString("presets")))
 		{
-			if (ImGui::MenuItem(getString("create_preset"), NULL, false, !context.selectedNotes.empty()))
+			if (UI::menuItem(getString("create_preset"), NULL, false, !context.selectedNotes.empty()))
 				presetsWindow.openCreatePresetDialog();
 			
-			if (ImGui::MenuItem(getString("import_preset"), NULL, false, true))
+			if (UI::menuItem(getString("import_preset"), NULL, false, true))
 				openImportPresetDialog();
 			
-			if (ImGui::MenuItem(getString("reload_presets"), NULL, false, true))
+			if (UI::menuItem(getString("reload_presets"), NULL, false, true))
 			{
 				presetManager.presets.clear();
 				loadPresets();
 			}
 			
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("open_presets_folder"), NULL, false, true))
+			if (UI::menuItem(getString("open_presets_folder"), NULL, false, true))
 			{
 				if (!std::filesystem::exists(presetManager.getPresetsPath()))
 					std::filesystem::create_directory(presetManager.getPresetsPath());
@@ -765,14 +765,14 @@ namespace MikuMikuWorld
 		
 		if (config.debugEnabled)
 		{
-			if (ImGui::BeginMenu(getString("debug")))
+			if (UI::beginMenu(getString("debug")))
 			{
 #ifdef _DEBUG
-				ImGui::MenuItem("ImGui Demo Window", NULL, &showImGuiDemoWindow);
+				UI::menuItem("ImGui Demo Window", NULL, &showImGuiDemoWindow);
 #endif
 
 				bool audioRunning = context.audio.isEngineStarted();
-				if (ImGui::MenuItem(audioRunning ? "Stop Audio" : "Start Audio",
+				if (UI::menuItem(audioRunning ? "Stop Audio" : "Start Audio",
 					audioRunning ? ICON_FA_VOLUME_UP : ICON_FA_VOLUME_MUTE))
 				{
 					if (audioRunning)
@@ -785,24 +785,24 @@ namespace MikuMikuWorld
 			}
 		}
 
-		if (ImGui::BeginMenu(getString("window")))
+		if (UI::beginMenu(getString("window")))
 		{
-			if (ImGui::MenuItem(getString("vsync"), NULL, &Application::windowState.vsync))
+			if (UI::menuItem(getString("vsync"), NULL, &Application::windowState.vsync))
 				glfwSwapInterval(Application::windowState.vsync);
 
-			ImGui::MenuItem(getString("show_fps"), NULL, &config.showFPS);
+			UI::menuItem(getString("show_fps"), NULL, &config.showFPS);
 
 			ImGui::EndMenu();
 		}
 
 		drawPanelsMenu();
 
-		if (ImGui::BeginMenu(getString("help")))
+		if (UI::beginMenu(getString("help")))
 		{
-			if (ImGui::MenuItem(getString("help"), ToShortcutString(config.input.openHelp)))
+			if (UI::menuItem(getString("help"), ToShortcutString(config.input.openHelp)))
 				help();
 
-			if (ImGui::MenuItem(getString("about")))
+			if (UI::menuItem(getString("about")))
 				aboutDialog.open = true;
 
 			ImGui::EndMenu();
@@ -828,7 +828,7 @@ namespace MikuMikuWorld
 
 	void ScoreEditor::drawPanelsMenu()
 	{
-		if (!ImGui::BeginMenu(getString("panels")))
+		if (!UI::beginMenu(getString("panels")))
 			return;
 
 		struct PanelMenuItem
@@ -853,7 +853,7 @@ namespace MikuMikuWorld
 		{
 			const size_t index = static_cast<size_t>(item.panel);
 			const std::string label = IO::concat(item.icon, " ", getString(item.label));
-			if (ImGui::MenuItem(label.c_str(), nullptr, panelsOpen[index]))
+			if (UI::menuItem(label.c_str(), nullptr, panelsOpen[index]))
 			{
 				if (panelsOpen[index])
 					panelsOpen[index] = false;

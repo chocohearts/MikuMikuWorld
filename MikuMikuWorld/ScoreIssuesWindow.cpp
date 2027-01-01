@@ -383,7 +383,7 @@ namespace MikuMikuWorld
 			for (int i = 0; i < static_cast<int>(IssueCategory::IssueCategoryCount); ++i)
 			{
 				ImGui::PushID(i);
-				ImGui::MenuItem(getString(categoryKey(static_cast<IssueCategory>(i))), nullptr, &categoryEnabled[static_cast<size_t>(i)]);
+				UI::menuItem(getString(categoryKey(static_cast<IssueCategory>(i))), nullptr, &categoryEnabled[static_cast<size_t>(i)]);
 				ImGui::PopID();
 			}
 			ImGui::EndPopup();
@@ -417,17 +417,17 @@ namespace MikuMikuWorld
 		const std::string notesLabel = IO::concat(getString("issues_notes"), "##issues_notes");
 
 		ImGui::PushStyleColor(ImGuiCol_Text, issueErrorColor);
-		ImGui::Checkbox(errorsLabel.c_str(), &showErrors);
+		UI::checkbox(errorsLabel.c_str(), &showErrors);
 		ImGui::PopStyleColor();
 		ImGui::SameLine(0.0f, 10.0f);
 
 		ImGui::PushStyleColor(ImGuiCol_Text, issueWarningColor);
-		ImGui::Checkbox(warningsLabel.c_str(), &showWarnings);
+		UI::checkbox(warningsLabel.c_str(), &showWarnings);
 		ImGui::PopStyleColor();
 		ImGui::SameLine(0.0f, 10.0f);
 
 		ImGui::PushStyleColor(ImGuiCol_Text, issueNoteColor);
-		ImGui::Checkbox(notesLabel.c_str(), &showNotes);
+		UI::checkbox(notesLabel.c_str(), &showNotes);
 		ImGui::PopStyleColor();
 		ImGui::SameLine(0.0f, 10.0f);
 
@@ -437,13 +437,13 @@ namespace MikuMikuWorld
 		ImGui::SetNextItemWidth(std::max(110.0f, ImGui::GetContentRegionAvail().x));
 		if (UI::beginCombo("##issues_category_filter", categoryPreview))
 		{
-			if (ImGui::Selectable(getString("issues_all_categories"), categoryFilter < 0))
+			if (UI::selectable(getString("issues_all_categories"), categoryFilter < 0))
 				categoryFilter = -1;
 
 			for (int i = 0; i < static_cast<int>(IssueCategory::IssueCategoryCount); ++i)
 			{
 				const bool selected = categoryFilter == i;
-				if (ImGui::Selectable(getString(categoryKey(static_cast<IssueCategory>(i))), selected))
+				if (UI::selectable(getString(categoryKey(static_cast<IssueCategory>(i))), selected))
 					categoryFilter = i;
 				if (selected)
 					ImGui::SetItemDefaultFocus();
@@ -541,7 +541,7 @@ namespace MikuMikuWorld
 				// Submit the selectable last from a fresh column so it covers the whole row box,
 				// while the text above stays on the first line.
 				ImGui::TableSetColumnIndex(0);
-				if (ImGui::Selectable("##issue_row", selectedIssue == i,
+				if (UI::selectable("##issue_row", selectedIssue == i,
 					ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick,
 					ImVec2(0.0f, rowContentHeight)))
 				{

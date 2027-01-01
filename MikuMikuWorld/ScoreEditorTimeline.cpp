@@ -474,7 +474,7 @@ namespace MikuMikuWorld
 			const bool hasNoteSelection = !context.selectedNotes.empty();
 			const bool hasAnySelection = hasHiSpeedSelection || hasSEVolumeSelection || hasJudgeTypeSelection || hasNoteSelection;
 
-			if (ImGui::MenuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
+			if (UI::menuItem(getString("delete"), ToShortcutString(config.input.deleteSelection), false, hasAnySelection))
 			{
 				const bool deletedHiSpeed = deleteSelectedHiSpeed(context);
 				const bool deletedSEVolume = deleteSelectedSEVolume(context);
@@ -484,67 +484,67 @@ namespace MikuMikuWorld
 			}
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
+			if (UI::menuItem(getString("cut"), ToShortcutString(config.input.cutSelection), false, hasAnySelection))
 			{
 				if (!cutSelectedHiSpeed(context) && !cutSelectedSEVolume(context) && !cutSelectedJudgeType(context))
 					context.cutSelection();
 			}
 
-			if (ImGui::MenuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
+			if (UI::menuItem(getString("copy"), ToShortcutString(config.input.copySelection), false, hasAnySelection))
 			{
 				if (!copySelectedHiSpeed(context) && !copySelectedSEVolume(context) && !copySelectedJudgeType(context))
 					context.copySelection();
 			}
 
-			if (ImGui::MenuItem(getString("paste"), ToShortcutString(config.input.paste)))
+			if (UI::menuItem(getString("paste"), ToShortcutString(config.input.paste)))
 			{
 				if (!pasteHiSpeed(context, false) && !pasteSEVolume(context, false) && !pasteJudgeType(context, false))
 					context.paste(false);
 			}
 
-			if (ImGui::MenuItem(getString("flip_paste"), ToShortcutString(config.input.flipPaste)))
+			if (UI::menuItem(getString("flip_paste"), ToShortcutString(config.input.flipPaste)))
 			{
 				if (!pasteHiSpeed(context, true) && !pasteSEVolume(context, true) && !pasteJudgeType(context, true))
 					context.paste(true);
 			}
 
-			if (ImGui::MenuItem(getString("flip"), ToShortcutString(config.input.flip), false, !context.selectedNotes.empty()))
+			if (UI::menuItem(getString("flip"), ToShortcutString(config.input.flip), false, !context.selectedNotes.empty()))
 				context.flipSelection();
 
 			ImGui::Separator();
-			if (ImGui::BeginMenu(getString("ease_type"), context.selectionHasEase()))
+			if (UI::beginMenu(getString("ease_type"), context.selectionHasEase()))
 			{
 				for (int i = 0; i < arrayLength(easeTypes); ++i)
-					if (ImGui::MenuItem(getString(easeTypes[i]))) context.setEase((EaseType)i);
+					if (UI::menuItem(getString(easeTypes[i]))) context.setEase((EaseType)i);
 				ImGui::EndMenu();
 			}
 
-			if (ImGui::BeginMenu(getString("step_type"), context.selectionHasStep()))
+			if (UI::beginMenu(getString("step_type"), context.selectionHasStep()))
 			{
 				for (int i = 0; i < arrayLength(stepTypes); ++i)
-					if (ImGui::MenuItem(getString(stepTypes[i]))) context.setStep((HoldStepType)i);
+					if (UI::menuItem(getString(stepTypes[i]))) context.setStep((HoldStepType)i);
 				ImGui::EndMenu();
 			}
 
-			if (ImGui::BeginMenu(getString("flick_type"), context.selectionHasFlickable()))
+			if (UI::beginMenu(getString("flick_type"), context.selectionHasFlickable()))
 			{
 				for (int i = 0; i < arrayLength(flickTypes); ++i)
-					if (ImGui::MenuItem(getString(flickTypes[i]))) context.setFlick((FlickType)i);
+					if (UI::menuItem(getString(flickTypes[i]))) context.setFlick((FlickType)i);
 				ImGui::EndMenu();
 			}
 
-			if (ImGui::BeginMenu(getString("hold_type"), context.selectionCanChangeHoldType()))
+			if (UI::beginMenu(getString("hold_type"), context.selectionCanChangeHoldType()))
 			{
 				/*
 					* We won't show the option to change holds to guides and vice versa
 					* at least for now since it will complicate changing hold types
 				*/
 				for (int i = 0; i < arrayLength(holdTypes) - 1; i++)
-					if (ImGui::MenuItem(getString(holdTypes[i]))) context.setHoldType((HoldNoteType)i);
+					if (UI::menuItem(getString(holdTypes[i]))) context.setHoldType((HoldNoteType)i);
 				ImGui::EndMenu();
 			}
 
-			if (ImGui::BeginMenu(getString("note_speed_ratio"), context.selectionHasEditableSpeedRatio()))
+			if (UI::beginMenu(getString("note_speed_ratio"), context.selectionHasEditableSpeedRatio()))
 			{
 				const ImGuiInputTextFlags flags = ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_EnterReturnsTrue;
 				ImGui::SetNextItemWidth(140.0f);
@@ -559,20 +559,20 @@ namespace MikuMikuWorld
 			}
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("shrink_up"), NULL, false, context.selectedNotes.size() > 1))
+			if (UI::menuItem(getString("shrink_up"), NULL, false, context.selectedNotes.size() > 1))
 				context.shrinkSelection(Direction::Up);
 
-			if (ImGui::MenuItem(getString("shrink_down"), NULL, false, context.selectedNotes.size() > 1))
+			if (UI::menuItem(getString("shrink_down"), NULL, false, context.selectedNotes.size() > 1))
 				context.shrinkSelection(Direction::Down);
 
 			ImGui::Separator();
-			if (ImGui::MenuItem(getString("connect_holds"), NULL, false, context.selectionCanConnect()))
+			if (UI::menuItem(getString("connect_holds"), NULL, false, context.selectionCanConnect()))
 				context.connectHoldsInSelection();
 
-			if (ImGui::MenuItem(getString("split_hold"), NULL, false, context.selectionHasAnyStep() && context.selectedNotes.size() == 1))
+			if (UI::menuItem(getString("split_hold"), NULL, false, context.selectionHasAnyStep() && context.selectedNotes.size() == 1))
 				context.splitHoldInSelection();
 
-			if (getSelectedHiSpeedIndices(context).size() == 2 && ImGui::MenuItem(getString("interpolate_hi_speeds")))
+			if (getSelectedHiSpeedIndices(context).size() == 2 && UI::menuItem(getString("interpolate_hi_speeds")))
 				interpolateSelectedHiSpeeds(context);
 
 			ImGui::EndPopup();
@@ -3028,14 +3028,14 @@ namespace MikuMikuWorld
 		ImGui::Text("Last selected tick : %d", lastSelectedTick);
 		ImGui::Separator();
 
-		if (ImGui::CollapsingHeader("Rendering", ImGuiTreeNodeFlags_DefaultOpen))
+		if (UI::collapsingHeader("Rendering", ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::Text("Render Quads: %d", renderStats.getQuads());
 			ImGui::Text("Render Vertices: %d", renderStats.getVerticies());
 			ImGui::Text("Render Time: %.3fms", renderStats.getRenderCpuTime() * 1000.0f);
 		}
 
-		if (ImGui::CollapsingHeader("Hover Note", ImGuiTreeNodeFlags_DefaultOpen))
+		if (UI::collapsingHeader("Hover Note", ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::Text("Hovering note ID: %d", hoveringNote);
 			ImGui::Text("Holding note ID: %d", holdingNote);

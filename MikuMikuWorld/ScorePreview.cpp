@@ -1959,7 +1959,7 @@ namespace MikuMikuWorld
 
 			const char* aspectItems[] = { "16:9", "4:3", "21:9", getString("mp4_aspect_custom") };
 			beginRow("mp4_aspect_ratio");
-			ImGui::Combo("##value", &config.mp4AspectRatio, aspectItems, IM_ARRAYSIZE(aspectItems));
+			UI::combo("##value", &config.mp4AspectRatio, aspectItems, IM_ARRAYSIZE(aspectItems));
 			endRow();
 
 			if (config.mp4AspectRatio == MP4_EXPORT_ASPECT_CUSTOM)
@@ -1983,13 +1983,13 @@ namespace MikuMikuWorld
 
 			static const char* resolutionItems[] = { "720p", "1080p", "1440p", "2160p (4K)" };
 			beginRow("mp4_resolution");
-			ImGui::Combo("##value", &config.mp4Resolution, resolutionItems, IM_ARRAYSIZE(resolutionItems));
+			UI::combo("##value", &config.mp4Resolution, resolutionItems, IM_ARRAYSIZE(resolutionItems));
 			endRow();
 
 			static const char* fpsItems[] = { "30 fps", "60 fps", "120 fps" };
 			int fpsIndex = getMp4ExportFpsIndex(config.mp4Fps);
 			beginRow("mp4_frame_rate");
-			if (ImGui::Combo("##value", &fpsIndex, fpsItems, IM_ARRAYSIZE(fpsItems)))
+			if (UI::combo("##value", &fpsIndex, fpsItems, IM_ARRAYSIZE(fpsItems)))
 				config.mp4Fps = MP4_EXPORT_FPS_VALUES[fpsIndex];
 			endRow();
 
@@ -1998,12 +1998,12 @@ namespace MikuMikuWorld
 				getString("mp4_encoder_amf"), getString("mp4_encoder_qsv"), getString("mp4_encoder_openh264")
 			};
 			beginRow("mp4_encoder");
-			ImGui::Combo("##value", &config.mp4Encoder, encoderItems, IM_ARRAYSIZE(encoderItems));
+			UI::combo("##value", &config.mp4Encoder, encoderItems, IM_ARRAYSIZE(encoderItems));
 			endRow();
 
 			static const char* speedItems[] = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" };
 			beginRow("mp4_encoder_speed");
-			ImGui::Combo("##value", &config.mp4EncoderSpeed, speedItems, IM_ARRAYSIZE(speedItems));
+			UI::combo("##value", &config.mp4EncoderSpeed, speedItems, IM_ARRAYSIZE(speedItems));
 			endRow();
 
 			beginRow("mp4_quality");
@@ -2015,7 +2015,7 @@ namespace MikuMikuWorld
 
 			static const char* audioBitRateItems[] = { "128 kbps", "192 kbps", "256 kbps", "320 kbps" };
 			beginRow("mp4_audio_bitrate");
-			if (ImGui::Combo("##value", &audioBitRateIndex, audioBitRateItems, IM_ARRAYSIZE(audioBitRateItems)))
+			if (UI::combo("##value", &audioBitRateIndex, audioBitRateItems, IM_ARRAYSIZE(audioBitRateItems)))
 				config.mp4AudioBitRate = MP4_EXPORT_AUDIO_BITRATES[audioBitRateIndex];
 			endRow();
 
@@ -2025,12 +2025,12 @@ namespace MikuMikuWorld
 
 			ImGui::Spacing();
 			ImGui::BeginDisabled(!introInRange);
-			ImGui::Checkbox(getString("mp4_include_intro"), &config.mp4IncludeIntro);
+			UI::checkbox(getString("mp4_include_intro"), &config.mp4IncludeIntro);
 			if (!introInRange && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 				ImGui::SetTooltip("%s", getString("mp4_option_out_of_range"));
 			ImGui::EndDisabled();
 			ImGui::BeginDisabled(!introInRange || !config.mp4IncludeIntro);
-			ImGui::Checkbox(getString("mp4_show_designer"), &config.mp4ShowDesigner);
+			UI::checkbox(getString("mp4_show_designer"), &config.mp4ShowDesigner);
 			ImGui::EndDisabled();
 			if (config.mp4ShowDesigner)
 			{
@@ -2042,11 +2042,11 @@ namespace MikuMikuWorld
 				ImGui::InputText("##mp4_designer_tag", &config.mp4DesignerTag);
 			}
 			ImGui::BeginDisabled(!allPerfectInRange);
-			ImGui::Checkbox(getString("mp4_include_all_perfect"), &config.mp4IncludeAllPerfect);
+			UI::checkbox(getString("mp4_include_all_perfect"), &config.mp4IncludeAllPerfect);
 			if (!allPerfectInRange && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 				ImGui::SetTooltip("%s", getString("mp4_option_out_of_range"));
 			ImGui::EndDisabled();
-			ImGui::Checkbox(getString("mp4_include_watermark"), &config.mp4IncludeWatermark);
+			UI::checkbox(getString("mp4_include_watermark"), &config.mp4IncludeWatermark);
 
 			const auto [width, height] = getMp4ExportResolution(config.mp4AspectRatio, config.mp4Resolution,
 				config.mp4CustomRatioWidth, config.mp4CustomRatioHeight);
@@ -2203,33 +2203,33 @@ namespace MikuMikuWorld
 			if (ImGui::BeginPopupContextWindow("preview_context_menu", ImGuiPopupFlags_NoReopen | ImGuiPopupFlags_MouseButtonDefault_))
 			{
 				bool _fullWindow = fullWindow;
-				if (ImGui::MenuItem(getString("fullscreen_preview"), ToShortcutString(config.input.togglePreviewFullWindow), &_fullWindow))
+				if (UI::menuItem(getString("fullscreen_preview"), ToShortcutString(config.input.togglePreviewFullWindow), &_fullWindow))
 					setFullWindow(_fullWindow);
 
-				ImGui::MenuItem(getString("preview_draw_toolbar"), NULL, &config.pvDrawToolbar);
-				ImGui::MenuItem(getString("preview_draw_score_hud"), NULL, &config.pvDrawScoreHud);
-				ImGui::MenuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
-				ImGui::MenuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
-				ImGui::MenuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
-				ImGui::MenuItem(getString("preview_draw_skill_tag"), NULL, &config.pvDrawSkillTag);
-				ImGui::MenuItem(getString("preview_draw_auto_live"), NULL, &config.pvDrawAutoLive);
-				if (ImGui::BeginMenu(getString("live_mode")))
+				UI::menuItem(getString("preview_draw_toolbar"), NULL, &config.pvDrawToolbar);
+				UI::menuItem(getString("preview_draw_score_hud"), NULL, &config.pvDrawScoreHud);
+				UI::menuItem(getString("preview_draw_life_hud"), NULL, &config.pvDrawLifeHud);
+				UI::menuItem(getString("preview_draw_combo"), NULL, &config.pvDrawCombo);
+				UI::menuItem(getString("preview_draw_perfect"), NULL, &config.pvDrawPerfect);
+				UI::menuItem(getString("preview_draw_skill_tag"), NULL, &config.pvDrawSkillTag);
+				UI::menuItem(getString("preview_draw_auto_live"), NULL, &config.pvDrawAutoLive);
+				if (UI::beginMenu(getString("live_mode")))
 				{
-					if (ImGui::MenuItem(getString("live_mode_solo"), nullptr, config.pvLiveMode == 0))
+					if (UI::menuItem(getString("live_mode_solo"), nullptr, config.pvLiveMode == 0))
 						config.pvLiveMode = 0;
-					if (ImGui::MenuItem(getString("live_mode_multi"), nullptr, config.pvLiveMode == 1))
+					if (UI::menuItem(getString("live_mode_multi"), nullptr, config.pvLiveMode == 1))
 						config.pvLiveMode = 1;
 					ImGui::Separator();
 					const bool multiLive = config.pvLiveMode == 1;
-					if (ImGui::MenuItem(getString("fever_type_fever"), nullptr, config.pvFeverType == 0, multiLive))
+					if (UI::menuItem(getString("fever_type_fever"), nullptr, config.pvFeverType == 0, multiLive))
 						config.pvFeverType = 0;
-					if (ImGui::MenuItem(getString("fever_type_super"), nullptr, config.pvFeverType == 1, multiLive))
+					if (UI::menuItem(getString("fever_type_super"), nullptr, config.pvFeverType == 1, multiLive))
 						config.pvFeverType = 1;
 					ImGui::EndMenu();
 				}
-				ImGui::MenuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
+				UI::menuItem(getString("return_to_last_tick"), NULL, &config.returnToLastSelectedTickOnPause);
 				ImGui::Separator();
-				if (ImGui::MenuItem(getString("export_mp4"), nullptr, false, isMp4ExportAvailable() && !isMp4Exporting()))
+				if (UI::menuItem(getString("export_mp4"), nullptr, false, isMp4ExportAvailable() && !isMp4Exporting()))
 					openMp4ExportDialog(context, timeline);
 				ImGui::EndPopup();
 			}

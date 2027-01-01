@@ -215,7 +215,7 @@ namespace MikuMikuWorld
 			for (int i = 0; i < PjskMoe::SERVER_COUNT; ++i)
 			{
 				const bool selected = i == serverIndex;
-				if (ImGui::Selectable(PjskMoe::SERVER_LABELS[i], selected) && i != serverIndex)
+				if (UI::selectable(PjskMoe::SERVER_LABELS[i], selected) && i != serverIndex)
 					serverIndex = i;
 				if (selected)
 					ImGui::SetItemDefaultFocus();
@@ -320,7 +320,7 @@ namespace MikuMikuWorld
 						scrollToSelected = false;
 					}
 
-					if (ImGui::Selectable(idText.c_str(), selected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap))
+					if (UI::selectable(idText.c_str(), selected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap))
 					{
 						if (selectedMusicId != music.id)
 						{
@@ -408,7 +408,7 @@ namespace MikuMikuWorld
 			{
 				const bool selected = vocal->id == selectedVocalId;
 				const std::string label = vocal->getLabel();
-				if (ImGui::Selectable(label.c_str(), selected))
+				if (UI::selectable(label.c_str(), selected))
 				{
 					selectedVocalId = vocal->id;
 					selectedVocal = vocal;
@@ -433,7 +433,7 @@ namespace MikuMikuWorld
 			{
 				const bool selected = difficulty->musicDifficulty == selectedDifficulty;
 				const std::string label = difficultyLabel(*difficulty);
-				if (ImGui::Selectable(label.c_str(), selected))
+				if (UI::selectable(label.c_str(), selected))
 				{
 					selectedDifficulty = difficulty->musicDifficulty;
 				}

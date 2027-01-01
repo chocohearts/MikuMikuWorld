@@ -77,6 +77,17 @@ namespace MikuMikuWorld
 
 		static bool button(const char* label, ImVec2 size = ImVec2(0, 0));
 		static bool beginCombo(const char* label, const char* preview);
+		static bool menuItem(const char* label, const char* shortcut = nullptr, bool selected = false, bool enabled = true);
+		static bool menuItem(const char* label, const char* shortcut, bool* p_selected, bool enabled = true);
+		static bool selectable(const char* label, bool selected = false, ImGuiSelectableFlags flags = 0, const ImVec2& size = ImVec2(0, 0));
+		static bool selectable(const char* label, bool* p_selected, ImGuiSelectableFlags flags = 0, const ImVec2& size = ImVec2(0, 0));
+		static bool checkbox(const char* label, bool* v);
+		static bool radioButton(const char* label, bool active);
+		static bool combo(const char* label, int* current_item, const char* const items[], int items_count, int height_in_items = -1);
+		static bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0);
+		static bool treeNodeEx(const char* label, ImGuiTreeNodeFlags flags = 0);
+		static bool beginMenu(const char* label, bool enabled = true);
+		static bool beginTabItem(const char* label, bool* p_open = nullptr, ImGuiTabItemFlags flags = 0);
 		static bool iconButton(const char* icon, ImVec2 size = btnNormal, bool repeat = false, bool enabled = true);
 		static bool transparentButton(const char* txt, ImVec2 size = btnNormal, bool repeat = false, bool enabled = true);
 		static bool transparentButton2(const char* txt, ImVec2 pos, ImVec2 size);
@@ -166,7 +177,7 @@ namespace MikuMikuWorld
 			if (strlen(curr) <= 0)
 				curr = items[(int)value];
 
-			if (ImGui::BeginCombo(id.c_str(), curr))
+			if (UI::beginCombo(id.c_str(), curr))
 			{
 				for (int i = 0; i < count; ++i)
 				{
@@ -175,7 +186,7 @@ namespace MikuMikuWorld
 					if (strlen(str) <= 0)
 						str = items[i];
 
-					if (ImGui::Selectable(str, selected))
+					if (UI::selectable(str, selected))
 						value = (T)i;
 				}
 
@@ -197,7 +208,7 @@ namespace MikuMikuWorld
 			if (!curr.size())
 				curr = items[(int)value];
 
-			if (ImGui::BeginCombo(id.c_str(), curr.data()))
+			if (UI::beginCombo(id.c_str(), curr.data()))
 			{
 				for (int i = 0; i < count; ++i)
 				{
@@ -206,7 +217,7 @@ namespace MikuMikuWorld
 					if (str.empty())
 						str = items[i].data();
 
-					if (ImGui::Selectable(str.data(), selected))
+					if (UI::selectable(str.data(), selected))
 						value = (T)i;
 				}
 
@@ -229,7 +240,7 @@ namespace MikuMikuWorld
 			if (!curr.size())
 				curr = items[(int)value];
 
-			if (ImGui::BeginCombo(id.c_str(), curr.data()))
+			if (UI::beginCombo(id.c_str(), curr.data()))
 			{
 				for (int i = (int)FlickType::Default; i < count; ++i)
 				{
@@ -238,7 +249,7 @@ namespace MikuMikuWorld
 					if (str.empty())
 						str = items[i];
 
-					if (ImGui::Selectable(str.data(), selected))
+					if (UI::selectable(str.data(), selected))
 						value = (FlickType)i;
 				}
 

@@ -380,9 +380,9 @@ namespace MikuMikuWorld
 			ImGui::BeginMainMenuBar();
 			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(10, 2));
 
-			if (ImGui::BeginMenu(getString("window")))
+			if (UI::beginMenu(getString("window")))
 			{
-				if (ImGui::MenuItem(getString("fullscreen"), ToShortcutString(config.input.toggleFullscreen), &isFullScreen))
+				if (UI::menuItem(getString("fullscreen"), ToShortcutString(config.input.toggleFullscreen), &isFullScreen))
 					setFullScreen(isFullScreen);
 
 				ImGui::EndMenu();

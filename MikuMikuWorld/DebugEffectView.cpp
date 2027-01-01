@@ -79,7 +79,7 @@ namespace MikuMikuWorld::Effect
 		const Particle& ref = ResourceManager::getParticleEffect(em.getRefID());
 
 		ImGui::PushID(ref.ID);
-		ImGui::Checkbox(ref.name.c_str(), &em.visible);
+		UI::checkbox(ref.name.c_str(), &em.visible);
 		ImGui::PopID();
 
 		for (auto& child : em.children)
@@ -102,7 +102,7 @@ namespace MikuMikuWorld::Effect
 		{
 			for (int i = 0; i < count; ++i)
 			{
-				if (ImGui::Selectable(effectNames[i], selectedIndex == i))
+				if (UI::selectable(effectNames[i], selectedIndex == i))
 					selectedEffect = static_cast<Effect::EffectType>(i);
 			}
 

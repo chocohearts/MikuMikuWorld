@@ -812,8 +812,9 @@ namespace MikuMikuWorld
 	{
 		static std::vector<ImGuiID> previousModalIds;
 
+		ImGuiContext* ctx = ImGui::GetCurrentContext();
 		std::vector<ImGuiID> currentModalIds;
-		if (ImGuiContext* ctx = ImGui::GetCurrentContext())
+		if (ctx)
 		{
 			for (int i = 0; i < ctx->OpenPopupStack.Size; ++i)
 			{
@@ -835,6 +836,20 @@ namespace MikuMikuWorld
 				Audio::requestUISound(Audio::UISound::Close);
 		}
 
+		// A tab in a dock node queues its selection when it is clicked. The next frame reads and clears this value.
+		if (ctx)
+		{
+			for (int i = 0; i < ctx->DockContext.Nodes.Data.Size; ++i)
+			{
+				const ImGuiDockNode* node = static_cast<const ImGuiDockNode*>(ctx->DockContext.Nodes.Data[i].val_p);
+				if (node && node->TabBar && node->TabBar->NextSelectedTabId != 0)
+				{
+					Audio::requestUISound(Audio::UISound::Select);
+					break;
+				}
+			}
+		}
+
 		previousModalIds = std::move(currentModalIds);
 		Audio::flushUISounds();
 	}
@@ -849,7 +864,102 @@ namespace MikuMikuWorld
 
 	bool UI::beginCombo(const char* label, const char* preview)
 	{
-		return ImGui::BeginCombo(label, preview);
+		const ImGuiID popupId = ImHashStr("##ComboPopup", 0, ImGui::GetID(label));
+		const bool wasOpen = ImGui::IsPopupOpen(popupId, ImGuiPopupFlags_None);
+		const bool open = ImGui::BeginCombo(label, preview);
+		if (!wasOpen && ImGui::IsPopupOpen(popupId, ImGuiPopupFlags_None))
+			Audio::requestUISound(Audio::UISound::Select);
+		return open;
+	}
+
+	bool UI::combo(const char* label, int* current_item, const char* const items[], int items_count, int height_in_items)
+	{
+		const ImGuiID popupId = ImHashStr("##ComboPopup", 0, ImGui::GetID(label));
+		const bool wasOpen = ImGui::IsPopupOpen(popupId, ImGuiPopupFlags_None);
+		const bool changed = ImGui::Combo(label, current_item, items, items_count, height_in_items);
+		if (changed || (!wasOpen && ImGui::IsPopupOpen(popupId, ImGuiPopupFlags_None)))
+			Audio::requestUISound(Audio::UISound::Select);
+		return changed;
+	}
+
+	bool UI::menuItem(const char* label, const char* shortcut, bool selected, bool enabled)
+	{
+		const bool pressed = ImGui::MenuItem(label, shortcut, selected, enabled);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
+	}
+
+	bool UI::menuItem(const char* label, const char* shortcut, bool* p_selected, bool enabled)
+	{
+		const bool pressed = ImGui::MenuItem(label, shortcut, p_selected, enabled);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
+	}
+
+	bool UI::selectable(const char* label, bool selected, ImGuiSelectableFlags flags, const ImVec2& size)
+	{
+		const bool pressed = ImGui::Selectable(label, selected, flags, size);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
+	}
+
+	bool UI::selectable(const char* label, bool* p_selected, ImGuiSelectableFlags flags, const ImVec2& size)
+	{
+		const bool pressed = ImGui::Selectable(label, p_selected, flags, size);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
+	}
+
+	bool UI::checkbox(const char* label, bool* v)
+	{
+		const bool pressed = ImGui::Checkbox(label, v);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
+	}
+
+	bool UI::radioButton(const char* label, bool active)
+	{
+		const bool pressed = ImGui::RadioButton(label, active);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
+	}
+
+	bool UI::collapsingHeader(const char* label, ImGuiTreeNodeFlags flags)
+	{
+		const bool open = ImGui::CollapsingHeader(label, flags);
+		if (ImGui::IsItemToggledOpen())
+			Audio::requestUISound(Audio::UISound::Select);
+		return open;
+	}
+
+	bool UI::treeNodeEx(const char* label, ImGuiTreeNodeFlags flags)
+	{
+		const bool open = ImGui::TreeNodeEx(label, flags);
+		if (ImGui::IsItemToggledOpen())
+			Audio::requestUISound(Audio::UISound::Select);
+		return open;
+	}
+
+	bool UI::beginMenu(const char* label, bool enabled)
+	{
+		const bool open = ImGui::BeginMenu(label, enabled);
+		if (ImGui::IsItemClicked(0))
+			Audio::requestUISound(Audio::UISound::Select);
+		return open;
+	}
+
+	bool UI::beginTabItem(const char* label, bool* p_open, ImGuiTabItemFlags flags)
+	{
+		const bool open = ImGui::BeginTabItem(label, p_open, flags);
+		if (ImGui::IsItemActivated())
+			Audio::requestUISound(Audio::UISound::Select);
+		return open;
 	}
 
 	bool UI::iconButton(const char* icon, ImVec2 size, bool repeat, bool enabled)
@@ -985,7 +1095,7 @@ namespace MikuMikuWorld
 			for (int i = 0; i < count; ++i)
 			{
 				const bool selected = val == items[i];
-				if (ImGui::Selectable(items[i], selected))
+				if (UI::selectable(items[i], selected))
 					val = items[i];
 
 				if (selected)
@@ -1332,7 +1442,7 @@ namespace MikuMikuWorld
 	{
 		propertyLabel(label);
 
-		ImGui::Checkbox(labelID(label), &val);
+		UI::checkbox(labelID(label), &val);
 		ImGui::NextColumn();
 	}
 
@@ -1371,7 +1481,10 @@ namespace MikuMikuWorld
 		}
 
 		// enable right-click
+		const bool popupWasOpen = ImGui::IsPopupOpen("combobox");
 		ImGui::OpenPopupOnItemClick("combobox");
+		if (!popupWasOpen && ImGui::IsPopupOpen("combobox"))
+			Audio::requestUISound(Audio::UISound::Select);
 		ImVec2 pos = ImGui::GetItemRectMin();
 		ImVec2 size = ImGui::GetItemRectSize();
 
@@ -1383,7 +1496,10 @@ namespace MikuMikuWorld
 		}
 
 		// enable right-click
+		const bool popupWasOpenAfterArrow = ImGui::IsPopupOpen("combobox");
 		ImGui::OpenPopupOnItemClick("combobox");
+		if (!popupWasOpenAfterArrow && ImGui::IsPopupOpen("combobox"))
+			Audio::requestUISound(Audio::UISound::Select);
 
 		size.x += ImGui::GetItemRectSize().x;
 		size.y += size.y * 6;
@@ -1394,7 +1510,7 @@ namespace MikuMikuWorld
 		{
 			for (int i = 0; i < count; ++i)
 			{
-				if (ImGui::Selectable(Utilities::getDivisionString(items[i]).c_str(), value == items[i]))
+				if (UI::selectable(Utilities::getDivisionString(items[i]).c_str(), value == items[i]))
 				{
 					value = items[i];
 					act = true;
@@ -1451,7 +1567,7 @@ namespace MikuMikuWorld
 		{
 			for (int i = 1; i <= 32; ++i)
 			{
-				if (ImGui::Selectable(std::to_string(i).c_str()))
+				if (UI::selectable(std::to_string(i).c_str()))
 				{
 					edit = numerator != i;
 					numerator = i;
@@ -1470,7 +1586,7 @@ namespace MikuMikuWorld
 		{
 			for (int i = 0; i < sizeof(timeSignatureDenominators) / sizeof(int); ++i)
 			{
-				if (ImGui::Selectable(std::to_string(timeSignatureDenominators[i]).c_str()))
+				if (UI::selectable(std::to_string(timeSignatureDenominators[i]).c_str()))
 				{
 					edit = denominator != timeSignatureDenominators[i];
 					denominator = timeSignatureDenominators[i];
