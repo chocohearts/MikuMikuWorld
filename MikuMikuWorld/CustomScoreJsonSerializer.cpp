@@ -147,7 +147,7 @@ namespace MikuMikuWorld
 
 		int width(const RawNote& note)
 		{
-			return std::clamp(note.laneEnd - note.laneStart + 1, static_cast<int>(MIN_NOTE_WIDTH), static_cast<int>(MAX_NOTE_WIDTH));
+			return std::clamp(note.laneEnd - note.laneStart + 1, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
 		}
 
 		bool isVisibleRelaySlideNote(const RawNote& note)
@@ -261,20 +261,9 @@ namespace MikuMikuWorld
 			return 0;
 		}
 
-		int roundedLane(float value)
-		{
-			return static_cast<int>(std::lround(value));
-		}
-
-		int laneStartFrom(const Note& note)
-		{
-			return std::clamp(roundedLane(note.lane), MIN_LANE, MAX_LANE);
-		}
-
 		int laneEndFrom(const Note& note)
 		{
-			const int end = roundedLane(note.lane) + std::max(1, roundedLane(note.width)) - 1;
-			return std::clamp(end, MIN_LANE, MAX_LANE);
+			return std::clamp(note.lane + note.width - 1, MIN_LANE, MAX_LANE);
 		}
 
 		float sanitizeSpeedRatio(float speedRatio)
@@ -290,7 +279,7 @@ namespace MikuMikuWorld
 			return ExportNote{
 				id,
 				note.tick,
-				laneStartFrom(note),
+				std::clamp(note.lane, MIN_LANE, MAX_LANE),
 				laneEndFrom(note),
 				0,
 				note.critical ? 1 : 0,

@@ -38,14 +38,14 @@ namespace MikuMikuWorld
 		static double toBgmOffset(float musicOffset);
 		static Sonolus::LevelDataEntity toBpmChangeEntity(const Tempo& tempo);
 		static RealType ticksToBeats(TickType ticks, TickType beatTicks = TICKS_PER_BEAT);
-		static RealType widthToSize(float width);
-		static RealType toSonolusLane(float lane, float width);
+		static RealType widthToSize(int width);
+		static RealType toSonolusLane(int lane, int width);
 
 		static float fromBgmOffset(double bgmOffset);
 		static bool fromBpmChangeEntity(const Sonolus::LevelDataEntity& bpmChangeEntity, Tempo& tempo);
 		static TickType beatsToTicks(RealType beats, TickType beatTicks = TICKS_PER_BEAT);
 		static int sizeToWidth(RealType size);
-		static float toNativeLane(RealType lane, RealType size);
+		static int toNativeLane(RealType lane, RealType size);
 
 		static bool isValidNoteState(const Note& note);
 		static bool isValidHoldNotes(const std::vector<Note>& holdNotes);

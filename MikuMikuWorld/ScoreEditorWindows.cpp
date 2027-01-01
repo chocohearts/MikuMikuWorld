@@ -352,8 +352,7 @@ namespace MikuMikuWorld
 			break;
 
 		default:
-			UI::addFloatProperty(getString("note_width"), edit.noteWidth, "%g");
-			edit.noteWidth = std::clamp(normalizeLaneValue(edit.noteWidth), MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
+			UI::addIntProperty(getString("note_width"), edit.noteWidth, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
 			UI::addSelectProperty(getString("step_type"), edit.stepType, stepTypes, arrayLength(stepTypes));
 			UI::addSelectProperty(getString("ease_type"), edit.easeType, easeTypes, arrayLength(easeTypes));
 			UI::addSelectProperty<FlickType>(getString("flick"), edit.flickType, flickTypes, arrayLength(flickTypes));

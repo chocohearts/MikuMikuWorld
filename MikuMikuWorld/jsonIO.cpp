@@ -1,5 +1,4 @@
 #include "JsonIO.h"
-#include <cmath>
 
 using namespace nlohmann;
 
@@ -10,10 +9,8 @@ namespace jsonIO
 		mmw::Note note(type);
 
 		note.tick = std::max(tryGetValue<int>(data, "tick", 0), 0);
-		note.width = std::clamp(tryGetValue<float>(data, "width", 3.0f), mmw::MIN_NOTE_WIDTH, mmw::MAX_NOTE_WIDTH);
-		note.lane = std::clamp(tryGetValue<float>(data, "lane", 0.0f), static_cast<float>(mmw::MIN_LANE), mmw::maxNoteLane(note.width));
-		note.width = mmw::normalizeLaneValue(note.width);
-		note.lane = mmw::normalizeLaneValue(note.lane);
+		note.width = std::clamp(tryGetValue<int>(data, "width", 3), mmw::MIN_NOTE_WIDTH, mmw::MAX_NOTE_WIDTH);
+		note.lane = std::clamp(tryGetValue<int>(data, "lane", 0), mmw::MIN_LANE, mmw::MAX_LANE - note.width + 1);
 		note.speedRatio = tryGetValue<float>(data, "speedRatio", 1.0f);
 		
 		if (note.getType() != mmw::NoteType::HoldMid)
@@ -38,17 +35,12 @@ namespace jsonIO
 		return note;
 	}
 
-	static json toLaneJsonValue(float value)
-	{
-		return mmw::isWholeLaneValue(value) ? json(static_cast<int>(std::lround(value))) : json(value);
-	}
-
 	json noteToJson(const mmw::Note& note)
 	{
 		json data;
 		data["tick"] = note.tick;
-		data["lane"] = toLaneJsonValue(note.lane);
-		data["width"] = toLaneJsonValue(note.width);
+		data["lane"] = note.lane;
+		data["width"] = note.width;
 		data["speedRatio"] = note.speedRatio;
 
 		if (note.getType() != mmw::NoteType::HoldMid)

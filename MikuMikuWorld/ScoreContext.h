@@ -16,7 +16,7 @@ namespace MikuMikuWorld
 {
 	struct EditArgs
 	{
-		float noteWidth{ 3.0f };
+		int noteWidth{ 3 };
 		FlickType flickType{ FlickType::Default };
 		HoldStepType stepType{ HoldStepType::Normal };
 		EaseType easeType{ EaseType::Linear };
@@ -74,10 +74,10 @@ namespace MikuMikuWorld
 		bool pasting{ false };
 		int minTick{};
 		int offsetTicks{};
-		float offsetLane{};
-		float midLane{};
-		float minLaneOffset{};
-		float maxLaneOffset{};
+		int offsetLane{};
+		int midLane{};
+		int minLaneOffset{};
+		int maxLaneOffset{};
 	};
 
 	class ScoreContext

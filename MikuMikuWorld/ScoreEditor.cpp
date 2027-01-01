@@ -63,7 +63,6 @@ namespace MikuMikuWorld
 		context.audio.setSoundEffectsProfileIndex(config.seProfileIndex);
 
 		timeline.setDivision(config.division);
-		timeline.setLaneDivision(config.laneDivision);
 		timeline.setZoom(config.zoom);
 
 		preview.loadNoteEffects(context.scorePreviewDrawData.effectView);
@@ -76,7 +75,6 @@ namespace MikuMikuWorld
 		config.seVolume = context.audio.getSoundEffectsVolume();
 
 		config.division = timeline.getDivision();
-		config.laneDivision = timeline.getLaneDivision();
 		config.zoom = timeline.getZoom();
 	}
 
@@ -135,9 +133,8 @@ namespace MikuMikuWorld
 				if (ImGui::IsAnyPressed(config.input.redo)) context.redo();
 				if (ImGui::IsAnyPressed(config.input.zoomOut, true)) timeline.setZoom(timeline.getZoom() - 0.25f);
 				if (ImGui::IsAnyPressed(config.input.zoomIn, true)) timeline.setZoom(timeline.getZoom() + 0.25f);
-				const float noteWidthStep = 1.0f / static_cast<float>(timeline.getLaneDivision());
-				if (ImGui::IsAnyPressed(config.input.decreaseNoteSize, true)) edit.noteWidth = std::clamp(normalizeLaneValue(edit.noteWidth - noteWidthStep), MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
-				if (ImGui::IsAnyPressed(config.input.increaseNoteSize, true)) edit.noteWidth = std::clamp(normalizeLaneValue(edit.noteWidth + noteWidthStep), MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
+				if (ImGui::IsAnyPressed(config.input.decreaseNoteSize, true)) edit.noteWidth = std::clamp(edit.noteWidth - 1, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
+				if (ImGui::IsAnyPressed(config.input.increaseNoteSize, true)) edit.noteWidth = std::clamp(edit.noteWidth + 1, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
 				if (ImGui::IsAnyPressed(config.input.shrinkDown)) context.shrinkSelection(Direction::Down);
 				if (ImGui::IsAnyPressed(config.input.shrinkUp)) context.shrinkSelection(Direction::Up);
 				if (ImGui::IsAnyPressed(config.input.connectHolds)) context.connectHoldsInSelection();

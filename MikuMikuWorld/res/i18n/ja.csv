@@ -187,9 +187,6 @@ skip, 無視
 linear, 直線
 ease_in, 加速
 ease_out, 減速
-ease_in_out, 加速+減速
-ease_out_in, 減速+加速
-ease_none, 無し
 delete, 削除
 copy, コピー
 cut, 切り取り
@@ -236,9 +233,7 @@ total, 合計
 combo, コンボ
 goto_measure, 小節に移動
 division, 小節の分割
-lane_divisions, レーン分割
 division_suffix, 分音符
-lane_suffix, レーン
 custom, カスタム：
 custom_division, カスタム分割
 zoom, ズーム
@@ -422,12 +417,12 @@ issue_music_id_empty, 楽曲 ID が設定されていません
 issue_music_id_empty_detail, .json エクスポートは MusicId を書き込みます。譜面プロパティで設定してください。
 issue_note_tick_negative, ノーツがティック 0 より前にあります
 issue_note_tick_negative_detail, ノーツはティック 0 以降に配置してください。
-issue_note_lane_out_of_range, ノーツのレーン %g がレーン 1-12 の範囲外です
+issue_note_lane_out_of_range, ノーツのレーン %d がレーン 1-12 の範囲外です
 issue_note_lane_out_of_range_detail, ノーツをプレイフィールド内に移動してください。レーンは 1 から 12 です。
-issue_note_width_out_of_range, ノーツの幅 %g が 1-12 の範囲外です
+issue_note_width_out_of_range, ノーツの幅 %d が 1-12 の範囲外です
 issue_note_width_out_of_range_detail, ノーツの幅は 1 から 12 レーンの間で設定してください。
 issue_note_out_of_bounds, ノーツがレーン 12 を超えています
-issue_note_out_of_bounds_detail, ノーツはレーン %g-%g を覆っています。左に移動するか幅を狭めてください。
+issue_note_out_of_bounds_detail, ノーツはレーン %d-%d を覆っています。左に移動するか幅を狭めてください。
 issue_note_invalid_speed_ratio, ノーツの速度倍率が無効です
 issue_note_invalid_speed_ratio_detail, ノーツの速度倍率は 0 より大きい有限の数値にしてください。
 issue_notes_overlap, SUS はティック %d のレーン %d-%d で重なっているノーツに対応していません
@@ -496,16 +491,10 @@ issue_sus_too_many_bpms, SUS の BPM の種類が多すぎます
 issue_sus_too_many_bpms_detail, SUS に保存できる BPM は最大 %d 種類です。この譜面には %d 種類あります。
 issue_sus_judge_not_exported, 判定タイプ変更は SUS にエクスポートされません
 issue_sus_judge_not_exported_detail, SUS には判定タイプ変更の項目がないため、エクスポート時に失われます。
-issue_sus_ease_not_exported, 曲線の種類は SUS にエクスポートされません
-issue_sus_ease_not_exported_detail, SUS は直線、加速、減速のみ対応しています。このスライド区間は直線としてエクスポートされます。
 issue_json_skill_not_exported, スキル発動は .json にエクスポートされません
 issue_json_skill_not_exported_detail, .json にはスキル発動の項目がないため、エクスポート時に失われます。
 issue_json_fever_not_exported, FEVER は .json にエクスポートされません
 issue_json_fever_not_exported_detail, .json には FEVER の項目がないため、エクスポート時に FEVER の範囲が失われます。
-issue_json_ease_not_exported, 曲線の種類は .json にエクスポートされません
-issue_json_ease_not_exported_detail, .json は直線、加速、減速のみ対応しています。このスライド区間は直線としてエクスポートされます。
-issue_decimal_lane_not_exported, 小数のノーツレーンまたは幅はエクスポートされません
-issue_decimal_lane_not_exported_detail, この形式は整数レーンのみ対応しています。小数のレーンと幅はエクスポート時に四捨五入されます。
 issue_leveldata_speed_ratio, ノーツの速度倍率は LevelData にエクスポートされません
 issue_leveldata_speed_ratio_detail, LevelData にはノーツの速度倍率の項目がありません。エクスポート時は通常の速度になります。
 issue_leveldata_time_signature, 拍子は LevelData にエクスポートされません

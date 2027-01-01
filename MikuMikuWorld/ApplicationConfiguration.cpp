@@ -69,7 +69,6 @@ namespace MikuMikuWorld
 			matchNotesSizeToTimeline = jsonIO::tryGetValue<bool>(timeline, "match_notes_size_to_timeline", true);
 
 			division = jsonIO::tryGetValue<int>(timeline, "division", 8);
-			laneDivision = std::clamp(jsonIO::tryGetValue<int>(timeline, "lane_division", 1), MIN_LANE_DIVISIONS, MAX_LANE_DIVISIONS);
 			zoom = jsonIO::tryGetValue<float>(timeline, "zoom", 2.0f);
 			laneOpacity = jsonIO::tryGetValue<float>(timeline, "lane_opacity", 0.6f);
 			backgroundBrightness = jsonIO::tryGetValue<float>(timeline, "background_brightness", 0.8f);
@@ -237,7 +236,6 @@ namespace MikuMikuWorld
 			{"match_timeline_size_to_window", matchTimelineSizeToScreen},
 			{"match_notes_size_to_timeline", matchNotesSizeToTimeline},
 			{"division", division},
-			{"lane_division", laneDivision},
 			{"zoom", zoom},
 			{"lane_opacity", laneOpacity},
 			{"background_brightness", backgroundBrightness},
@@ -371,7 +369,6 @@ namespace MikuMikuWorld
 		notesHeight = 26;
 		matchNotesSizeToTimeline = true;
 		division = 8;
-		laneDivision = 1;
 		zoom = 2.0f;
 		laneOpacity = 0.6f;
 		backgroundBrightness = 0.8f;

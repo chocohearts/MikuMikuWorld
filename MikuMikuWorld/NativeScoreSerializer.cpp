@@ -15,7 +15,6 @@ namespace MikuMikuWorld
 	using namespace IO;
 
 	const int NativeScoreSerializer::SCORE_VERSION = 10;
-	constexpr int FLOAT_LANE_SCORE_VERSION = 13;
 
 	namespace
 	{
@@ -369,12 +368,12 @@ namespace MikuMikuWorld
 			return !artist.empty();
 		}
 
-		void sanitizeLaneWidth(float& lane, float& width, bool& modified)
+		void sanitizeLaneWidth(int& lane, int& width, bool& modified)
 		{
-			const float oldWidth = width;
-			const float oldLane = lane;
+			const int oldWidth = width;
+			const int oldLane = lane;
 			width = std::clamp(width, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
-			lane = std::clamp(lane, static_cast<float>(MIN_LANE), maxNoteLane(width));
+			lane = std::clamp(lane, MIN_LANE, MAX_LANE - width + 1);
 			if (oldWidth != width || oldLane != lane)
 				modified = true;
 		}
@@ -386,8 +385,8 @@ namespace MikuMikuWorld
 				return false;
 			note.tick = tick;
 
-			float lane{};
-			float width{};
+			int lane{};
+			int width{};
 			if (layout.floatLaneWidth)
 			{
 				float laneFloat{}, widthFloat{};
@@ -400,8 +399,8 @@ namespace MikuMikuWorld
 				if (laneFloat < -2.0f || laneFloat > 16.0f || widthFloat < 0.0f || widthFloat > 20.0f)
 					return false;
 
-				lane = normalizeLaneValue(laneFloat);
-				width = normalizeLaneValue(widthFloat);
+				lane = static_cast<int>(std::lround(laneFloat));
+				width = static_cast<int>(std::lround(widthFloat));
 			}
 			else
 			{
@@ -412,8 +411,8 @@ namespace MikuMikuWorld
 				if (laneInt < -2 || laneInt > 16 || widthInt < 0 || widthInt > 16)
 					return false;
 
-				lane = static_cast<float>(laneInt);
-				width = static_cast<float>(widthInt);
+				lane = laneInt;
+				width = widthInt;
 			}
 
 			bool modified = false;
@@ -959,19 +958,11 @@ namespace MikuMikuWorld
 		}
 	}
 
-	void NativeScoreSerializer::writeNote(const Note& note, IO::BinaryWriter* writer, bool floatLaneWidth)
+	void NativeScoreSerializer::writeNote(const Note& note, IO::BinaryWriter* writer)
 	{
 		writer->writeInt32(note.tick);
-		if (floatLaneWidth)
-		{
-			writer->writeSingle(note.lane);
-			writer->writeSingle(note.width);
-		}
-		else
-		{
-			writer->writeInt32(static_cast<int>(std::lround(note.lane)));
-			writer->writeInt32(static_cast<int>(std::lround(note.width)));
-		}
+		writer->writeInt32(note.lane);
+		writer->writeInt32(note.width);
 
 		if (!note.hasEase())
 			writer->writeInt32((int)note.flick);
@@ -1055,21 +1046,11 @@ namespace MikuMikuWorld
 		if (!writer.isStreamValid())
 			return;
 
-		bool useFloatLaneWidth = false;
-		for (const auto& [_, note] : score.notes)
-		{
-			if (!isWholeLaneValue(note.lane) || !isWholeLaneValue(note.width))
-			{
-				useFloatLaneWidth = true;
-				break;
-			}
-		}
-
 		// signature
 		writer.writeString("MMWS");
 
 		// verison
-		writer.writeInt32(useFloatLaneWidth ? FLOAT_LANE_SCORE_VERSION : SCORE_VERSION);
+		writer.writeInt32(SCORE_VERSION);
 
 		// offsets address in order: metadata -> events -> taps -> holds
 		uint32_t offsetsAddress = writer.getStreamPosition();
@@ -1090,7 +1071,7 @@ namespace MikuMikuWorld
 			if (note.getType() != NoteType::Tap)
 				continue;
 
-			writeNote(note, &writer, useFloatLaneWidth);
+			writeNote(note, &writer);
 			++noteCount;
 		}
 
@@ -1112,7 +1093,7 @@ namespace MikuMikuWorld
 
 			// note data
 			const Note& start = score.notes.at(hold.start.ID);
-			writeNote(start, &writer, useFloatLaneWidth);
+			writeNote(start, &writer);
 			writer.writeInt32((int)hold.start.ease);
 
 			// steps
@@ -1125,14 +1106,14 @@ namespace MikuMikuWorld
 					continue;
 
 				const Note& mid = it->second;
-				writeNote(mid, &writer, useFloatLaneWidth);
+				writeNote(mid, &writer);
 				writer.writeInt32((int)step.type);
 				writer.writeInt32((int)step.ease);
 			}
 
 			// end
 			const Note& end = score.notes.at(hold.end);
-			writeNote(end, &writer, useFloatLaneWidth);
+			writeNote(end, &writer);
 		}
 
 		// write offset addresses

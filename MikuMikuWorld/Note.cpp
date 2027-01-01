@@ -16,7 +16,7 @@ namespace MikuMikuWorld
 
 	}
 
-	Note::Note(NoteType _type, int _tick, float _lane, float _width) :
+	Note::Note(NoteType _type, int _tick, int _lane, int _width) :
 		type{ _type }, parentID{ -1 }, tick{ _tick }, lane{ _lane }, width{ _width }, speedRatio{ 1.0f }, critical{ false }, friction{ false }
 	{
 
@@ -65,8 +65,8 @@ namespace MikuMikuWorld
 	{
 		std::swap(n1.tick, n2.tick);
 		std::swap(n1.lane, n2.lane);
-		n1.lane = std::clamp(n1.lane, static_cast<float>(MIN_LANE), maxNoteLane(n1.width));
-		n2.lane = std::clamp(n2.lane, static_cast<float>(MIN_LANE), maxNoteLane(n2.width));
+		n1.lane = std::clamp(n1.lane, MIN_LANE, MAX_LANE - n1.width + 1);
+		n2.lane = std::clamp(n2.lane, MIN_LANE, MAX_LANE - n2.width + 1);
 	}
 
 	void sortHold(Score& score, HoldNote& hold)
@@ -109,46 +109,10 @@ namespace MikuMikuWorld
 		);
 	}
 
-	bool isAnchorNote(const Score& score, const Note& note)
-	{
-		switch (note.getType())
-		{
-		case NoteType::Hold:
-		{
-			const auto it = score.holdNotes.find(note.ID);
-			return it != score.holdNotes.end() && it->second.startType != HoldNoteType::Normal;
-		}
-		case NoteType::HoldEnd:
-		{
-			const auto it = score.holdNotes.find(note.parentID);
-			if (it != score.holdNotes.end() && it->second.end == note.ID)
-				return it->second.endType != HoldNoteType::Normal;
-
-			for (const auto& [_, hold] : score.holdNotes)
-				if (hold.end == note.ID)
-					return hold.endType != HoldNoteType::Normal;
-
-			return false;
-		}
-		case NoteType::HoldMid:
-		{
-			const auto it = score.holdNotes.find(note.parentID);
-			if (it == score.holdNotes.end())
-				return false;
-
-			const int idx = findHoldStep(it->second, note.ID);
-			return idx >= 0 && it->second.steps[idx].type == HoldStepType::Hidden;
-		}
-		default:
-			return false;
-		}
-	}
-
 	int getFlickArrowSpriteIndex(const Note& note)
 	{
 		int startIndex = note.critical ? (int)SPR_FLICK_ARROW_CRITICAL_01 : SPR_FLICK_ARROW_01;
-		const int width = std::clamp(static_cast<int>(std::lround(note.width)), 1, 6);
-		return startIndex + ((width - 1) * 2) + (note.flick != FlickType::Default ? 1 : 0);
+		return startIndex + ((std::min(note.width, 6) - 1) * 2) + (note.flick != FlickType::Default ? 1 : 0);
 	}
 
 	int getNoteSpriteIndex(const Note& note)

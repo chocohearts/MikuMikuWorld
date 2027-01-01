@@ -748,9 +748,9 @@ namespace MikuMikuWorld
 					const double noteTime = static_cast<double>(accumulateDuration(note.tick, TICKS_PER_BEAT, context.score.tempoChanges)) + timeline.leadIn;
 					if (noteTime < 0.0 || noteTime > fullDuration)
 						continue;
-					const float lane = std::clamp(note.lane, static_cast<float>(MIN_LANE), static_cast<float>(MAX_LANE));
+					const int lane = std::clamp(note.lane, MIN_LANE, MAX_LANE);
 					const float x = timeToX(noteTime);
-					const float y = laneTop + lane * laneStep;
+					const float y = laneTop + static_cast<float>(lane) * laneStep;
 					ImU32 color = IM_COL32(235, 235, 235, 190);
 					if (note.critical)
 						color = IM_COL32(255, 196, 70, 230);
@@ -2990,7 +2990,7 @@ namespace MikuMikuWorld
 				segmentEndProgress = lerpD(segmentStartProgress, 1.0, unlerpD(current_stm, segmentTail_stm, segmentEnd_stm));
 			}
 
-			const int steps = (segment.ease == EaseType::Linear || segment.ease == EaseType::EaseNone ? 10 : 15)
+			const int steps = (segment.ease == EaseType::Linear ? 10 : 15)
 				+ static_cast<int>(std::log(std::max((segmentEnd_stm - segmentStart_stm) / segment.visibleDuration, 4.5399e-5)) + 0.5); // Reduce steps if the segment is relatively small
 			const auto ease = getEaseFunction(segment.ease);
 			float startLeft = segment.headLeft;
@@ -3193,8 +3193,7 @@ namespace MikuMikuWorld
 		if (!isArrayIndexInBounds(sprIndex, texture.sprites))
 			return;
 		const Sprite& arrowSprite = texture.sprites[sprIndex];
-		const int flickWidthIndex = std::clamp(static_cast<int>(std::lround(note.width)), 1, MAX_FLICK_SPRITES);
-		size_t flickTransformIdx = static_cast<size_t>(flickWidthIndex - 1 + static_cast<int>((note.flick == FlickType::Left || note.flick == FlickType::Right) ? SpriteType::FlickArrowLeft : SpriteType::FlickArrowUp));
+		size_t flickTransformIdx = std::clamp(note.width, 1, MAX_FLICK_SPRITES) - 1 + static_cast<int>((note.flick == FlickType::Left || note.flick == FlickType::Right) ? SpriteType::FlickArrowLeft : SpriteType::FlickArrowUp);
 		if (!isArrayIndexInBounds(flickTransformIdx, ResourceManager::spriteTransforms))
 			return;
 		const SpriteTransform& transform = ResourceManager::spriteTransforms[flickTransformIdx];
@@ -3202,7 +3201,7 @@ namespace MikuMikuWorld
 		const int mirror = config.pvMirrorScore ? -1 : 1;
 		const int flickDirection = mirror * (note.flick == FlickType::Left ? -1 : (note.flick == FlickType::Right ? 1 : 0));
 		const float center = Engine::getNoteCenter(note) * mirror;
-		const float w = std::clamp(note.width, 0.0f, static_cast<float>(MAX_FLICK_SPRITES)) * (note.flick == FlickType::Right ? -1 : 1) * mirror / 4.f;
+		const float w = std::clamp(note.width, 0, MAX_FLICK_SPRITES) * (note.flick == FlickType::Right ? -1 : 1) * mirror / 4.f;
 		
 		auto vPos = transform.apply(
 			Engine::quadvPos(

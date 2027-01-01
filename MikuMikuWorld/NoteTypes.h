@@ -48,9 +48,6 @@ namespace MikuMikuWorld
 		Linear,
 		EaseIn,
 		EaseOut,
-		EaseInOut,
-		EaseOutIn,
-		EaseNone,
 		EaseTypeCount
 	};
 
@@ -58,10 +55,7 @@ namespace MikuMikuWorld
 	{
 		"linear",
 		"ease_in",
-		"ease_out",
-		"ease_in_out",
-		"ease_out_in",
-		"ease_none"
+		"ease_out"
 	};
 
 	enum class HoldNoteType : uint8_t

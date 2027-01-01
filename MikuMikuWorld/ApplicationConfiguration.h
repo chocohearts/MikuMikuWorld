@@ -97,7 +97,6 @@ namespace MikuMikuWorld
 		BaseTheme baseTheme;
 		std::string language;
 		int division;
-		int laneDivision;
 		float zoom;
 
 		// settings

@@ -9,7 +9,7 @@ namespace MikuMikuWorld
 	class NativeScoreSerializer : public ScoreSerializer
 	{
 	private:
-		static void writeNote(const Note& note, IO::BinaryWriter* writer, bool floatLaneWidth);
+		static void writeNote(const Note& note, IO::BinaryWriter* writer);
 		static void writeMetadata(const ScoreMetadata& metadata, IO::BinaryWriter* writer);
 		static void writeScoreEvents(const Score& score, IO::BinaryWriter* writer);
 

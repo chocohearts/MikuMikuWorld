@@ -268,15 +268,9 @@ namespace MikuMikuWorld
 		return tick * unitHeight * zoom;
 	}
 
-	float ScoreEditorTimeline::positionToLane(float pos) const
+	int ScoreEditorTimeline::positionToLane(float pos) const
 	{
-		return (pos - laneOffset) / laneWidth;
-	}
-
-	float ScoreEditorTimeline::snapLane(float lane) const
-	{
-		const float divisions = static_cast<float>(laneDivision);
-		return std::floor(lane * divisions) / divisions;
+		return floor((pos - laneOffset) / laneWidth);
 	}
 
 	float ScoreEditorTimeline::laneToPosition(float lane) const
@@ -307,9 +301,9 @@ namespace MikuMikuWorld
 		return snapTick(positionToTick(posY), division);
 	}
 
-	float ScoreEditorTimeline::laneFromCenterPosition(float lane, float width) const
+	int ScoreEditorTimeline::laneFromCenterPosition(int lane, int width) const
 	{
-		return std::clamp(snapLane(lane - std::floor(width * 0.5f)), static_cast<float>(MIN_LANE), maxNoteLane(width));
+		return std::clamp(lane - (width / 2), MIN_LANE, MAX_LANE - width + 1);
 	}
 
 	void ScoreEditorTimeline::focusCursor(int cursorTick, Direction direction)
@@ -661,7 +655,7 @@ namespace MikuMikuWorld
 			mousePos = io.MousePos - position;
 			mousePos.y -= offset;
 			hoverTick = snapTickFromPos(-mousePos.y);
-			hoverLane = snapLane(positionToLane(mousePos.x));
+			hoverLane = positionToLane(mousePos.x);
 
 			if (mouseInTimeline && !UI::isAnyPopupOpen())
 			{
@@ -807,24 +801,6 @@ namespace MikuMikuWorld
 				const int x = position.x + laneToPosition(l);
 				const bool boldLane = !(l & 1);
 				drawList->AddLine(ImVec2(x, position.y), ImVec2(x, position.y + size.y), boldLane ? divColor1 : divColor2, boldLane ? primaryLineThickness : secondaryLineThickness);
-			}
-
-			// Draw lane division lines
-			if (laneDivision > 1)
-			{
-				const float laneStep = 1.0f / static_cast<float>(laneDivision);
-				if (laneWidth * laneStep >= 2.0f)
-				{
-					const ImU32 subdivisionColor = Color::abgrToInt(0x4D, 0x99, 0x99, 0x99);
-					for (int d = 1; d < NUM_LANES * laneDivision; ++d)
-					{
-						if (d % laneDivision == 0)
-							continue;
-
-						const float x = position.x + laneToPosition(d * laneStep);
-						drawList->AddLine(ImVec2(x, position.y), ImVec2(x, position.y + size.y), subdivisionColor, 1.0f);
-					}
-				}
 			}
 
 			// Draw measures
@@ -1125,18 +1101,6 @@ namespace MikuMikuWorld
 			ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 			ImGui::SameLine();
 			UI::divisionSelect(getString("division"), division, divisions, sizeof(divisions) / sizeof(int));
-
-			ImGui::SameLine();
-			ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
-			ImGui::SameLine();
-			ImGui::SetNextItemWidth(100);
-			int laneCount = laneDivision * NUM_LANES;
-			if (ImGui::InputScalar("##lane_division", ImGuiDataType_S32, &laneCount, 0, 0, IO::concat("%d", getString("lane_suffix")).c_str(), ImGuiInputTextFlags_AutoSelectAll))
-			{
-				laneCount = std::clamp(laneCount, MIN_LANE_COUNT, MAX_LANE_COUNT);
-				laneDivision = std::clamp(static_cast<int>(std::lround(static_cast<float>(laneCount) / NUM_LANES)), MIN_LANE_DIVISIONS, MAX_LANE_DIVISIONS);
-			}
-			UI::tooltip(getString("lane_divisions"));
 
 			static int gotoMeasure = 0;
 			bool activated = false;
@@ -1446,8 +1410,8 @@ namespace MikuMikuWorld
 
 	void ScoreEditorTimeline::updateInputNotes(EditArgs& edit)
 	{
-		const float width = std::clamp(edit.noteWidth, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
-		const float lane = laneFromCenterPosition(hoverLane, width);
+		int lane = laneFromCenterPosition(hoverLane, edit.noteWidth);
+		int width = edit.noteWidth;
 		int tick = hoverTick;
 
 		inputNotes.tap.lane = lane;
@@ -1725,7 +1689,7 @@ namespace MikuMikuWorld
 		currentMode = mode;
 	}
 
-	int ScoreEditorTimeline::findClosestHold(const ScoreContext& context, float lane, int tick)
+	int ScoreEditorTimeline::findClosestHold(const ScoreContext& context, int lane, int tick)
 	{
 		float xt = laneToPosition(lane);
 		float yt = getNoteYPosFromTick(tick);
@@ -1882,21 +1846,18 @@ namespace MikuMikuWorld
 		ImGui::PushID(note.ID);
 		if (noteControl(context, pos, sz, "L", ImGuiMouseCursor_ResizeEW))
 		{
-			const float curLane = std::clamp(snapLane(positionToLane(mousePos.x)), static_cast<float>(MIN_LANE), static_cast<float>(NUM_LANES));
-			const float grabLane = std::clamp(snapLane(positionToLane(ctrlMousePos.x)), static_cast<float>(MIN_LANE), static_cast<float>(NUM_LANES));
-			const float diff = curLane - grabLane;
+			int curLane = std::clamp(positionToLane(mousePos.x), MIN_LANE, MAX_LANE);
+			int grabLane = std::clamp(positionToLane(ctrlMousePos.x), MIN_LANE, MAX_LANE);
+			int diff = curLane - grabLane;
 
-			if (std::abs(diff) > LANE_EPSILON)
+			if (abs(diff) > 0)
 			{
 				bool canResize = !std::any_of(context.selectedNotes.begin(), context.selectedNotes.end(), [&context, diff](int id)
 				{
 					Note& n = context.score.notes.at(id);
-					const float minWidth = isAnchorNote(context.score, n) ? 0.0f : MIN_NOTE_WIDTH;
-					const float newLane = n.lane + diff;
-					const float newWidth = n.width - diff;
-					return (newLane < static_cast<float>(MIN_LANE) - LANE_EPSILON ||
-						newLane + newWidth > static_cast<float>(NUM_LANES) + LANE_EPSILON ||
-						newWidth < minWidth - LANE_EPSILON || newWidth > MAX_NOTE_WIDTH + LANE_EPSILON);
+					int newLane = n.lane + diff;
+					int newWidth = n.width - diff;
+					return (newLane < MIN_LANE || newLane + newWidth - 1 > MAX_LANE || !isWithinRange(newWidth, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH));
 				});
 
 				if (canResize)
@@ -1905,9 +1866,8 @@ namespace MikuMikuWorld
 					for (int id : context.selectedNotes)
 					{
 						Note& n = context.score.notes.at(id);
-						const float minWidth = isAnchorNote(context.score, n) ? 0.0f : MIN_NOTE_WIDTH;
-						n.width = std::clamp(normalizeLaneValue(n.width - diff), minWidth, MAX_NOTE_WIDTH);
-						n.lane = std::clamp(normalizeLaneValue(n.lane + diff), static_cast<float>(MIN_LANE), maxNoteLane(n.width));
+						n.width = std::clamp(n.width - diff, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
+						n.lane = std::clamp(n.lane + diff, MIN_LANE, MAX_LANE - n.width + 1);
 					}
 				}
 			}
@@ -1919,21 +1879,20 @@ namespace MikuMikuWorld
 		// Move
 		if (noteControl(context, pos, sz, "M", ImGuiMouseCursor_ResizeAll))
 		{
-			const float curLane = std::clamp(snapLane(positionToLane(mousePos.x)), static_cast<float>(MIN_LANE), static_cast<float>(NUM_LANES));
-			const float grabLane = std::clamp(snapLane(positionToLane(ctrlMousePos.x)), static_cast<float>(MIN_LANE), static_cast<float>(NUM_LANES));
+			int curLane = std::clamp(positionToLane(mousePos.x), MIN_LANE, MAX_LANE);
+			int grabLane = std::clamp(positionToLane(ctrlMousePos.x), MIN_LANE, MAX_LANE);
 			int grabTick = snapTickFromPos(-ctrlMousePos.y);
 
-			float diff = curLane - grabLane;
-			if (std::abs(diff) > LANE_EPSILON)
+			int diff = curLane - grabLane;
+			if (abs(diff) > 0)
 			{
 				isMovingNote = true;
 				ctrlMousePos.x = mousePos.x;
 				bool canMove = !std::any_of(context.selectedNotes.begin(), context.selectedNotes.end(), [&context, diff](int id)
 				{
 					Note& n = context.score.notes.at(id);
-					const float newLane = n.lane + diff;
-					return (newLane < static_cast<float>(MIN_LANE) - LANE_EPSILON ||
-						newLane + n.width > static_cast<float>(NUM_LANES) + LANE_EPSILON);
+					int newLane = n.lane + diff;
+					return (newLane < MIN_LANE || newLane + n.width - 1 > MAX_LANE);
 				});
 
 				if (canMove)
@@ -1941,26 +1900,26 @@ namespace MikuMikuWorld
 					for (int id : context.selectedNotes)
 					{
 						Note& n = context.score.notes.at(id);
-						n.lane = std::clamp(normalizeLaneValue(n.lane + diff), static_cast<float>(MIN_LANE), maxNoteLane(n.width));
+						n.lane = std::clamp(n.lane + diff, MIN_LANE, MAX_LANE - n.width + 1);
 					}
 				}
 			}
 
-			const int tickDiff = hoverTick - grabTick;
-			if (tickDiff != 0)
+			diff = hoverTick - grabTick;
+			if (abs(diff) > 0)
 			{
 				isMovingNote = true;
 				ctrlMousePos.y = mousePos.y;
 
 				bool canMove = !std::any_of(context.selectedNotes.begin(), context.selectedNotes.end(),
-					[&context, tickDiff](int id) { return context.score.notes.at(id).tick + tickDiff < 0; });
+					[&context, diff](int id) { return context.score.notes.at(id).tick + diff < 0; });
 
 				if (canMove)
 				{
 					for (int id : context.selectedNotes)
 					{
 						Note& n = context.score.notes.at(id);
-						n.tick = std::max(n.tick + tickDiff, 0);
+						n.tick = std::max(n.tick + diff, 0);
 					}
 				}
 			}
@@ -2007,19 +1966,17 @@ namespace MikuMikuWorld
 		// Right resize
 		if (noteControl(context, pos, sz, "R", ImGuiMouseCursor_ResizeEW))
 		{
-			const float grabLane = std::clamp(snapLane(positionToLane(ctrlMousePos.x)), static_cast<float>(MIN_LANE), static_cast<float>(NUM_LANES));
-			const float curLane = std::clamp(snapLane(positionToLane(mousePos.x)), static_cast<float>(MIN_LANE), static_cast<float>(NUM_LANES));
+			int grabLane = std::clamp(positionToLane(ctrlMousePos.x), MIN_LANE, MAX_LANE);
+			int curLane = std::clamp(positionToLane(mousePos.x), MIN_LANE, MAX_LANE);
 
-			const float diff = curLane - grabLane;
-			if (std::abs(diff) > LANE_EPSILON)
+			int diff = curLane - grabLane;
+			if (abs(diff) > 0)
 			{
 				bool canResize = !std::any_of(context.selectedNotes.begin(), context.selectedNotes.end(), [&context, diff](int id)
 				{
 					Note& n = context.score.notes.at(id);
-					const float minWidth = isAnchorNote(context.score, n) ? 0.0f : MIN_NOTE_WIDTH;
-					const float newWidth = n.width + diff;
-					return (newWidth < minWidth - LANE_EPSILON || newWidth > MAX_NOTE_WIDTH + LANE_EPSILON ||
-						n.lane + newWidth > static_cast<float>(NUM_LANES) + LANE_EPSILON);
+					int newWidth = n.width + diff;
+					return (newWidth < MIN_NOTE_WIDTH || n.lane + newWidth - 1 > MAX_LANE);
 				});
 
 				if (canResize)
@@ -2028,8 +1985,7 @@ namespace MikuMikuWorld
 					for (int id : context.selectedNotes)
 					{
 						Note& n = context.score.notes.at(id);
-						const float minWidth = isAnchorNote(context.score, n) ? 0.0f : MIN_NOTE_WIDTH;
-						n.width = std::clamp(normalizeLaneValue(n.width + diff), minWidth, std::min(MAX_NOTE_WIDTH, static_cast<float>(NUM_LANES) - n.lane));
+						n.width = std::clamp(n.width + diff, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH - n.lane);
 					}
 				}
 			}
@@ -2038,7 +1994,7 @@ namespace MikuMikuWorld
 		ImGui::PopID();
 	}
 
-	void ScoreEditorTimeline::drawHoldCurve(const HoldNote& hold, const std::map<int, Note>& notes, Renderer* renderer, const Color& tint, const int offsetTicks, const float offsetLane)
+	void ScoreEditorTimeline::drawHoldCurve(const HoldNote& hold, const std::map<int, Note>& notes, Renderer* renderer, const Color& tint, const int offsetTicks, const int offsetLane)
 	{
 		const Note& start = notes.at(hold.start.ID);
 		const Note& end = notes.at(hold.end);
@@ -2068,7 +2024,7 @@ namespace MikuMikuWorld
 		drawHoldCurvePart(n1, end, ease, hold.isGuide(), renderer, tint, offsetTicks, offsetLane);
 	}
 
-	void ScoreEditorTimeline::drawHoldCurvePart(const Note& n1, const Note& n2, EaseType ease, bool isGuide, Renderer* renderer, const Color& tint, const int offsetTick, const float offsetLane)
+	void ScoreEditorTimeline::drawHoldCurvePart(const Note& n1, const Note& n2, EaseType ease, bool isGuide, Renderer* renderer, const Color& tint, const int offsetTick, const int offsetLane)
 	{
 		int texIndex{ noteSkins.getItemIndex(isGuide ? NoteSkinItem::TouchLine : NoteSkinItem::LongNote) };
 		if (texIndex == -1)
@@ -2096,7 +2052,7 @@ namespace MikuMikuWorld
 		const float limitY1 = getNoteYPosFromTick(positionToTick(visualOffset));
 
 		auto easeFunc = getEaseFunction(ease);
-		float steps = ease == EaseType::Linear || ease == EaseType::EaseNone ? 1 : std::max(5.0f, std::ceilf(abs((endY - startY)) / 10));
+		float steps = ease == EaseType::Linear ? 1 : std::max(5.0f, std::ceilf(abs((endY - startY)) / 10));
 
 		Color appliedTint = isGuide ? tint.scaleAlpha(0.67f) : tint;
 
@@ -2158,7 +2114,7 @@ namespace MikuMikuWorld
 	}
 
 	void ScoreEditorTimeline::drawHoldNote(const std::map<int, Note>& notes, const HoldNote& note, Renderer* renderer,
-		const Color& tint, const int offsetTicks, const float offsetLane)
+		const Color& tint, const int offsetTicks, const int offsetLane)
 	{
 		const Note& start = notes.at(note.start.ID);
 		const Note& end = notes.at(note.end);
@@ -2289,7 +2245,7 @@ namespace MikuMikuWorld
 			tex, s.getX1(), s.getX1() + s.getWidth(), s.getY1(), s.getY1() + s.getHeight(), tint, 1);
 	}
 
-	void ScoreEditorTimeline::drawSpeedRatioLabel(const Note& note, const int offsetTick, const float offsetLane)
+	void ScoreEditorTimeline::drawSpeedRatioLabel(const Note& note, const int offsetTick, const int offsetLane)
 	{
 		if ((note.getType() != NoteType::Tap && note.getType() != NoteType::Hold)
 			|| std::abs(note.speedRatio - 1.0f) <= 0.0001f)
@@ -2332,7 +2288,7 @@ namespace MikuMikuWorld
 		ImGui::GetWindowDrawList()->AddRect(p1, p2, data.getOutlineColor(), 1, ImDrawFlags_RoundCornersAll, 2);
 	}
 
-	void ScoreEditorTimeline::drawFlickArrow(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick, const float offsetLane)
+	void ScoreEditorTimeline::drawFlickArrow(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick, const int offsetLane)
 	{
 		int texIndex = noteSkins.getItemIndex(NoteSkinItem::Notes);
 		if (texIndex == -1)
@@ -2352,9 +2308,8 @@ namespace MikuMikuWorld
 		pos.y += notesHeight * 0.7f; // Move the arrow up a bit
 
 		// Notes wider than 6 lanes also use flick arrow size 6
-		const int clampedWidth = std::clamp(static_cast<int>(std::lround(note.width)), 1, 6);
-		int sizeIndex = std::min(clampedWidth - 1, 5);
-		Vector2 size{ laneWidth * flickArrowWidths[sizeIndex] * (note.width / static_cast<float>(clampedWidth)), notesHeight * flickArrowHeights[sizeIndex] };
+		int sizeIndex = std::min(note.width - 1, 5);
+		Vector2 size{ laneWidth * flickArrowWidths[sizeIndex], notesHeight * flickArrowHeights[sizeIndex] };
 
 		float sx1 = arrowS.getX1();
 		float sx2 = arrowS.getX2();
@@ -2368,7 +2323,7 @@ namespace MikuMikuWorld
 			sx1, sx2, arrowS.getY1(), arrowS.getY2(), tint, (int)ZIndex::FlickArrow);
 	}
 
-	void ScoreEditorTimeline::drawNote(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick, const float offsetLane)
+	void ScoreEditorTimeline::drawNote(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick, const int offsetLane)
 	{
 		int texIndex = noteSkins.getItemIndex(NoteSkinItem::Notes);
 		if (texIndex == -1)
@@ -3055,7 +3010,7 @@ namespace MikuMikuWorld
 		
 		if (mouseInTimeline)
 		{
-			ImGui::Text("Hover lane: %g\nHover tick: %d", hoverLane, hoverTick);
+			ImGui::Text("Hover lane: %d\nHover tick: %d", hoverLane, hoverTick);
 		}
 		else
 		{
@@ -3081,7 +3036,7 @@ namespace MikuMikuWorld
 			if (it != context.score.notes.end())
 			{
 				const Note& note = it->second;
-				ImGui::Text("ID: %d\nType: %d\nTick: %d\nLane: %g\nWidth: %g\nCritical: %s\nFriction: %s\nFlick: %s",
+				ImGui::Text("ID: %d\nType: %d\nTick: %d\nLane: %d\nWidth: %d\nCritical: %s\nFriction: %s\nFlick: %s",
 					note.ID,
 					note.getType(),
 					note.tick,

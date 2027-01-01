@@ -14,14 +14,8 @@ namespace MikuMikuWorld
 		{"linear", EaseType::Linear},
 		{"ease_in", EaseType::EaseIn},
 		{"ease_out", EaseType::EaseOut},
-		{"ease_in_out", EaseType::EaseInOut},
-		{"ease_out_in", EaseType::EaseOutIn},
-		{"ease_none", EaseType::EaseNone},
 		{"in", EaseType::EaseIn},
-		{"out", EaseType::EaseOut},
-		{"inout", EaseType::EaseInOut},
-		{"outin", EaseType::EaseOutIn},
-		{"none", EaseType::EaseNone}
+		{"out", EaseType::EaseOut}
 	};
 
 	static const std::unordered_map<std::string_view, HoldStepType> stringToHoldStepTypeMap =

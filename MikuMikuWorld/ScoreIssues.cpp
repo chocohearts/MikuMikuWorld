@@ -24,19 +24,14 @@ namespace MikuMikuWorld
 			return IO::formatString(getString(key), std::forward<Args>(args)...);
 		}
 
-		int laneStartFor(const Note& note)
-		{
-			return static_cast<int>(std::floor(std::max(0.0f, note.lane) + LANE_EPSILON));
-		}
-
-		int laneEndFor(const Note& note)
-		{
-			const float end = std::max(0.0f, note.lane) + std::max(note.width, 1.0f);
-			return static_cast<int>(std::ceil(end - LANE_EPSILON)) - 1;
-		}
-
 		class IssueList
 		{
+		private:
+			int laneEndFor(const Note& note) const
+			{
+				return note.lane + std::max(note.width, 1) - 1;
+			}
+
 		public:
 			std::vector<Issue> issues;
 
@@ -58,7 +53,7 @@ namespace MikuMikuWorld
 			void addForNote(IssueSeverity severity, IssueCategory category, const Note& note,
 				std::string title, std::string detail)
 			{
-				add(severity, category, note.tick, std::move(title), std::move(detail), laneStartFor(note), laneEndFor(note), note.ID);
+				add(severity, category, note.tick, std::move(title), std::move(detail), note.lane, laneEndFor(note), note.ID);
 			}
 		};
 
@@ -135,21 +130,21 @@ namespace MikuMikuWorld
 					out.addForNote(IssueSeverity::Error, IssueCategory::Notes, note,
 						getString("issue_note_tick_negative"), getString("issue_note_tick_negative_detail"));
 
-				if (note.lane < static_cast<float>(MIN_LANE) - LANE_EPSILON || note.lane > static_cast<float>(MAX_LANE) + LANE_EPSILON)
+				if (note.lane < MIN_LANE || note.lane > MAX_LANE)
 				{
 					out.addForNote(IssueSeverity::Error, IssueCategory::Notes, note,
-						tr("issue_note_lane_out_of_range", note.lane + 1.0f), getString("issue_note_lane_out_of_range_detail"));
+						tr("issue_note_lane_out_of_range", note.lane + 1), getString("issue_note_lane_out_of_range_detail"));
 				}
-				else if (note.width < MIN_NOTE_WIDTH - LANE_EPSILON || note.width > MAX_NOTE_WIDTH + LANE_EPSILON)
+				else if (note.width < MIN_NOTE_WIDTH || note.width > MAX_NOTE_WIDTH)
 				{
 					out.addForNote(IssueSeverity::Error, IssueCategory::Notes, note,
 						tr("issue_note_width_out_of_range", note.width), getString("issue_note_width_out_of_range_detail"));
 				}
-				else if (note.lane + note.width > static_cast<float>(NUM_LANES) + LANE_EPSILON)
+				else if (note.lane + note.width - 1 > MAX_LANE)
 				{
 					out.addForNote(IssueSeverity::Error, IssueCategory::Notes, note,
 						getString("issue_note_out_of_bounds"),
-						tr("issue_note_out_of_bounds_detail", note.lane + 1.0f, note.lane + note.width));
+						tr("issue_note_out_of_bounds_detail", note.lane + 1, note.lane + note.width));
 				}
 
 				if (type == NoteType::Tap || type == NoteType::Hold)
@@ -186,8 +181,8 @@ namespace MikuMikuWorld
 					if (existing)
 					{
 						tick = existing->tick;
-						laneStart = laneStartFor(*existing);
-						laneEnd = laneEndFor(*existing);
+						laneStart = existing->lane;
+						laneEnd = existing->lane + std::max(existing->width, 1) - 1;
 						noteId = existing->ID;
 					}
 
@@ -512,26 +507,6 @@ namespace MikuMikuWorld
 					guides.push_back(interval);
 				else
 					slides.push_back(interval);
-
-				auto checkEase = [&out, &score](const HoldStep& step, const Note& note)
-				{
-					if (step.ease == EaseType::Linear || step.ease == EaseType::EaseIn || step.ease == EaseType::EaseOut)
-						return;
-
-					out.addForNote(IssueSeverity::Warning, IssueCategory::Format, note,
-						getString("issue_sus_ease_not_exported"), getString("issue_sus_ease_not_exported_detail"));
-				};
-
-				checkEase(hold.start, startIt->second);
-				for (const HoldStep& step : hold.steps)
-				{
-					if (step.type == HoldStepType::Skip)
-						continue;
-
-					const auto stepIt = score.notes.find(step.ID);
-					if (stepIt != score.notes.end())
-						checkEase(step, stepIt->second);
-				}
 			}
 			checkChannels(slides);
 			checkChannels(guides);
@@ -588,28 +563,23 @@ namespace MikuMikuWorld
 				for (size_t i = 1; i < notes.size(); ++i)
 				{
 					const Note& current = *notes[i];
-					const float currentStart = current.lane;
-					const float currentEnd = current.lane + std::max(current.width, 1.0f);
+					const int currentStart = current.lane;
+					const int currentEnd = current.lane + std::max(current.width, 1) - 1;
 
 					for (size_t j = 0; j < i; ++j)
 					{
 						const Note& other = *notes[j];
-						const float otherStart = other.lane;
-						const float otherEnd = other.lane + std::max(other.width, 1.0f);
-						if (currentStart >= otherEnd - LANE_EPSILON || otherStart >= currentEnd - LANE_EPSILON)
+						const int otherStart = other.lane;
+						const int otherEnd = other.lane + std::max(other.width, 1) - 1;
+						if (currentStart > otherEnd || otherStart > currentEnd)
 							continue;
 
 						// A note may overlap the start or end of a guide.
 						if (guideEndpoints.count(current.ID) != 0 || guideEndpoints.count(other.ID) != 0)
 							continue;
 
-						const float overlapStartF = std::max(currentStart, otherStart);
-						const float overlapEndF = std::min(currentEnd, otherEnd);
-						const int overlapStart = static_cast<int>(std::floor(std::max(0.0f, overlapStartF) + LANE_EPSILON));
-						const int overlapEnd = static_cast<int>(std::ceil(std::max(0.0f, overlapEndF) - LANE_EPSILON)) - 1;
-						if (overlapEnd < overlapStart)
-							continue;
-
+						const int overlapStart = std::max(currentStart, otherStart);
+						const int overlapEnd = std::min(currentEnd, otherEnd);
 						out.add(IssueSeverity::Error, IssueCategory::Format, tick,
 							tr("issue_notes_overlap", tick, overlapStart + 1, overlapEnd + 1),
 							tr("issue_notes_overlap_detail", tick, overlapStart + 1, overlapEnd + 1),
@@ -632,44 +602,6 @@ namespace MikuMikuWorld
 			{
 				out.add(IssueSeverity::Warning, IssueCategory::Format, ISSUE_NO_TICK,
 					getString("issue_json_fever_not_exported"), getString("issue_json_fever_not_exported_detail"));
-			}
-
-			for (const auto& [holdId, hold] : score.holdNotes)
-			{
-				(void)holdId;
-				auto checkEase = [&out, &score](const HoldStep& step)
-				{
-					if (step.ease == EaseType::Linear || step.ease == EaseType::EaseIn || step.ease == EaseType::EaseOut)
-						return;
-
-					const auto noteIt = score.notes.find(step.ID);
-					if (noteIt == score.notes.end())
-						return;
-
-					out.addForNote(IssueSeverity::Warning, IssueCategory::Format, noteIt->second,
-						getString("issue_json_ease_not_exported"), getString("issue_json_ease_not_exported_detail"));
-				};
-
-				checkEase(hold.start);
-			for (const HoldStep& step : hold.steps)
-			{
-				if (step.type != HoldStepType::Skip)
-					checkEase(step);
-			}
-		}
-		}
-
-		void checkFractionalLanes(const Score& score, IssueList& out)
-		{
-			for (const auto& [id, note] : score.notes)
-			{
-				(void)id;
-				if (!isWholeLaneValue(note.lane) || !isWholeLaneValue(note.width))
-				{
-					out.add(IssueSeverity::Warning, IssueCategory::Format, ISSUE_NO_TICK,
-						getString("issue_decimal_lane_not_exported"), getString("issue_decimal_lane_not_exported_detail"));
-					return;
-				}
 			}
 		}
 
@@ -772,14 +704,12 @@ namespace MikuMikuWorld
 		{
 		case IssueTargetFormat::Sus:
 			checkSusFormat(score, out);
-			checkFractionalLanes(score, out);
 			break;
 		case IssueTargetFormat::LevelData:
 			checkLevelDataFormat(score, hasNonDefaultSpeedRatio, out);
 			break;
 		case IssueTargetFormat::Json:
 			checkJsonFormat(score, out);
-			checkFractionalLanes(score, out);
 			break;
 		default:
 			break;
@@ -823,8 +753,8 @@ namespace MikuMikuWorld
 			hashValue(hash, type);
 			hashValue(hash, note.parentID);
 			hashValue(hash, note.tick);
-			hashFloat(hash, note.lane);
-			hashFloat(hash, note.width);
+			hashValue(hash, note.lane);
+			hashValue(hash, note.width);
 			hashFloat(hash, note.speedRatio);
 			hashValue(hash, note.critical);
 			hashValue(hash, note.friction);
