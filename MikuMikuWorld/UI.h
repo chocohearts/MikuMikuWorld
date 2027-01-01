@@ -113,6 +113,9 @@ namespace MikuMikuWorld
 		static void updateTouchRipple(bool spawn);
 		static void drawTouchRipple();
 
+		// Plays the open and close sounds for modal popups, then plays the queued UI sound. Call it once per frame after the UI is drawn.
+		static void updateUISounds();
+
 		static void setWindowTitle(std::string title);
 
 		/// <summary>

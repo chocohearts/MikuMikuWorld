@@ -21,6 +21,18 @@ namespace Audio
 
 	namespace
 	{
+		AudioManager* activeAudioManager = nullptr;
+
+		int getUISoundPriority(UISound sound)
+		{
+			switch (sound)
+			{
+			case UISound::Open: return 3;
+			case UISound::Close: return 2;
+			default: return 1;
+			}
+		}
+
 		constexpr size_t soundEffectsCount = sizeof(mmw::SE_NAMES) / sizeof(const char*);
 		constexpr std::array<SoundFlags, soundEffectsCount> soundEffectsFlags =
 		{
@@ -56,6 +68,18 @@ namespace Audio
 			const uint64_t id = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) ^ (++counter * 0x9E3779B97F4A7C15ull);
 			return base + "mmw_note_se_" + std::to_string(id) + ".wav";
 		}
+	}
+
+	void requestUISound(UISound sound)
+	{
+		if (activeAudioManager)
+			activeAudioManager->queueUISound(sound);
+	}
+
+	void flushUISounds()
+	{
+		if (activeAudioManager)
+			activeAudioManager->flushQueuedUISound();
 	}
 
 	float AudioManager::getSoundEffectVolume(std::string_view name)
@@ -97,6 +121,14 @@ namespace Audio
 				err = "FATAL: Failed to initialize sound effects sound group. Aborting.\n";
 				throw(result);
 			}
+
+			result = ma_sound_group_init(&engine, maSoundFlagsDefault, nullptr, &uiSoundGroup);
+			if (result != MA_SUCCESS)
+			{
+				err = "FATAL: Failed to initialize UI sound group. Aborting.\n";
+				throw(result);
+			}
+			uiSoundGroupInitialized = true;
 		}
 		catch (ma_result)
 		{
@@ -105,6 +137,92 @@ namespace Audio
 
 			exit(result);
 		}
+
+		activeAudioManager = this;
+		loadUISounds();
+	}
+
+	void AudioManager::loadUISounds()
+	{
+		for (auto& sound : uiSounds)
+		{
+			if (sound)
+			{
+				sound->dispose();
+				sound.reset();
+			}
+		}
+
+		struct UISoundFile
+		{
+			UISound sound;
+			const char* name;
+		};
+
+		static constexpr UISoundFile uiSoundFiles[] =
+		{
+			{ UISound::Select, "select" },
+			{ UISound::Open, "open" },
+			{ UISound::Close, "close" },
+			{ UISound::Slide, "slide" }
+		};
+
+		const std::string directory = std::string(mmw::Application::getAppDir()) + "res/sound/ui/";
+		for (const UISoundFile& uiSoundFile : uiSoundFiles)
+		{
+			const std::string filename = findSoundEffectFile(directory, uiSoundFile.name);
+			if (filename.empty())
+				continue;
+
+			auto soundPool = std::make_unique<SoundPool>();
+			soundPool->initialize(IO::formatString("ui_%s", uiSoundFile.name), filename, &engine, &uiSoundGroup, NONE);
+			if (!soundPool->isValid())
+			{
+				soundPool->dispose();
+				continue;
+			}
+
+			soundPool->setVolume(1.0f);
+			uiSounds[static_cast<size_t>(uiSoundFile.sound)] = std::move(soundPool);
+		}
+	}
+
+	void AudioManager::playUISound(UISound sound)
+	{
+		const size_t index = static_cast<size_t>(sound);
+		if (index >= uiSounds.size() || !uiSounds[index] || !uiSounds[index]->isValid())
+			return;
+
+		if (sound == UISound::Slide)
+		{
+			// The slide sound is short. Limit it while the slider keeps changing so copies do not pile up.
+			constexpr ma_uint64 minIntervalMs = 50;
+			const ma_uint64 now = ma_engine_get_time_in_milliseconds(&engine);
+			if (lastSlideSoundTimeMs != 0 && now >= lastSlideSoundTimeMs && now - lastSlideSoundTimeMs < minIntervalMs)
+				return;
+			lastSlideSoundTimeMs = now;
+		}
+
+		uiSounds[index]->play(0, -1);
+	}
+
+	void AudioManager::queueUISound(UISound sound)
+	{
+		if (sound == UISound::Count)
+			return;
+
+		if (pendingUISound == UISound::Count || getUISoundPriority(sound) > getUISoundPriority(pendingUISound))
+			pendingUISound = sound;
+	}
+
+	void AudioManager::flushQueuedUISound()
+	{
+		if (pendingUISound == UISound::Count)
+			return;
+
+		const UISound sound = pendingUISound;
+		pendingUISound = UISound::Count;
+		playUISound(sound);
 	}
 
 	void AudioManager::startEngine()
@@ -289,6 +407,23 @@ namespace Audio
 			}
 		}
 		debugSounds.clear();
+		for (auto& sound : uiSounds)
+		{
+			if (sound)
+			{
+				sound->dispose();
+				sound.reset();
+			}
+		}
+		pendingUISound = UISound::Count;
+		if (uiSoundGroupInitialized)
+		{
+			ma_sound_group_uninit(&uiSoundGroup);
+			uiSoundGroupInitialized = false;
+		}
+		if (activeAudioManager == this)
+			activeAudioManager = nullptr;
+
 		for (auto& profile : sounds)
 		{
 			for (auto& [name, sound] : profile.pool)

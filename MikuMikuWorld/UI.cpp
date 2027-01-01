@@ -2,6 +2,7 @@
 #include "ImGui/imgui_stdlib.h"
 #include "ImGui/imgui_internal.h"
 #include "UI.h"
+#include "Audio/AudioManager.h"
 #include "Colors.h"
 #include "ResourceManager.h"
 #include "TimelineMode.h"
@@ -807,9 +808,43 @@ namespace MikuMikuWorld
 		drawList->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
 	}
 
+	void UI::updateUISounds()
+	{
+		static std::vector<ImGuiID> previousModalIds;
+
+		std::vector<ImGuiID> currentModalIds;
+		if (ImGuiContext* ctx = ImGui::GetCurrentContext())
+		{
+			for (int i = 0; i < ctx->OpenPopupStack.Size; ++i)
+			{
+				const ImGuiPopupData& popup = ctx->OpenPopupStack[i];
+				if (popup.Window && (popup.Window->Flags & ImGuiWindowFlags_Modal) != 0)
+					currentModalIds.push_back(popup.PopupId);
+			}
+		}
+
+		for (const ImGuiID id : currentModalIds)
+		{
+			if (std::find(previousModalIds.begin(), previousModalIds.end(), id) == previousModalIds.end())
+				Audio::requestUISound(Audio::UISound::Open);
+		}
+
+		for (const ImGuiID id : previousModalIds)
+		{
+			if (std::find(currentModalIds.begin(), currentModalIds.end(), id) == currentModalIds.end())
+				Audio::requestUISound(Audio::UISound::Close);
+		}
+
+		previousModalIds = std::move(currentModalIds);
+		Audio::flushUISounds();
+	}
+
 	bool UI::button(const char* label, ImVec2 size)
 	{
-		return ImGui::Button(label, size); // default SEKAI card button from the theme
+		const bool pressed = ImGui::Button(label, size); // default SEKAI card button from the theme
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
+		return pressed;
 	}
 
 	bool UI::beginCombo(const char* label, const char* preview)
@@ -826,11 +861,16 @@ namespace MikuMikuWorld
 
 		ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, repeat);
 		const bool pressed = ImGui::ButtonEx(icon, size);
+		const bool activated = ImGui::IsItemActivated();
 		ImGui::PopItemFlag();
 
 		ImGui::PopStyleColor(2);
 		drawCenteredGlyph(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), icon, iconColor);
 		ImGui::EndDisabled();
+
+		// A held repeat button plays the sound once, on press.
+		if (pressed && (!repeat || activated))
+			Audio::requestUISound(Audio::UISound::Select);
 
 		return pressed;
 	}
@@ -842,10 +882,14 @@ namespace MikuMikuWorld
 
 		ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, repeat);
 		bool pressed = ImGui::ButtonEx(txt, size);
+		const bool activated = ImGui::IsItemActivated();
 		ImGui::PopItemFlag();
 
 		ImGui::PopStyleColor();
 		ImGui::EndDisabled();
+
+		if (pressed && (!repeat || activated))
+			Audio::requestUISound(Audio::UISound::Select);
 
 		return pressed;
 	}
@@ -859,6 +903,8 @@ namespace MikuMikuWorld
 
 		ImGui::SetCursorScreenPos(pos);
 		bool pressed = ImGui::Button(labelID(txt), size);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
 
 		ImGui::PopStyleColor(3);
 		ImGui::PopStyleVar();
@@ -887,6 +933,8 @@ namespace MikuMikuWorld
 		sz += ImGui::GetStyle().FramePadding;
 
 		bool pressed = ImGui::Button(txt, sz);
+		if (pressed)
+			Audio::requestUISound(Audio::UISound::Select);
 
 		ImGui::EndDisabled();
 		ImGui::PopStyleColor(4);
@@ -1329,7 +1377,10 @@ namespace MikuMikuWorld
 
 		ImGui::SameLine(0, 0);
 		if (ImGui::ArrowButton("##open_combo", ImGuiDir_Down))
+		{
 			ImGui::OpenPopup("combobox");
+			Audio::requestUISound(Audio::UISound::Select);
+		}
 
 		// enable right-click
 		ImGui::OpenPopupOnItemClick("combobox");
@@ -1371,7 +1422,11 @@ namespace MikuMikuWorld
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(width);
 
-		act |= ImGui::SliderFloat(labelID(label), &value, min, max, "%.2fx");
+		if (ImGui::SliderFloat(labelID(label), &value, min, max, "%.2fx"))
+		{
+			Audio::requestUISound(Audio::UISound::Slide);
+			act = true;
+		}
 		ImGui::SameLine();
 
 		if (UI::iconButton(ICON_FA_SEARCH_PLUS, UI::btnSmall, true, value < max))
@@ -1504,6 +1559,8 @@ namespace MikuMikuWorld
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 		bool activated = ImGui::Button(icon, UI::toolbarBtnSize);
 		ImGui::PopStyleColor();
+		if (activated)
+			Audio::requestUISound(Audio::UISound::Select);
 		drawCenteredGlyph(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), icon, iconColor);
 
 		std::string tooltipLabel = label;
@@ -1551,6 +1608,8 @@ namespace MikuMikuWorld
 		const ImVec2 uv1{ spr.getX2() / tex.getWidth(), spr.getY2() / tex.getHeight() };
 
 		bool activated = ImGui::ImageButton(lblId.c_str(), (ImTextureID)(size_t)tex.getID(), UI::toolbarBtnImgSize, uv0, uv1);
+		if (activated)
+			Audio::requestUISound(Audio::UISound::Select);
 
 		std::string tooltipLabel = label;
 		if (shortcut && strlen(shortcut))

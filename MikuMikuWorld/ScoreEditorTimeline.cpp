@@ -2,6 +2,7 @@
 #include "ScoreEditorTimeline.h"
 #include "Constants.h"
 #include "UI.h"
+#include "Audio/AudioManager.h"
 #include "Colors.h"
 #include "ResourceManager.h"
 #include "Tempo.h"
@@ -238,6 +239,8 @@ namespace MikuMikuWorld
 		ImGui::PushID(enabled ? 1 : 0);
 		ImGui::PushID(txt);
 		bool activated = ImGui::Button("##event_control", itemSize);
+		if (activated)
+			Audio::requestUISound(Audio::UISound::Select);
 		ImGui::PopID();
 		ImGui::PopID();
 		ImGui::PopID();

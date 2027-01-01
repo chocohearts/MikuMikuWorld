@@ -8,6 +8,19 @@
 
 namespace Audio
 {
+	enum class UISound : uint8_t
+	{
+		Select = 0,
+		Open,
+		Close,
+		Slide,
+		Count
+	};
+
+	// Queues a UI sound for the end of the frame. An open or close sound replaces a select sound from the same frame.
+	void requestUISound(UISound sound);
+	void flushUISounds();
+
 	class AudioManager
 	{
 	private:
@@ -15,6 +28,8 @@ namespace Audio
 		ma_sound music;
 		ma_sound_group musicGroup;
 		ma_sound_group soundEffectsGroup;
+		ma_sound_group uiSoundGroup;
+		std::array<std::unique_ptr<SoundPool>, static_cast<size_t>(UISound::Count)> uiSounds;
 		std::vector<SoundEffectProfile> sounds;
 		std::vector<std::string> soundEffectsProfileNameList;
 		std::vector<std::string> tempSoundFiles;
@@ -33,7 +48,12 @@ namespace Audio
 
 		float lastPlaybackTime{};
 
+		UISound pendingUISound{ UISound::Count };
+		ma_uint64 lastSlideSoundTimeMs{};
+		bool uiSoundGroupInitialized{ false };
+
 		void removeTempSoundFiles();
+		void loadUISounds();
 
 	public:
 		SoundBuffer musicBuffer;
@@ -85,6 +105,9 @@ namespace Audio
 		void disposeMusic();
 
 		void playOneShotSound(std::string_view name);
+		void playUISound(UISound sound);
+		void queueUISound(UISound sound);
+		void flushQueuedUISound();
 		void playSoundEffect(std::string_view name, float start, float end, float currentTime);
 		// Schedules the skill activation sound. start is the engine time in seconds relative to the playback start.
 		void playSkillSound(float start);

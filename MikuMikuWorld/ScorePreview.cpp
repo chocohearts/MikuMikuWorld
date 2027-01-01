@@ -10,6 +10,7 @@
 #include "ApplicationConfiguration.h"
 #include "File.h"
 #include "UI.h"
+#include "Audio/AudioManager.h"
 #include "ImGui/imgui_impl_opengl3.h"
 #include "ImGui/imgui_stdlib.h"
 #include <glad/glad.h>
@@ -606,6 +607,7 @@ namespace MikuMikuWorld
 			ImGui::BeginDisabled(fullDuration <= 0.0 || (trimStart <= 0.0 && trimEnd >= fullDuration));
 			if (ImGui::SmallButton(getString("mp4_trim_reset")))
 			{
+				Audio::requestUISound(Audio::UISound::Select);
 				trimStart = 0.0;
 				trimEnd = fullDuration;
 				previewTime = 0.0;

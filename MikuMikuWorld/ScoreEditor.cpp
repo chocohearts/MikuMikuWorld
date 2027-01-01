@@ -104,6 +104,8 @@ namespace MikuMikuWorld
 
 	void ScoreEditor::update()
 	{
+		const std::array<bool, static_cast<size_t>(EditorPanel::Count)> panelsOpenBefore = panelsOpen;
+
 		if (!isFullScreenPreview())
 		{
 			drawMenubar();
@@ -389,6 +391,13 @@ namespace MikuMikuWorld
 			if (panelsOpen[static_cast<size_t>(EditorPanel::NotesTimeline)])
 				ImGui::SetWindowFocus("###notes_timeline");
 			focusTimelineOnStartup = false;
+		}
+
+		// A panel closed with its X button (title bar, tab or dock) plays the close sound.
+		for (size_t i = 0; i < panelsOpen.size(); ++i)
+		{
+			if (panelsOpenBefore[i] && !panelsOpen[i])
+				Audio::requestUISound(Audio::UISound::Close);
 		}
 	}
 

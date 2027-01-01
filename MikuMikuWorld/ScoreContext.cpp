@@ -681,6 +681,8 @@ namespace MikuMikuWorld
 
 			scoreStats.calculateStats(score);
 			scorePreviewDrawData.calculateDrawData(score);
+
+			Audio::requestUISound(Audio::UISound::Close);
 		}
 	}
 

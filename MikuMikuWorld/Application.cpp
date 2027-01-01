@@ -370,6 +370,7 @@ namespace MikuMikuWorld
 		}
 
 		editor->update();
+		UI::updateUISounds();
 
 		bool isFullScreen = config.fullScreen;
 		if (ImGui::IsAnyPressed(config.input.toggleFullscreen)) setFullScreen(!isFullScreen);

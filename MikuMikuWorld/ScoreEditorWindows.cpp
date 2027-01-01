@@ -1,6 +1,7 @@
 #include "Application.h"
 #include "ScoreEditorWindows.h"
 #include "UI.h"
+#include "Audio/AudioManager.h"
 #include "File.h"
 #include "Constants.h"
 #include "Utilities.h"
@@ -408,7 +409,10 @@ namespace MikuMikuWorld
 				// Conflict with preset filter clear button
 				ImGui::PushID("undo_preset_delete");
 				if (UI::iconButton(ICON_FA_TIMES, UI::btnSmall, false))
+				{
 					presetManager.deletedPreset = {};
+					Audio::requestUISound(Audio::UISound::Close);
+				}
 
 				UI::tooltip(getString("close"));
 				ImGui::PopID();
@@ -1473,6 +1477,7 @@ namespace MikuMikuWorld
 
 							if (clicked)
 							{
+								Audio::requestUISound(Audio::UISound::Select);
 								if (playerMode)
 								{
 									if (config.pvPlayerThumbnails.size() < static_cast<size_t>(multiPlayerCardCount))
@@ -1684,6 +1689,8 @@ namespace MikuMikuWorld
 							ImGui::PushStyleColor(ImGuiCol_ButtonActive, UI::accentColors[i]);
 
 							apply = ImGui::Button(id.c_str(), UI::btnNormal);
+							if (apply)
+								Audio::requestUISound(Audio::UISound::Select);
 
 							ImGui::PopStyleColor(3);
 
