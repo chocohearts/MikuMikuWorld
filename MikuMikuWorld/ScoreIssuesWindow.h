@@ -30,12 +30,14 @@ namespace MikuMikuWorld
 		std::string search;
 		std::vector<Issue> issues;
 		int selectedIssue{ -1 };
+		bool timelineFocusRequested{ false };
 
 		void detect(const ScoreContext& context);
 		bool isIssueVisible(const Issue& issue) const;
 
 	public:
-		void update(ScoreContext& context, ScoreEditorTimeline& timeline);
+		void update(ScoreContext& context, ScoreEditorTimeline& timeline, bool* p_open = nullptr);
+		bool consumeTimelineFocusRequest();
 		void reset();
 	};
 }

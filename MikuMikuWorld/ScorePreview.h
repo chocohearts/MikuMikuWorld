@@ -129,6 +129,7 @@ namespace MikuMikuWorld
 		ScorePreviewWindow(); 
 		~ScorePreviewWindow();
 		void update(ScoreContext& context, Renderer* renderer);
+		void updateHidden(ScoreContext& context, Renderer* renderer);
 		void updateUI(ScoreEditorTimeline& timeline, ScoreContext& context);
 		void updateMp4ExportDialog(ScoreContext& context, Renderer* renderer);
 		void openMp4ExportDialog(ScoreContext& context, ScoreEditorTimeline& timeline);

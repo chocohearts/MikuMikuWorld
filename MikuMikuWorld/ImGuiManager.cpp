@@ -28,14 +28,10 @@ namespace MikuMikuWorld
 		configFilename = Application::getUserDataDir() + IMGUI_CONFIG_FILENAME;
 
 		ImGuiIO& io = ImGui::GetIO();
-		io.ConfigFlags |=
-			ImGuiConfigFlags_DockingEnable |
-			ImGuiConfigFlags_ViewportsEnable |
-			ImGuiConfigFlags_DpiEnableScaleViewports;
+		// Do not enable ImGui multi-viewport. Floating panels must stay inside the main window.
+		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
 		io.ConfigWindowsMoveFromTitleBarOnly = true;
-		io.ConfigViewportsNoDefaultParent = false;
-		io.ConfigViewportsNoAutoMerge = true;
 		io.ConfigDebugHighlightIdConflicts = false;
 		io.IniFilename = configFilename.c_str();
 

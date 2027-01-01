@@ -99,6 +99,15 @@ namespace MikuMikuWorld
 		int division;
 		float zoom;
 
+		// editor panels
+		bool panelNotesTimeline;
+		bool panelScorePreview;
+		bool panelPjskMoe;
+		bool panelChartProperties;
+		bool panelOptions;
+		bool panelPresets;
+		bool panelIssues;
+
 		// settings
 		int timelineWidth;
 		int notesHeight;

@@ -27,6 +27,7 @@ reload_presets, プリセット再読み込み
 open_presets_folder, プリセットのフォルダを開く
 settings, 設定
 window, ウィンドウ
+panels, パネル
 vsync, VSync（垂直同期）
 show_fps, FPS情報を表示
 fullscreen, 全画面

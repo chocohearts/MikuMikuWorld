@@ -161,7 +161,7 @@ namespace MikuMikuWorld
 		}
 
 		// Go to the issue position in the Notes Timeline and select its note, if it has one.
-		void showIssueInTimeline(ScoreContext& context, ScoreEditorTimeline& timeline, const Issue& issue)
+		void showIssueInTimeline(ScoreContext& context, ScoreEditorTimeline& timeline, const Issue& issue, bool& timelineFocusRequested)
 		{
 			if (!issue.hasTick())
 				return;
@@ -175,6 +175,7 @@ namespace MikuMikuWorld
 			}
 			timeline.scrollToTick(targetTick);
 			ImGui::SetWindowFocus("###notes_timeline");
+			timelineFocusRequested = true;
 		}
 	}
 
@@ -252,7 +253,14 @@ namespace MikuMikuWorld
 		return true;
 	}
 
-	void ScoreIssuesWindow::update(ScoreContext& context, ScoreEditorTimeline& timeline)
+	bool ScoreIssuesWindow::consumeTimelineFocusRequest()
+	{
+		const bool requested = timelineFocusRequested;
+		timelineFocusRequested = false;
+		return requested;
+	}
+
+	void ScoreIssuesWindow::update(ScoreContext& context, ScoreEditorTimeline& timeline, bool* p_open)
 	{
 		const ScoreMetadata metadata = context.workingData.toScoreMetadata();
 		const uint64_t signature = calculateIssuesSignature(context.score, metadata);
@@ -280,7 +288,7 @@ namespace MikuMikuWorld
 			autoDetectTimer = 0.0f;
 		}
 
-		if (!ImGui::Begin(IMGUI_TITLE(ICON_FA_CLIPBOARD_LIST, "issues")))
+		if (!ImGui::Begin(IMGUI_TITLE(ICON_FA_CLIPBOARD_LIST, "issues"), p_open, ImGuiWindowFlags_Static))
 		{
 			ImGui::End();
 			return;
@@ -539,7 +547,7 @@ namespace MikuMikuWorld
 					selectedIssue = i;
 
 					if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-						showIssueInTimeline(context, timeline, issue);
+						showIssueInTimeline(context, timeline, issue, timelineFocusRequested);
 				}
 
 				const bool rowHovered = ImGui::IsItemHovered();
@@ -596,7 +604,7 @@ namespace MikuMikuWorld
 				const bool showHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
 				ImGui::EndDisabled();
 				if (showPressed)
-					showIssueInTimeline(context, timeline, issue);
+					showIssueInTimeline(context, timeline, issue, timelineFocusRequested);
 				if (showHovered)
 					ImGui::SetTooltip("%s", getString(issue.hasTick() ? "issues_show_in_timeline_tip" : "issues_show_in_timeline_no_tick_tip"));
 

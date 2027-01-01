@@ -62,7 +62,7 @@ namespace MikuMikuWorld
 		void memoizeFilterMatches(const std::vector<NotesPreset>& items);
 
 	public:
-		void update(ScoreContext& context, PresetManager& presetManager);
+		void update(ScoreContext& context, PresetManager& presetManager, bool* p_open = nullptr);
 		inline void openCreatePresetDialog() { dialogOpen = true; }
 
 		void notifyPresetsLoading();

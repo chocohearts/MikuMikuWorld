@@ -60,6 +60,18 @@ namespace MikuMikuWorld
 			}
 		}
 
+		if (jsonIO::keyExists(config, "panels"))
+		{
+			const json& panels = config["panels"];
+			panelNotesTimeline = jsonIO::tryGetValue<bool>(panels, "notes_timeline", true);
+			panelScorePreview = jsonIO::tryGetValue<bool>(panels, "score_preview", true);
+			panelPjskMoe = jsonIO::tryGetValue<bool>(panels, "pjsk_moe", true);
+			panelChartProperties = jsonIO::tryGetValue<bool>(panels, "chart_properties", true);
+			panelOptions = jsonIO::tryGetValue<bool>(panels, "options", true);
+			panelPresets = jsonIO::tryGetValue<bool>(panels, "presets", true);
+			panelIssues = jsonIO::tryGetValue<bool>(panels, "issues", true);
+		}
+
 		if (jsonIO::keyExists(config, "timeline"))
 		{
 			auto& timeline = config["timeline"];
@@ -230,6 +242,16 @@ namespace MikuMikuWorld
 		config["window"]["show_fps"] = showFPS;
 		config["window"]["fullscreen"] = fullScreen;
 
+		config["panels"] = {
+			{"notes_timeline", panelNotesTimeline},
+			{"score_preview", panelScorePreview},
+			{"pjsk_moe", panelPjskMoe},
+			{"chart_properties", panelChartProperties},
+			{"options", panelOptions},
+			{"presets", panelPresets},
+			{"issues", panelIssues}
+		};
+
 		config["timeline"] = {
 			{"lane_width", timelineWidth},
 			{"notes_height", notesHeight},
@@ -364,6 +386,14 @@ namespace MikuMikuWorld
 		accentColor = 1;
 		userColor = Color(0.2f, 0.2f, 0.2f, 1.0f);
 		language = "en-us";
+
+		panelNotesTimeline = true;
+		panelScorePreview = true;
+		panelPjskMoe = true;
+		panelChartProperties = true;
+		panelOptions = true;
+		panelPresets = true;
+		panelIssues = true;
 
 		timelineWidth = 26;
 		notesHeight = 26;

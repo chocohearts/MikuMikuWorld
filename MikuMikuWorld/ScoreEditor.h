@@ -5,10 +5,23 @@
 #include "PjskMoeWindow.h"
 #include "ScoreIssuesWindow.h"
 #include "DebugEffectView.h"
+#include <array>
 #include <future>
 
 namespace MikuMikuWorld
 {
+	enum class EditorPanel : uint8_t
+	{
+		NotesTimeline = 0,
+		ScorePreview,
+		PjskMoe,
+		ChartProperties,
+		Options,
+		Presets,
+		Issues,
+		Count
+	};
+
 	class ScoreEditor
 	{
 	private:
@@ -30,6 +43,9 @@ namespace MikuMikuWorld
 		PjskMoeWindow pjskMoeWindow{};
 		ScoreIssuesWindow issuesWindow{};
 		Effect::DebugEffectView debugEffectView{};
+
+		std::array<bool, static_cast<size_t>(EditorPanel::Count)> panelsOpen{};
+		std::array<bool, static_cast<size_t>(EditorPanel::Count)> panelsFocusRequested{};
 
 		bool showImGuiDemoWindow{false};
 		bool focusTimelineOnStartup{true};
@@ -57,6 +73,8 @@ namespace MikuMikuWorld
 		size_t updateRecentFilesList(const std::string& entry);
 
 		void drawMenubar();
+		void drawPanelsMenu();
+		void openPanel(EditorPanel panel);
 		void drawToolbar();
 		void help();
 

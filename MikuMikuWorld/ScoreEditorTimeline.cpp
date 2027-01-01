@@ -1169,6 +1169,11 @@ namespace MikuMikuWorld
 			updateScrollbar();
 		}
 
+		updatePlayback(context);
+	}
+
+	void ScoreEditorTimeline::updatePlayback(ScoreContext& context)
+	{
 		updateNoteSE(context);
 		updateSkillSE(context);
 

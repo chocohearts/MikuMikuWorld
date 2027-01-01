@@ -27,6 +27,7 @@ reload_presets, 重新載入預設
 open_presets_folder, 開啟預設資料夾
 settings, 設定
 window, 視窗
+panels, 面板
 vsync, 垂直同步
 show_fps, 顯示幀率
 fullscreen, 全螢幕

@@ -1406,6 +1406,13 @@ namespace MikuMikuWorld
 		drawHudOverlay(context, drawList, position, size);
 	}
 
+	void ScorePreviewWindow::updateHidden(ScoreContext& context, Renderer* renderer)
+	{
+		// Keep an MP4 export running when the Score Preview panel is closed.
+		if (mp4ExportState == Mp4ExportState::Exporting)
+			updateMp4Export(context, renderer);
+	}
+
 	bool ScorePreviewWindow::isMp4ExportAvailable()
 	{
 		return PreviewExporter::isAvailable();

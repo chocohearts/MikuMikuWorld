@@ -301,6 +301,7 @@ namespace MikuMikuWorld
 		void calculateMaxOffsetFromScore(const Score& score);
 
 		void update(ScoreContext& context, EditArgs& edit, Renderer* renderer);
+		void updatePlayback(ScoreContext& context);
 		void updateNotes(ScoreContext& context, EditArgs& edit, Renderer* renderer);
 		void updateNote(ScoreContext& context, EditArgs& edit, Note& note);
 		void updateInputNotes(EditArgs& edit);

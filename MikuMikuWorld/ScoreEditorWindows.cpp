@@ -361,9 +361,9 @@ namespace MikuMikuWorld
 		UI::endPropertyColumns();
 	}
 
-	void PresetsWindow::update(ScoreContext& context, PresetManager& presetManager)
+	void PresetsWindow::update(ScoreContext& context, PresetManager& presetManager, bool* p_open)
 	{
-		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_DRAFTING_COMPASS, "presets")))
+		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_DRAFTING_COMPASS, "presets"), p_open, ImGuiWindowFlags_Static))
 		{
 			int removePattern = -1;
 

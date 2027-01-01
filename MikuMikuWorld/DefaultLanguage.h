@@ -32,6 +32,7 @@ namespace MikuMikuWorld
 		{"open_presets_folder", "Open Presets Folder"},
 		{"settings", "Settings"},
 		{"window", "Window"},
+		{"panels", "Panels"},
 		{"vsync", "VSync"},
 		{"show_fps", "Show FPS"},
 		{"fullscreen", "Full Screen"},

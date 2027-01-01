@@ -27,6 +27,7 @@ reload_presets, 重新加载预设
 open_presets_folder, 打开预设文件夹
 settings, 设置
 window, 窗口
+panels, 面板
 vsync, 垂直同步
 show_fps, 显示帧率
 fullscreen, 全屏

@@ -34,6 +34,15 @@ namespace MikuMikuWorld
 
 	ScoreEditor::ScoreEditor() : presetManager(Application::getUserDataDir() + "library")
 	{
+		panelsOpen[static_cast<size_t>(EditorPanel::NotesTimeline)] = config.panelNotesTimeline;
+		panelsOpen[static_cast<size_t>(EditorPanel::ScorePreview)] = config.panelScorePreview;
+		panelsOpen[static_cast<size_t>(EditorPanel::PjskMoe)] = config.panelPjskMoe;
+		panelsOpen[static_cast<size_t>(EditorPanel::ChartProperties)] = config.panelChartProperties;
+		panelsOpen[static_cast<size_t>(EditorPanel::Options)] = config.panelOptions;
+		panelsOpen[static_cast<size_t>(EditorPanel::Presets)] = config.panelPresets;
+		panelsOpen[static_cast<size_t>(EditorPanel::Issues)] = config.panelIssues;
+		panelsFocusRequested.fill(false);
+
 		renderer = std::make_unique<Renderer>();
 
 		context.audio.initializeAudioEngine();
@@ -76,6 +85,14 @@ namespace MikuMikuWorld
 
 		config.division = timeline.getDivision();
 		config.zoom = timeline.getZoom();
+
+		config.panelNotesTimeline = panelsOpen[static_cast<size_t>(EditorPanel::NotesTimeline)];
+		config.panelScorePreview = panelsOpen[static_cast<size_t>(EditorPanel::ScorePreview)];
+		config.panelPjskMoe = panelsOpen[static_cast<size_t>(EditorPanel::PjskMoe)];
+		config.panelChartProperties = panelsOpen[static_cast<size_t>(EditorPanel::ChartProperties)];
+		config.panelOptions = panelsOpen[static_cast<size_t>(EditorPanel::Options)];
+		config.panelPresets = panelsOpen[static_cast<size_t>(EditorPanel::Presets)];
+		config.panelIssues = panelsOpen[static_cast<size_t>(EditorPanel::Issues)];
 	}
 
 	void ScoreEditor::uninitialize()
@@ -203,19 +220,39 @@ namespace MikuMikuWorld
 		if (!preview.isMp4Exporting())
 			context.workingData.musicVideo.update(context.getTimeAtCurrentTick() - (context.workingData.musicOffset + context.workingData.musicVideoOffset) / 1000.0);
 
-		ImGui::Begin(IMGUI_TITLE(ICON_FA_MUSIC, "notes_timeline"), NULL, ImGuiWindowFlags_Static | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-		ImGuiID dockId = ImGui::GetWindowDockID();
-		timeline.update(context, edit, renderer.get());
-		ImGui::End();
+		ImGuiID dockId = 0;
+
+		const size_t timelinePanelIndex = static_cast<size_t>(EditorPanel::NotesTimeline);
+		if (panelsOpen[timelinePanelIndex])
+		{
+			if (panelsFocusRequested[timelinePanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[timelinePanelIndex] = false;
+			}
+
+			ImGui::Begin(IMGUI_TITLE(ICON_FA_MUSIC, "notes_timeline"), &panelsOpen[timelinePanelIndex],
+				ImGuiWindowFlags_Static | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+			dockId = ImGui::GetWindowDockID();
+			timeline.update(context, edit, renderer.get());
+			ImGui::End();
+		}
+		else
+		{
+			timeline.updatePlayback(context);
+		}
 
 		ImGuiWindowFlags previewWindowFlags =
 			ImGuiWindowFlags_NoCollapse |
 			ImGuiWindowFlags_NoScrollbar |
 			ImGuiWindowFlags_NoScrollWithMouse;
 
-		ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+		const size_t previewPanelIndex = static_cast<size_t>(EditorPanel::ScorePreview);
 		if (isFullScreenPreview())
 		{
+			if (dockId != 0)
+				ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+
 			ImGuiViewport* viewport = ImGui::GetMainViewport();
 			ImGui::SetNextWindowPos(viewport->WorkPos);
 			ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -227,24 +264,52 @@ namespace MikuMikuWorld
 
 			ImGui::Begin(IMGUI_TITLE(ICON_FA_OBJECT_GROUP, "score_preview_full"), NULL, previewWindowFlags);
 			ImGui::PopStyleVar(2);
+
+			preview.update(context, renderer.get());
+			preview.updateUI(timeline, context);
+			ImGui::End();
+		}
+		else if (panelsOpen[previewPanelIndex])
+		{
+			if (dockId != 0)
+				ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+			if (panelsFocusRequested[previewPanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[previewPanelIndex] = false;
+			}
+
+			ImGui::Begin(IMGUI_TITLE(ICON_FA_OBJECT_GROUP, "score_preview"), &panelsOpen[previewPanelIndex], previewWindowFlags);
+			preview.update(context, renderer.get());
+			preview.updateUI(timeline, context);
+			ImGui::End();
 		}
 		else
 		{
-			ImGui::Begin(IMGUI_TITLE(ICON_FA_OBJECT_GROUP, "score_preview"), NULL, previewWindowFlags);
+			preview.updateHidden(context, renderer.get());
 		}
 
-		preview.update(context, renderer.get());
-		preview.updateUI(timeline, context);
-		ImGui::End();
-
-		ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+		const size_t browsePanelIndex = static_cast<size_t>(EditorPanel::PjskMoe);
 		if (pjskMoeWindow.consumeFocusRequest())
-			ImGui::SetNextWindowFocus();
-		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_GLOBE, "pjsk_moe"), NULL, ImGuiWindowFlags_Static))
-			pjskMoeWindow.update(*this);
-		ImGui::End();
+			openPanel(EditorPanel::PjskMoe);
 
-		if (pjskMoeWindow.consumeFocusTimeline()) ImGui::SetWindowFocus("###notes_timeline");
+		if (panelsOpen[browsePanelIndex])
+		{
+			if (dockId != 0)
+				ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+			if (panelsFocusRequested[browsePanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[browsePanelIndex] = false;
+			}
+
+			if (ImGui::Begin(IMGUI_TITLE(ICON_FA_GLOBE, "pjsk_moe"), &panelsOpen[browsePanelIndex], ImGuiWindowFlags_Static))
+				pjskMoeWindow.update(*this);
+			ImGui::End();
+		}
+
+		if (pjskMoeWindow.consumeFocusTimeline())
+			openPanel(EditorPanel::NotesTimeline);
 
 		if (config.debugEnabled)
 		{
@@ -252,30 +317,65 @@ namespace MikuMikuWorld
 			debugEffectView.update(renderer.get());
 		}
 
-		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_ALIGN_LEFT, "chart_properties"), NULL, ImGuiWindowFlags_Static))
+		const size_t propertiesPanelIndex = static_cast<size_t>(EditorPanel::ChartProperties);
+		if (panelsOpen[propertiesPanelIndex])
 		{
-			propertiesWindow.update(context);
-		}
-		ImGui::End();
+			if (panelsFocusRequested[propertiesPanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[propertiesPanelIndex] = false;
+			}
 
-		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_WRENCH, "options"), NULL, ImGuiWindowFlags_Static))
-		{
-			optionsWindow.update(context, edit, timeline.getMode());
+			if (ImGui::Begin(IMGUI_TITLE(ICON_FA_ALIGN_LEFT, "chart_properties"), &panelsOpen[propertiesPanelIndex], ImGuiWindowFlags_Static))
+			{
+				propertiesWindow.update(context);
+			}
+			ImGui::End();
 		}
-		ImGui::End();
 
-		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_DRAFTING_COMPASS, "presets"), NULL, ImGuiWindowFlags_Static))
+		const size_t optionsPanelIndex = static_cast<size_t>(EditorPanel::Options);
+		if (panelsOpen[optionsPanelIndex])
 		{
-			presetsWindow.update(context, presetManager);
-		}
-		ImGui::End();
+			if (panelsFocusRequested[optionsPanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[optionsPanelIndex] = false;
+			}
 
-		ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
-		if (ImGui::Begin(IMGUI_TITLE(ICON_FA_CLIPBOARD_LIST, "issues"), NULL, ImGuiWindowFlags_Static))
-		{
-			issuesWindow.update(context, timeline);
+			if (ImGui::Begin(IMGUI_TITLE(ICON_FA_WRENCH, "options"), &panelsOpen[optionsPanelIndex], ImGuiWindowFlags_Static))
+			{
+				optionsWindow.update(context, edit, timeline.getMode());
+			}
+			ImGui::End();
 		}
-		ImGui::End();
+
+		const size_t presetsPanelIndex = static_cast<size_t>(EditorPanel::Presets);
+		if (panelsOpen[presetsPanelIndex])
+		{
+			if (panelsFocusRequested[presetsPanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[presetsPanelIndex] = false;
+			}
+
+			presetsWindow.update(context, presetManager, &panelsOpen[presetsPanelIndex]);
+		}
+
+		const size_t issuesPanelIndex = static_cast<size_t>(EditorPanel::Issues);
+		if (panelsOpen[issuesPanelIndex])
+		{
+			if (dockId != 0)
+				ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+			if (panelsFocusRequested[issuesPanelIndex])
+			{
+				ImGui::SetNextWindowFocus();
+				panelsFocusRequested[issuesPanelIndex] = false;
+			}
+
+			issuesWindow.update(context, timeline, &panelsOpen[issuesPanelIndex]);
+			if (issuesWindow.consumeTimelineFocusRequest())
+				openPanel(EditorPanel::NotesTimeline);
+		}
 
 #ifdef _DEBUG
 		if (showImGuiDemoWindow)
@@ -286,7 +386,8 @@ namespace MikuMikuWorld
 
 		if (focusTimelineOnStartup)
 		{
-			ImGui::SetWindowFocus("###notes_timeline");
+			if (panelsOpen[static_cast<size_t>(EditorPanel::NotesTimeline)])
+				ImGui::SetWindowFocus("###notes_timeline");
 			focusTimelineOnStartup = false;
 		}
 	}
@@ -685,6 +786,8 @@ namespace MikuMikuWorld
 			ImGui::EndMenu();
 		}
 
+		drawPanelsMenu();
+
 		if (ImGui::BeginMenu(getString("help")))
 		{
 			if (ImGui::MenuItem(getString("help"), ToShortcutString(config.input.openHelp)))
@@ -705,6 +808,52 @@ namespace MikuMikuWorld
 
 		ImGui::PopStyleVar();
 		ImGui::EndMainMenuBar();
+	}
+
+	void ScoreEditor::openPanel(EditorPanel panel)
+	{
+		const size_t index = static_cast<size_t>(panel);
+		panelsOpen[index] = true;
+		panelsFocusRequested[index] = true;
+	}
+
+	void ScoreEditor::drawPanelsMenu()
+	{
+		if (!ImGui::BeginMenu(getString("panels")))
+			return;
+
+		struct PanelMenuItem
+		{
+			EditorPanel panel;
+			const char* icon;
+			const char* label;
+		};
+
+		static constexpr PanelMenuItem items[] =
+		{
+			{ EditorPanel::NotesTimeline, ICON_FA_MUSIC, "notes_timeline" },
+			{ EditorPanel::ScorePreview, ICON_FA_OBJECT_GROUP, "score_preview" },
+			{ EditorPanel::PjskMoe, ICON_FA_GLOBE, "pjsk_moe" },
+			{ EditorPanel::ChartProperties, ICON_FA_ALIGN_LEFT, "chart_properties" },
+			{ EditorPanel::Options, ICON_FA_WRENCH, "options" },
+			{ EditorPanel::Presets, ICON_FA_DRAFTING_COMPASS, "presets" },
+			{ EditorPanel::Issues, ICON_FA_CLIPBOARD_LIST, "issues" }
+		};
+
+		for (const PanelMenuItem& item : items)
+		{
+			const size_t index = static_cast<size_t>(item.panel);
+			const std::string label = IO::concat(item.icon, " ", getString(item.label));
+			if (ImGui::MenuItem(label.c_str(), nullptr, panelsOpen[index]))
+			{
+				if (panelsOpen[index])
+					panelsOpen[index] = false;
+				else
+					openPanel(item.panel);
+			}
+		}
+
+		ImGui::EndMenu();
 	}
 
 	void ScoreEditor::drawToolbar()
