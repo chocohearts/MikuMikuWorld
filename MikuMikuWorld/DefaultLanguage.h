@@ -213,7 +213,6 @@ namespace MikuMikuWorld
 		{"metadata", "Metadata"},
 		{"title", "Title"},
 		{"designer", "Designer"},
-		{"artist", "Artist"},
 		{"composer", "Composer"},
 		{"arranger", "Arranger"},
 		{"lyricist", "Lyricist"},
