@@ -1131,9 +1131,13 @@ namespace MikuMikuWorld
 			ImGui::SameLine();
 			ImGui::TextDisabled("%s", getString("lane_divisions"));
 			ImGui::SameLine();
-			ImGui::SetNextItemWidth(60);
-			ImGui::InputInt("##lane_division", &laneDivision, 1, 4);
-			laneDivision = std::clamp(laneDivision, MIN_LANE_DIVISIONS, MAX_LANE_DIVISIONS);
+			ImGui::SetNextItemWidth(70);
+			int laneCount = laneDivision * NUM_LANES;
+			if (ImGui::InputInt("##lane_division", &laneCount, NUM_LANES, NUM_LANES * 4))
+			{
+				laneCount = std::clamp(laneCount, MIN_LANE_COUNT, MAX_LANE_COUNT);
+				laneDivision = std::clamp(static_cast<int>(std::lround(static_cast<float>(laneCount) / NUM_LANES)), MIN_LANE_DIVISIONS, MAX_LANE_DIVISIONS);
+			}
 			UI::tooltip(getString("lane_divisions"));
 
 			static int gotoMeasure = 0;
@@ -1944,21 +1948,21 @@ namespace MikuMikuWorld
 				}
 			}
 
-			diff = static_cast<float>(hoverTick - grabTick);
-			if (abs(diff) > 0)
+			const int tickDiff = hoverTick - grabTick;
+			if (tickDiff != 0)
 			{
 				isMovingNote = true;
 				ctrlMousePos.y = mousePos.y;
 
 				bool canMove = !std::any_of(context.selectedNotes.begin(), context.selectedNotes.end(),
-					[&context, diff](int id) { return context.score.notes.at(id).tick + diff < 0; });
+					[&context, tickDiff](int id) { return context.score.notes.at(id).tick + tickDiff < 0; });
 
 				if (canMove)
 				{
 					for (int id : context.selectedNotes)
 					{
 						Note& n = context.score.notes.at(id);
-						n.tick = std::max(n.tick + diff, 0);
+						n.tick = std::max(n.tick + tickDiff, 0);
 					}
 				}
 			}

@@ -14,7 +14,9 @@ namespace MikuMikuWorld
 	constexpr int MAX_LANE = 11;
 	constexpr int NUM_LANES = 12;
 	constexpr int MIN_LANE_DIVISIONS = 1;
-	constexpr int MAX_LANE_DIVISIONS = 16;
+	constexpr int MAX_LANE_COUNT = 1920;
+	constexpr int MAX_LANE_DIVISIONS = MAX_LANE_COUNT / NUM_LANES;
+	constexpr int MIN_LANE_COUNT = NUM_LANES;
 	constexpr float LANE_EPSILON = 0.0001f;
 
 	// Removes small floating point drift from lane and width values.
