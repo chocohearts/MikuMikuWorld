@@ -32,6 +32,25 @@ namespace MikuMikuWorld
 		return lerp(start, end, 1 - (1 - ratio) * (1 - ratio));
 	}
 
+	float easeInOut(float start, float end, float ratio)
+	{
+		if (ratio < 0.5f)
+			return easeIn(start, midpoint(start, end), ratio * 2.0f);
+		return easeOut(midpoint(start, end), end, ratio * 2.0f - 1.0f);
+	}
+
+	float easeOutIn(float start, float end, float ratio)
+	{
+		if (ratio < 0.5f)
+			return easeOut(start, midpoint(start, end), ratio * 2.0f);
+		return easeIn(midpoint(start, end), end, ratio * 2.0f - 1.0f);
+	}
+
+	float easeNone(float start, float, float)
+	{
+		return start;
+	}
+
 	float midpoint(float x1, float x2)
 	{
 		return (x1 + x2) * 0.5f;
@@ -50,6 +69,12 @@ namespace MikuMikuWorld
 			return easeIn;
 		case EaseType::EaseOut:
 			return easeOut;
+		case EaseType::EaseInOut:
+			return easeInOut;
+		case EaseType::EaseOutIn:
+			return easeOutIn;
+		case EaseType::EaseNone:
+			return easeNone;
 		default:
 			break;
 		}

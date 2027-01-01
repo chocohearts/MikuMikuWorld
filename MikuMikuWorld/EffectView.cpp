@@ -396,7 +396,9 @@ namespace MikuMikuWorld::Effect
 		}
 
 		EffectPool& pool = effectPools[effect];
-		for (int i = note.lane; i < note.lane + note.width; i++)
+		const int laneStart = std::max(0, static_cast<int>(std::floor(note.lane)));
+		const int laneEnd = std::min(NUM_LANES, static_cast<int>(std::ceil(note.lane + note.width)));
+		for (int i = laneStart; i < laneEnd; i++)
 		{
 			ParticleController& controller = pool.getNext();
 			controller.worldOffset.position = DirectX::XMVectorSetX(controller.worldOffset.position, getEffectXPos(i, 1, config.pvMirrorScore));
@@ -407,7 +409,9 @@ namespace MikuMikuWorld::Effect
 	void EffectView::addLaneEffect(EffectType effect, const Note& note, const ScoreContext& context, float time)
 	{
 		EffectPool& pool = effectPools[effect];
-		for (int i = note.lane; i < note.lane + note.width; i++)
+		const int laneStart = std::max(0, static_cast<int>(std::floor(note.lane)));
+		const int laneEnd = std::min(static_cast<int>(pool.pool.size()), static_cast<int>(std::ceil(note.lane + note.width)));
+		for (int i = laneStart; i < laneEnd; i++)
 		{
 			ParticleController& controller = pool.pool[i];
 			controller.worldOffset.position = DirectX::XMVectorSetX(controller.worldOffset.position, getEffectXPos(i, 1, config.pvMirrorScore));

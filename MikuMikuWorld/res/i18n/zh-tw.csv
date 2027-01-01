@@ -189,6 +189,9 @@ skip, 跳過
 linear, 線性
 ease_in, 前緩動
 ease_out, 後緩動
+ease_in_out, 緩入緩出
+ease_out_in, 緩出緩入
+ease_none, 無緩動
 delete, 刪除
 copy, 複製
 cut, 剪下
@@ -237,6 +240,7 @@ total, 合計
 combo, Combo
 goto_measure, 前往小節
 division, 分割
+lane_divisions, 軌道分割
 division_suffix, 分割音符
 custom, 自訂
 custom_division, 自訂分割
@@ -420,12 +424,12 @@ issue_music_id_empty, 未設定樂曲 ID
 issue_music_id_empty_detail, .json 匯出會寫入 MusicId。請在譜面屬性中設定。
 issue_note_tick_negative, 音符位於 Tick 0 之前
 issue_note_tick_negative_detail, 音符必須放在 Tick 0 或之後。
-issue_note_lane_out_of_range, 音符軌道 %d 超出軌道 1-12
+issue_note_lane_out_of_range, 音符軌道 %g 超出軌道 1-12
 issue_note_lane_out_of_range_detail, 請把音符移到遊玩區域內。軌道編號為 1 到 12。
-issue_note_width_out_of_range, 音符寬度 %d 超出 1-12
+issue_note_width_out_of_range, 音符寬度 %g 超出 1-12
 issue_note_width_out_of_range_detail, 音符寬度必須在 1 到 12 個軌道之間。
 issue_note_out_of_bounds, 音符超出軌道 12
-issue_note_out_of_bounds_detail, 音符覆蓋軌道 %d-%d。請向左移動或縮小寬度。
+issue_note_out_of_bounds_detail, 音符覆蓋軌道 %g-%g。請向左移動或縮小寬度。
 issue_note_invalid_speed_ratio, 音符速度倍率無效
 issue_note_invalid_speed_ratio_detail, 音符速度倍率必須是大於 0 的有限數值。
 issue_notes_overlap, SUS 不支援在 Tick %d 的軌道 %d-%d 上重疊音符
@@ -494,10 +498,16 @@ issue_sus_too_many_bpms, SUS 的 BPM 種類過多
 issue_sus_too_many_bpms_detail, SUS 最多能儲存 %d 種 BPM。目前譜面有 %d 種。
 issue_sus_judge_not_exported, 判定類型變更不會匯出到 SUS
 issue_sus_judge_not_exported_detail, SUS 沒有判定類型變更欄位，匯出時會遺失。
+issue_sus_ease_not_exported, 緩動類型不會匯出到 SUS
+issue_sus_ease_not_exported_detail, SUS 只支援線性、緩入和緩出。該長按片段會以線性匯出。
 issue_json_skill_not_exported, 技能觸發不會匯出到 .json
 issue_json_skill_not_exported_detail, .json 沒有技能觸發欄位，匯出時會遺失。
 issue_json_fever_not_exported, FEVER 不會匯出到 .json
 issue_json_fever_not_exported_detail, .json 沒有 FEVER 欄位，匯出時會遺失 FEVER 範圍。
+issue_json_ease_not_exported, 緩動類型不會匯出到 .json
+issue_json_ease_not_exported_detail, .json 只支援線性、緩入和緩出。該長按片段會以線性匯出。
+issue_decimal_lane_not_exported, 小數音符軌道或寬度不會匯出
+issue_decimal_lane_not_exported_detail, 該格式僅支援整數軌道。小數軌道和寬度在匯出時會四捨五入。
 issue_leveldata_speed_ratio, 音符速度倍率不會匯出到 LevelData
 issue_leveldata_speed_ratio_detail, LevelData 沒有音符速度倍率欄位。匯出時音符保持普通速度。
 issue_leveldata_time_signature, 拍號不會匯出到 LevelData

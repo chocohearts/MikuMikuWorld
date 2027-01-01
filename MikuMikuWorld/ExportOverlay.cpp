@@ -457,7 +457,8 @@ namespace MikuMikuWorld
 			std::string designer = trimText(data.designer);
 			if (designer.empty())
 				designer = "-";
-			intro.description2 += std::string("\xE3\x80\x80") + tag + " " + designer;
+			// UTF-8: ideographic space, then the tag with a full-width colon like the song credits.
+			intro.description2 += std::string("\xE3\x80\x80") + tag + "\xEF\xBC\x9A" + designer;
 		}
 		intro.collaborationLabel = trimText(data.collaborationLabel);
 		intro.difficulty = normalizeDifficultyName(data.difficulty);

@@ -16,7 +16,7 @@ This is the `chocohearts` fork of MikuMikuWorld. It is based on [crash5band/Miku
 
 ### Chart editor
 
-- **Notes Timeline** with all Project SEKAI note types: Tap, Critical, Flick (Left / Up / Right), Trace, Hold, Guide, and Hold Mid steps (Normal, Hidden, Skip) with Linear, Ease In, and Ease Out.
+- **Notes Timeline** with all Project SEKAI note types: Tap, Critical, Flick (Left / Up / Right), Trace, Hold, Guide, and Hold Mid steps (Normal, Hidden, Skip) with Linear, Ease In, Ease Out, Ease In Out, Ease Out In, and Ease None.
 - **Note tools:** change note width, shrink notes, connect holds, split holds, flip, copy, cut, paste, flip paste, delete, and note speed ratio.
 - **Timeline events:** BPM, time signature, hi-speed change, SE volume change, skill trigger, and FEVER.
 - **Undo and redo** for every edit.

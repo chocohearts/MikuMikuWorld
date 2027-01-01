@@ -34,6 +34,16 @@ namespace MikuMikuWorld
 		return std::pair<int, int>(4, 4);
 	}
 
+	static int susNoteLane(const Note& note)
+	{
+		return static_cast<int>(std::lround(note.lane)) + 2;
+	}
+
+	static int susNoteWidth(const Note& note)
+	{
+		return std::max(1, static_cast<int>(std::lround(note.width)));
+	}
+
 	std::string SusSerializer::noteKey(const SUSNote& note)
 	{
 		return IO::formatString("%d-%d", note.tick, note.lane);
@@ -41,7 +51,7 @@ namespace MikuMikuWorld
 
 	std::string SusSerializer::noteKey(const Note& note)
 	{
-		return IO::formatString("%d-%d", note.tick, note.lane);
+		return IO::formatString("%d-%d", note.tick, static_cast<int>(std::lround(note.lane)) + 2);
 	}
 
 	Score SusSerializer::susToScore(const SUS& sus)
@@ -304,7 +314,7 @@ namespace MikuMikuWorld
 							n.parentID = startID;
 
 							if (n.friction)
-								printf("Note at %d-%d is friction", n.tick, n.lane);
+								printf("Note at %d-%g is friction", n.tick, n.lane);
 
 							HoldStepType type = note.type == 3 ? HoldStepType::Normal : HoldStepType::Hidden;
 							if (stepIgnore.find(key) != stepIgnore.end())
@@ -375,6 +385,11 @@ namespace MikuMikuWorld
 	SUS SusSerializer::scoreToSus(const Score& score)
 	{
 		constexpr std::array<int, static_cast<int>(FlickType::FlickTypeCount)> flickToType{ 0, 1, 3, 4 };
+		// SUS only supports Linear, Ease In and Ease Out. Other curves export as Linear.
+		auto toSusEase = [](EaseType ease)
+		{
+			return ease == EaseType::EaseIn || ease == EaseType::EaseOut ? ease : EaseType::Linear;
+		};
 
 		std::vector<SUSNote> taps, directionals;
 		std::vector<std::vector<SUSNote>> slides;
@@ -395,10 +410,10 @@ namespace MikuMikuWorld
 					type++;
 					criticalKeys.insert(noteKey(note));
 				}
-				taps.push_back(SUSNote{ note.tick, note.lane + 2, note.width, type, getEffectiveSpeedRatio(note, score) });
+				taps.push_back(SUSNote{ note.tick, susNoteLane(note), susNoteWidth(note), type, getEffectiveSpeedRatio(note, score) });
 
 				if (note.isFlick())
-					directionals.push_back(SUSNote{ note.tick, note.lane + 2, note.width, flickToType[static_cast<int>(note.flick)], getEffectiveSpeedRatio(note, score) });
+					directionals.push_back(SUSNote{ note.tick, susNoteLane(note), susNoteWidth(note), flickToType[static_cast<int>(note.flick)], getEffectiveSpeedRatio(note, score) });
 			}
 		}
 
@@ -427,16 +442,17 @@ namespace MikuMikuWorld
 			const Note& start = score.notes.at(hold.start.ID);
 			const float holdSpeedRatio = getEffectiveSpeedRatio(start, score);
 
-			slide.push_back(SUSNote{ start.tick, start.lane + 2, start.width, 1, holdSpeedRatio });
+			slide.push_back(SUSNote{ start.tick, susNoteLane(start), susNoteWidth(start), 1, holdSpeedRatio });
 
-			bool hasEase = hold.start.ease != EaseType::Linear;
+			const EaseType startEase = toSusEase(hold.start.ease);
+			bool hasEase = startEase != EaseType::Linear;
 			bool invisibleTapPoint =
 				hold.startType == HoldNoteType::Hidden ||
 				hold.startType != HoldNoteType::Normal && hasEase ||
 				hold.startType != HoldNoteType::Normal && start.critical;
 
 			if (hasEase)
-				directionals.push_back(SUSNote{ start.tick, start.lane + 2, start.width, hold.start.ease == EaseType::EaseIn ? 2 : 6, holdSpeedRatio });
+				directionals.push_back(SUSNote{ start.tick, susNoteLane(start), susNoteWidth(start), startEase == EaseType::EaseIn ? 2 : 6, holdSpeedRatio });
 
 			bool guideAlreadyOnCritical = hold.isGuide() && criticalKeys.find(noteKey(start)) != criticalKeys.end();
 
@@ -449,37 +465,41 @@ namespace MikuMikuWorld
 			}
 
 			if (type > 1 && !((type == 7 || type == 8) && guideAlreadyOnCritical))
-				taps.push_back({ start.tick, start.lane + 2, start.width, type, holdSpeedRatio });
+				taps.push_back({ start.tick, susNoteLane(start), susNoteWidth(start), type, holdSpeedRatio });
 
 			for (const auto& step : hold.steps)
 			{
 				const Note& midNote = score.notes.at(step.ID);
 
-				slide.push_back(SUSNote{ midNote.tick, midNote.lane + 2, midNote.width, step.type == HoldStepType::Hidden ? 5 : 3, holdSpeedRatio });
+				slide.push_back(SUSNote{ midNote.tick, susNoteLane(midNote), susNoteWidth(midNote), step.type == HoldStepType::Hidden ? 5 : 3, holdSpeedRatio });
 				if (step.type == HoldStepType::Skip)
 				{
-					taps.push_back(SUSNote{ midNote.tick, midNote.lane + 2, midNote.width, 3, holdSpeedRatio });
+					taps.push_back(SUSNote{ midNote.tick, susNoteLane(midNote), susNoteWidth(midNote), 3, holdSpeedRatio });
 				}
-				else if (step.ease != EaseType::Linear)
+				else
 				{
-					int stepTapType = hold.isGuide() ? start.critical ? 8 : 7 : 1;
-					taps.push_back(SUSNote{ midNote.tick, midNote.lane + 2, midNote.width, stepTapType, holdSpeedRatio });
-					directionals.push_back(SUSNote{ midNote.tick, midNote.lane + 2, midNote.width, step.ease == EaseType::EaseIn ? 2 : 6, holdSpeedRatio });
+					const EaseType stepEase = toSusEase(step.ease);
+					if (stepEase != EaseType::Linear)
+					{
+						int stepTapType = hold.isGuide() ? start.critical ? 8 : 7 : 1;
+						taps.push_back(SUSNote{ midNote.tick, susNoteLane(midNote), susNoteWidth(midNote), stepTapType, holdSpeedRatio });
+						directionals.push_back(SUSNote{ midNote.tick, susNoteLane(midNote), susNoteWidth(midNote), stepEase == EaseType::EaseIn ? 2 : 6, holdSpeedRatio });
+					}
 				}
 			}
 
 			const Note& end = score.notes.at(hold.end);
 
-			slide.push_back(SUSNote{ end.tick, end.lane + 2, end.width, 2, holdSpeedRatio });
+			slide.push_back(SUSNote{ end.tick, susNoteLane(end), susNoteWidth(end), 2, holdSpeedRatio });
 
 			// Hidden and guide slides do not have flicks
 			if (end.isFlick() && hold.endType == HoldNoteType::Normal)
 			{
-				directionals.push_back(SUSNote{ end.tick, end.lane + 2, end.width, flickToType[static_cast<int>(end.flick)], holdSpeedRatio });
+				directionals.push_back(SUSNote{ end.tick, susNoteLane(end), susNoteWidth(end), flickToType[static_cast<int>(end.flick)], holdSpeedRatio });
 
 				// Critical friction notes use type 6 not 2
 				if (end.critical && !start.critical && !end.friction)
-					taps.push_back(SUSNote{ end.tick, end.lane + 2, end.width, 2, holdSpeedRatio });
+					taps.push_back(SUSNote{ end.tick, susNoteLane(end), susNoteWidth(end), 2, holdSpeedRatio });
 			}
 
 			int endType = hold.endType == HoldNoteType::Hidden ? 7 : end.friction ? 5 : 1;
@@ -490,7 +510,7 @@ namespace MikuMikuWorld
 			}
 
 			if (endType != 1 && endType != 2)
-				taps.push_back(SUSNote{ end.tick, end.lane + 2, end.width, endType, holdSpeedRatio });
+				taps.push_back(SUSNote{ end.tick, susNoteLane(end), susNoteWidth(end), endType, holdSpeedRatio });
 
 			if (hold.isGuide())
 			{

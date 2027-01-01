@@ -32,6 +32,7 @@ namespace MikuMikuWorld
 		Effect::DebugEffectView debugEffectView{};
 
 		bool showImGuiDemoWindow{false};
+		bool focusTimelineOnStartup{true};
 
 		std::future<void> loadMusicFuture{};
 		std::future<void> loadPresetsFuture{};

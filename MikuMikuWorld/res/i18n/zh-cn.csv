@@ -189,6 +189,9 @@ skip, 跳过
 linear, 线性
 ease_in, 缓入
 ease_out, 缓出
+ease_in_out, 缓入缓出
+ease_out_in, 缓出缓入
+ease_none, 无缓动
 delete, 删除
 copy, 复制
 cut, 剪切
@@ -237,6 +240,7 @@ total, 合计
 combo, Combo
 goto_measure, 前往小节
 division, 分割
+lane_divisions, 轨道分割
 division_suffix, 分音符
 custom, 自定义
 custom_division, 自定义分割
@@ -420,12 +424,12 @@ issue_music_id_empty, 未设置乐曲 ID
 issue_music_id_empty_detail, .json 导出会写入 MusicId。请在谱面属性中设置。
 issue_note_tick_negative, 音符位于 Tick 0 之前
 issue_note_tick_negative_detail, 音符必须放在 Tick 0 或之后。
-issue_note_lane_out_of_range, 音符轨道 %d 超出轨道 1-12
+issue_note_lane_out_of_range, 音符轨道 %g 超出轨道 1-12
 issue_note_lane_out_of_range_detail, 请把音符移到游玩区域内。轨道编号为 1 到 12。
-issue_note_width_out_of_range, 音符宽度 %d 超出 1-12
+issue_note_width_out_of_range, 音符宽度 %g 超出 1-12
 issue_note_width_out_of_range_detail, 音符宽度必须在 1 到 12 个轨道之间。
 issue_note_out_of_bounds, 音符超出轨道 12
-issue_note_out_of_bounds_detail, 音符覆盖轨道 %d-%d。请向左移动或减小宽度。
+issue_note_out_of_bounds_detail, 音符覆盖轨道 %g-%g。请向左移动或减小宽度。
 issue_note_invalid_speed_ratio, 音符速度倍率无效
 issue_note_invalid_speed_ratio_detail, 音符速度倍率必须是大于 0 的有限数值。
 issue_notes_overlap, SUS 不支持在 Tick %d 的轨道 %d-%d 上重叠音符
@@ -494,10 +498,16 @@ issue_sus_too_many_bpms, SUS 的 BPM 种类过多
 issue_sus_too_many_bpms_detail, SUS 最多能保存 %d 种 BPM。当前谱面有 %d 种。
 issue_sus_judge_not_exported, 判定类型变更不会导出到 SUS
 issue_sus_judge_not_exported_detail, SUS 没有判定类型变更字段，导出时会丢失。
+issue_sus_ease_not_exported, 缓动类型不会导出到 SUS
+issue_sus_ease_not_exported_detail, SUS 只支持线性、缓入和缓出。该长按片段会以线性导出。
 issue_json_skill_not_exported, 技能触发不会导出到 .json
 issue_json_skill_not_exported_detail, .json 没有技能触发字段，导出时会丢失。
 issue_json_fever_not_exported, FEVER 不会导出到 .json
 issue_json_fever_not_exported_detail, .json 没有 FEVER 字段，导出时会丢失 FEVER 范围。
+issue_json_ease_not_exported, 缓动类型不会导出到 .json
+issue_json_ease_not_exported_detail, .json 只支持线性、缓入和缓出。该长按片段会以线性导出。
+issue_decimal_lane_not_exported, 小数音符轨道或宽度不会导出
+issue_decimal_lane_not_exported_detail, 该格式仅支持整数轨道。小数轨道和宽度在导出时会四舍五入。
 issue_leveldata_speed_ratio, 音符速度倍率不会导出到 LevelData
 issue_leveldata_speed_ratio_detail, LevelData 没有音符速度倍率字段。导出时音符保持普通速度。
 issue_leveldata_time_signature, 拍号不会导出到 LevelData

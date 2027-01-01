@@ -297,7 +297,7 @@ namespace MikuMikuWorld
 				continue;
 			
 			Note& note = score.notes.at(id);
-			note.lane = MAX_LANE - note.lane - note.width + 1;
+			note.lane = normalizeLaneValue(static_cast<float>(NUM_LANES) - note.lane - note.width);
 
 			if (note.flick == FlickType::Left)
 				note.flick = FlickType::Right;
@@ -421,7 +421,7 @@ namespace MikuMikuWorld
 		{
 			for (auto& [_, note] : pasteData.notes)
 			{
-				note.lane = MAX_LANE - note.lane - note.width + 1;
+				note.lane = normalizeLaneValue(static_cast<float>(NUM_LANES) - note.lane - note.width);
 
 				if (note.flick == FlickType::Left)
 					note.flick = FlickType::Right;
@@ -434,24 +434,24 @@ namespace MikuMikuWorld
 		if (pasteData.pasting)
 		{
 			// find the lane in which the cursor is in the middle of pasted notes
-			int left = MAX_LANE;
-			int right = MIN_LANE;
-			int leftmostLane = MAX_LANE;
-			int rightmostLane = MIN_LANE;
+			float left = static_cast<float>(NUM_LANES);
+			float right = static_cast<float>(MIN_LANE);
+			float leftmostLane = static_cast<float>(NUM_LANES);
+			float rightmostLane = static_cast<float>(MIN_LANE);
 			int minTick = std::numeric_limits<int>::max();
 			for (const auto& [_, note] : pasteData.notes)
 			{
 				leftmostLane = std::min(leftmostLane, note.lane);
-				rightmostLane = std::max(rightmostLane, note.lane + note.width - 1);
+				rightmostLane = std::max(rightmostLane, note.lane + note.width);
 				left = std::min(left, note.lane + note.width);
 				right = std::max(right, note.lane);
 				minTick = std::min(minTick, note.tick);
 			}
 
 			pasteData.minTick = std::abs(minTick);
-			pasteData.minLaneOffset = MIN_LANE - leftmostLane;
-			pasteData.maxLaneOffset = MAX_LANE - rightmostLane;
-			pasteData.midLane = (left + right) / 2;
+			pasteData.minLaneOffset = static_cast<float>(MIN_LANE) - leftmostLane;
+			pasteData.maxLaneOffset = static_cast<float>(NUM_LANES) - rightmostLane;
+			pasteData.midLane = (left + right) / 2.0f;
 		}
 	}
 
@@ -466,7 +466,8 @@ namespace MikuMikuWorld
 			if (note.parentID != -1)
 				note.parentID += nextID;
 
-			note.lane += pasteData.offsetLane;
+			note.lane = std::clamp(normalizeLaneValue(note.lane + pasteData.offsetLane),
+				static_cast<float>(MIN_LANE), maxNoteLane(note.width));
 			note.tick += pasteData.offsetTicks;
 			score.notes[note.ID] = note;
 		}

@@ -1,0 +1,241 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\AggregateNotesFilter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Application.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ApplicationConfiguration.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Audio\AudioManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Audio\Sound.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Background.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\BinaryReader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\BinaryWriter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Clipboard.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\CustomScoreJsonSerializer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\DebugEffectView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\EffectView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ExportOverlay.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\FeverOverlay.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\File.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\HistoryManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\IO.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_demo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_draw.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_impl_glfw.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_impl_opengl3.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_stdlib.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_tables.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGui\imgui_widgets.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ImGuiManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\InputBinding.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Jacket.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Language.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Localization.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Math.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\MinMax.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\MusicVideo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\NativeScoreSerializer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Note.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\NoteSkin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\NotesFilter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\NotesPreset.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\OpenGlLoader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Particle.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\PjskMoeApi.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\PjskMoeWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\PreviewData.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\PreviewEngine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\PreviewExporter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Rendering\Camera.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Rendering\Framebuffer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Rendering\Renderer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Rendering\Shader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Rendering\Texture.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ResourceManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Score.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreContext.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreEditor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreEditorTimeline.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreEditorWindows.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreIssues.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreIssuesWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScorePreview.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreSerializeWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreSerializer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\ScoreStats.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Sonolus.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\SonolusSerializer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Stopwatch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\SusExporter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\SusParser.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\SusSerializer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Tempo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\UI.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\Utilities.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\VideoDecoder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\jsonIO.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\MikuMikuWorld\main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\Depends\glad\src\glad.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\Depends\stb_vorbis\stb_vorbis.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\choco\Downloads\github_projects\MikuMikuWorld\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{9D601F5C-42D3-352B-87E7-BE3A1B986D36}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

@@ -4,14 +4,34 @@
 #include <string>
 #include <string_view>
 #include <array>
+#include <cmath>
 
 namespace MikuMikuWorld
 {
-	constexpr int MIN_NOTE_WIDTH = 1;
-	constexpr int MAX_NOTE_WIDTH = 12;
+	constexpr float MIN_NOTE_WIDTH = 1.0f;
+	constexpr float MAX_NOTE_WIDTH = 12.0f;
 	constexpr int MIN_LANE = 0;
 	constexpr int MAX_LANE = 11;
 	constexpr int NUM_LANES = 12;
+	constexpr int MIN_LANE_DIVISIONS = 1;
+	constexpr int MAX_LANE_DIVISIONS = 16;
+	constexpr float LANE_EPSILON = 0.0001f;
+
+	// Removes small floating point drift from lane and width values.
+	inline float normalizeLaneValue(float value)
+	{
+		return std::round(value * 10000.0f) / 10000.0f;
+	}
+
+	inline bool isWholeLaneValue(float value)
+	{
+		return std::abs(value - std::round(value)) <= LANE_EPSILON;
+	}
+
+	inline float maxNoteLane(float width)
+	{
+		return static_cast<float>(NUM_LANES) - width;
+	}
 
 	constexpr const char* SE_PERFECT			= "se_live_perfect";
 	constexpr const char* SE_FLICK				= "se_live_flick";
@@ -67,15 +87,15 @@ namespace MikuMikuWorld
 		int ID;
 		int parentID;
 		int tick;
-		int lane;
-		int width;
+		float lane;
+		float width;
 		float speedRatio{ 1.0f };
 		bool critical{ false };
 		bool friction{ false };
 		FlickType flick{ FlickType::None };
 
 		explicit Note(NoteType _type);
-		explicit Note(NoteType _type, int tick, int lane, int width);
+		explicit Note(NoteType _type, int tick, float lane, float width);
 		Note();
 
 		constexpr NoteType getType() const { return type; }
@@ -114,6 +134,9 @@ namespace MikuMikuWorld
 
 
 	struct Score;
+
+	// Anchor notes are hidden or guide hold endpoints and hidden hold steps.
+	bool isAnchorNote(const Score& score, const Note& note);
 
 	void resetNextID();
 

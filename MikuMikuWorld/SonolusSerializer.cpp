@@ -120,14 +120,14 @@ namespace MikuMikuWorld
 		return roundOff(static_cast<RealType>(ticks) / beatTicks);
 	}
 
-	SonolusEngine::RealType SonolusEngine::widthToSize(int width)
+	SonolusEngine::RealType SonolusEngine::widthToSize(float width)
 	{
 		return static_cast<RealType>(width) / 2;
 	}
 
-	SonolusEngine::RealType SonolusEngine::toSonolusLane(int lane, int width)
+	SonolusEngine::RealType SonolusEngine::toSonolusLane(float lane, float width)
 	{
-		return (lane - 6) + (static_cast<RealType>(width) / 2);
+		return (static_cast<RealType>(lane) - 6) + (static_cast<RealType>(width) / 2);
 	}
 
 	float SonolusEngine::fromBgmOffset(double bgmOffset)
@@ -159,21 +159,21 @@ namespace MikuMikuWorld
 
 	int SonolusEngine::sizeToWidth(RealType size)
 	{
-		return size * 2;
+		return static_cast<int>(std::lround(size * 2));
 	}
 
-	int SonolusEngine::toNativeLane(RealType lane, RealType size)
+	float SonolusEngine::toNativeLane(RealType lane, RealType size)
 	{
-		return lane - size + 6;
+		return static_cast<float>(lane - size + 6);
 	}
 
 	bool SonolusEngine::isValidNoteState(const Note &note)
 	{
 		return note.tick >= 0
-			&& note.width >= MIN_NOTE_WIDTH
-			&& note.width <= MAX_NOTE_WIDTH
-			&& note.lane >= MIN_LANE
-			&& note.lane <= MAX_LANE;
+			&& note.width >= MIN_NOTE_WIDTH - LANE_EPSILON
+			&& note.width <= MAX_NOTE_WIDTH + LANE_EPSILON
+			&& note.lane >= static_cast<float>(MIN_LANE) - LANE_EPSILON
+			&& note.lane <= static_cast<float>(MAX_LANE) + LANE_EPSILON;
 	}
 
 	bool SonolusEngine::isValidHoldNotes(const std::vector<Note>& holdNotes)
@@ -333,8 +333,11 @@ namespace MikuMikuWorld
 					switch (easeNumeric)
 					{
 					default: case 1: easeFunc = lerp; break;
+					case 0: easeFunc = easeNone; break;
 					case 2: easeFunc = easeIn; break;
 					case 3: easeFunc = easeOut; break;
+					case 4: easeFunc = easeInOut; break;
+					case 5: easeFunc = easeOutIn; break;
 					}
 					attachEntity.data["lane"] = easeFunc(headLane, tailLane, ratio);
 					attachEntity.data["size"] = easeFunc(headSize, tailSize, ratio);
@@ -518,6 +521,12 @@ namespace MikuMikuWorld
 			return 2;
 		case EaseType::EaseOut:
 			return 3;
+		case EaseType::EaseInOut:
+			return 4;
+		case EaseType::EaseOutIn:
+			return 5;
+		case EaseType::EaseNone:
+			return 0;
 		default:
 			PRINT_DEBUG("Unknown EaseType");
 			return 0;

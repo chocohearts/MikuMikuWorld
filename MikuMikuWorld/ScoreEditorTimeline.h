@@ -34,12 +34,12 @@ namespace MikuMikuWorld
 	{
 	public:
 		int tick{};
-		int lane{};
-		int width{};
+		float lane{};
+		float width{};
 		StepDrawType type{};
 
 		StepDrawData() {}
-		StepDrawData(int _tick, int _lane, int _width, StepDrawType _type) :
+		StepDrawData(int _tick, float _lane, float _width, StepDrawType _type) :
 			tick{ _tick }, lane{ _lane }, width{ _width }, type{ _type }
 		{
 		}
@@ -105,14 +105,15 @@ namespace MikuMikuWorld
 		static constexpr float maxPlaybackSpeed = 1.00f;
 
 		float minNoteYDistance{};
-		int hoverLane{};
+		float hoverLane{};
 		int hoverTick{};
 		int hoveringNote{};
 		int holdingNote{};
-		int holdLane{};
+		float holdLane{};
 		int holdTick{};
 		int lastSelectedTick{};
 		int division = 8;
+		int laneDivision = 1;
 
 		bool mouseInTimeline{ false };
 		bool isHoveringNote{ false };
@@ -157,7 +158,8 @@ namespace MikuMikuWorld
 
 		struct NoteTransform
 		{
-			int tick{}, lane{}, width{};
+			int tick{};
+			float lane{}, width{};
 
 			static NoteTransform fromNote(const Note& note)
 			{
@@ -166,7 +168,7 @@ namespace MikuMikuWorld
 
 			bool isSame(const Note& note) const
 			{
-				return tick == note.tick && lane == note.lane && width == note.width;
+				return tick == note.tick && std::abs(lane - note.lane) <= LANE_EPSILON && std::abs(width - note.width) <= LANE_EPSILON;
 			}
 
 		} noteTransformOrigin;
@@ -200,15 +202,15 @@ namespace MikuMikuWorld
 		void drawWaveform(const ScoreContext& context);
 		void drawFeverLine(const Fever& fever);
 
-		void drawHoldCurve(const HoldNote& hold, const std::map<int, Note>& notes, Renderer* renderer, const Color& tint, const int offsetTick = 0, const int offsetLane = 0);
-		void drawHoldCurvePart(const Note& n1, const Note& n2, EaseType ease, bool isGuide, Renderer* renderer, const Color& tint, const int offsetTick = 0, const int offsetLane = 0);
-		void drawHoldNote(const std::map<int, Note>& notes, const HoldNote& note, Renderer* renderer, const Color& tint, const int offsetTicks = 0, const int offsetLane = 0);
+		void drawHoldCurve(const HoldNote& hold, const std::map<int, Note>& notes, Renderer* renderer, const Color& tint, const int offsetTick = 0, const float offsetLane = 0);
+		void drawHoldCurvePart(const Note& n1, const Note& n2, EaseType ease, bool isGuide, Renderer* renderer, const Color& tint, const int offsetTick = 0, const float offsetLane = 0);
+		void drawHoldNote(const std::map<int, Note>& notes, const HoldNote& note, Renderer* renderer, const Color& tint, const int offsetTicks = 0, const float offsetLane = 0);
 		void drawHoldMid(Note& note, HoldStepType type, Renderer* renderer, const Color& tint);
 		void drawOutline(const StepDrawData& data);
 		void drawQueuedSpeedRatioLabels();
-		void drawFlickArrow(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick = 0, const int offsetLane = 0);
-		void drawSpeedRatioLabel(const Note& note, const int offsetTick = 0, const int offsetLane = 0);
-		void drawNote(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick = 0, const int offsetLane = 0);
+		void drawFlickArrow(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick = 0, const float offsetLane = 0);
+		void drawSpeedRatioLabel(const Note& note, const int offsetTick = 0, const float offsetLane = 0);
+		void drawNote(const Note& note, Renderer* renderer, const Color& tint, const int offsetTick = 0, const float offsetLane = 0);
 		bool eventControl(int tick, ImU32 color, const char* txt, bool fromStart, bool enabled, bool selected = false);
 		bool noteControl(ScoreContext& context, const ImVec2& pos, const ImVec2& sz, const char* id, ImGuiMouseCursor cursor);
 		bool bpmControl(const Tempo& tempo);
@@ -277,9 +279,10 @@ namespace MikuMikuWorld
 		float tickToPosition(int tick) const;
 		float getNoteYPosFromTick(int tick) const;
 
-		int laneFromCenterPosition(int lane, int width) const;
-		int positionToLane(float pos) const;
+		float laneFromCenterPosition(float lane, float width) const;
+		float positionToLane(float pos) const;
 		float laneToPosition(float lane) const;
+		float snapLane(float lane) const;
 
 		constexpr inline float getTimelineStartX() const { return position.x + laneOffset; }
 		constexpr inline float getTimelineEndX() const { return getTimelineStartX() + (laneWidth * NUM_LANES); }
@@ -289,11 +292,13 @@ namespace MikuMikuWorld
 
 		constexpr inline int getDivision() const { return division; }
 		void setDivision(int div) { division = std::clamp(div, 4, 1920); }
+		constexpr inline int getLaneDivision() const { return laneDivision; }
+		void setLaneDivision(int div) { laneDivision = std::clamp(div, MIN_LANE_DIVISIONS, MAX_LANE_DIVISIONS); }
 
 		constexpr inline bool isMouseInTimeline() const { return mouseInTimeline; }
 		bool isNoteVisible(const Note& note, int offsetTicks = 0) const;
 
-		int findClosestHold(const ScoreContext& context, int lane, int tick);
+		int findClosestHold(const ScoreContext& context, float lane, int tick);
 		bool isMouseInHoldPath(const Note& n1, const Note& n2, EaseType ease, float x, float y);
 		constexpr inline bool isPlaying() const { return playing; }
 		void setPlaying(ScoreContext& context, bool state);
