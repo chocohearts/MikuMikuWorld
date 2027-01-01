@@ -387,7 +387,8 @@ namespace MikuMikuWorld
 			ImGui::EndMainMenuBar();
 		}
 
-		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+		const ImVec4 clearColor = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+		glClearColor(clearColor.x, clearColor.y, clearColor.z, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		imgui->draw(window);

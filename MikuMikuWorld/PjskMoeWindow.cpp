@@ -210,7 +210,7 @@ namespace MikuMikuWorld
 		ImGui::TextUnformatted(getString("pjsk_moe_server"));
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(80.0f);
-		if (ImGui::BeginCombo("##pjsk_moe_server", PjskMoe::SERVER_LABELS[serverIndex]))
+		if (UI::beginCombo("##pjsk_moe_server", PjskMoe::SERVER_LABELS[serverIndex]))
 		{
 			for (int i = 0; i < PjskMoe::SERVER_COUNT; ++i)
 			{
@@ -228,7 +228,7 @@ namespace MikuMikuWorld
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - refreshWidth - ImGui::GetStyle().ItemSpacing.x);
 		ImGui::InputTextWithHint("##pjsk_moe_search", getString("pjsk_moe_search"), &searchText);
 		ImGui::SameLine();
-		if (ImGui::Button(getString("pjsk_moe_refresh")))
+		if (UI::button(getString("pjsk_moe_refresh"), ImVec2(0, 0)))
 		{
 			serverCache.erase(server);
 			serverErrors.erase(server);
@@ -402,7 +402,7 @@ namespace MikuMikuWorld
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(-1.0f);
 		const std::string selectedVocalLabel = selectedVocal ? selectedVocal->getLabel() : std::string(getString("none"));
-		if (ImGui::BeginCombo("##pjsk_moe_vocal", selectedVocalLabel.c_str()))
+		if (UI::beginCombo("##pjsk_moe_vocal", selectedVocalLabel.c_str()))
 		{
 			for (const auto* vocal : vocals)
 			{
@@ -427,7 +427,7 @@ namespace MikuMikuWorld
 		ImGui::SetNextItemWidth(210.0f);
 		const PjskMoe::DifficultyInfo* selectedInfo = findDifficulty(difficulties, selectedDifficulty);
 		const std::string selectedLabel = selectedInfo ? difficultyLabel(*selectedInfo) : std::string(getString("none"));
-		if (ImGui::BeginCombo("##pjsk_moe_difficulty", selectedLabel.c_str()))
+		if (UI::beginCombo("##pjsk_moe_difficulty", selectedLabel.c_str()))
 		{
 			for (const auto* difficulty : difficulties)
 			{
@@ -446,7 +446,7 @@ namespace MikuMikuWorld
 		ImGui::SameLine();
 		const bool canImport = !importing && !loading && selectedInfo != nullptr;
 		ImGui::BeginDisabled(!canImport);
-		if (ImGui::Button(getString("pjsk_moe_import"), ImVec2(150.0f, 0.0f)))
+		if (UI::button(getString("pjsk_moe_import"), ImVec2(150.0f, 0.0f)))
 			startImport(server, *music, selectedVocal);
 		ImGui::EndDisabled();
 		ImGui::SameLine();

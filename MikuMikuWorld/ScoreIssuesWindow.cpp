@@ -12,9 +12,10 @@ namespace MikuMikuWorld
 {
 	namespace
 	{
-		constexpr ImVec4 issueErrorColor{ 0.95f, 0.35f, 0.35f, 1.0f };
-		constexpr ImVec4 issueWarningColor{ 0.95f, 0.68f, 0.20f, 1.0f };
-		constexpr ImVec4 issueNoteColor{ 0.35f, 0.62f, 0.95f, 1.0f };
+		// Severity colors from main.css: red (#ff2b2b), orange (#ffbb00) and blue (#00ccbb).
+		constexpr ImVec4 issueErrorColor{ 1.00f, 0.169f, 0.169f, 1.0f };
+		constexpr ImVec4 issueWarningColor{ 1.00f, 0.733f, 0.000f, 1.0f };
+		constexpr ImVec4 issueNoteColor{ 0.000f, 0.800f, 0.733f, 1.0f };
 
 		const char* severityIcon(IssueSeverity severity)
 		{
@@ -351,7 +352,7 @@ namespace MikuMikuWorld
 		const float currentEndX = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + style.ItemSpacing.x;
 		ImGui::SameLine(std::max(currentEndX, buttonsX));
 
-		if (ImGui::Button(detectLabel.c_str()))
+		if (UI::button(detectLabel.c_str()))
 		{
 			detectRequested = true;
 			autoDetectTimer = 0.0f;
@@ -360,7 +361,7 @@ namespace MikuMikuWorld
 		ImGui::SameLine();
 
 		drawSeverityButtonStyle(autoDetect);
-		if (ImGui::Button(autoLabel.c_str()))
+		if (UI::button(autoLabel.c_str(), ImVec2(0, 0)))
 		{
 			autoDetect = !autoDetect;
 			autoDetectTimer = 0.0f;
@@ -371,7 +372,7 @@ namespace MikuMikuWorld
 		UI::tooltip(getString("issues_auto_tip"));
 		ImGui::SameLine();
 
-		if (ImGui::Button(ICON_FA_COG))
+		if (UI::button(ICON_FA_COG, ImVec2(0, 0)))
 			ImGui::OpenPopup("##issues_settings");
 		UI::tooltip(getString("issues_settings_tip"));
 
@@ -401,7 +402,7 @@ namespace MikuMikuWorld
 
 			const bool active = static_cast<int>(format) == i;
 			drawSeverityButtonStyle(active);
-			if (ImGui::Button(getString(formatKey(static_cast<IssueTargetFormat>(i)))) && !active)
+			if (UI::button(getString(formatKey(static_cast<IssueTargetFormat>(i)))) && !active)
 			{
 				format = static_cast<IssueTargetFormat>(i);
 				detectRequested = true;
@@ -434,7 +435,7 @@ namespace MikuMikuWorld
 			getString("issues_all_categories") :
 			getString(categoryKey(static_cast<IssueCategory>(categoryFilter)));
 		ImGui::SetNextItemWidth(std::max(110.0f, ImGui::GetContentRegionAvail().x));
-		if (ImGui::BeginCombo("##issues_category_filter", categoryPreview))
+		if (UI::beginCombo("##issues_category_filter", categoryPreview))
 		{
 			if (ImGui::Selectable(getString("issues_all_categories"), categoryFilter < 0))
 				categoryFilter = -1;
@@ -460,7 +461,7 @@ namespace MikuMikuWorld
 		ImGui::SetNextItemWidth(std::max(60.0f, ImGui::GetContentRegionAvail().x - clearButtonWidth - 2.0f));
 		ImGui::InputTextWithHint("##issues_search", searchHint.c_str(), &search);
 		ImGui::SameLine();
-		if (ImGui::Button(ICON_FA_TIMES, ImVec2(clearButtonWidth, ImGui::GetFrameHeight())))
+		if (UI::button(ICON_FA_TIMES, ImVec2(clearButtonWidth, ImGui::GetFrameHeight())))
 			search.clear();
 
 		ImGui::PopStyleColor(2);
@@ -600,7 +601,7 @@ namespace MikuMikuWorld
 
 				ImGui::SetCursorPos(ImVec2(contentStart.x + std::max(0.0f, contentWidth - showButtonWidth), contentStart.y));
 				ImGui::BeginDisabled(!issue.hasTick());
-				const bool showPressed = ImGui::Button(showLabel.c_str());
+				const bool showPressed = UI::button(showLabel.c_str());
 				const bool showHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
 				ImGui::EndDisabled();
 				if (showPressed)

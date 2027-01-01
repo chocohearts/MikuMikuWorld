@@ -866,9 +866,8 @@ namespace MikuMikuWorld
 		ImGui::SetNextWindowPos(viewport->WorkPos);
 		ImGui::SetNextWindowSize(toolbarSize, ImGuiCond_Always);
 
-		// toolbar style
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f });
-		ImGui::PushStyleColor(ImGuiCol_Separator, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
+		// toolbar style: card buttons on the menu bar background
+		ImGui::PushStyleColor(ImGuiCol_Separator, ImGui::GetStyleColorVec4(ImGuiCol_Separator));
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImGui::GetStyleColorVec4(ImGuiCol_MenuBarBg));
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
@@ -958,7 +957,7 @@ namespace MikuMikuWorld
 				timeline.changeMode((TimelineMode)i, edit);
 		}
 
-		ImGui::PopStyleColor(3);
+		ImGui::PopStyleColor(2);
 		ImGui::PopStyleVar(2);
 		ImGui::End();
 	}

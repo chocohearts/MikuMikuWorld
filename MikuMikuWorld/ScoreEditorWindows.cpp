@@ -376,7 +376,7 @@ namespace MikuMikuWorld
 				memoizeFilterMatches(presetManager.presets);
 			}
 			ImGui::SameLine();
-			if (ImGui::Button(ICON_FA_TIMES, UI::btnSmall))
+			if (UI::button(ICON_FA_TIMES, UI::btnSmall))
 			{
 				presetFilter.Clear();
 				memoizeFilterMatches(presetManager.presets);
@@ -396,7 +396,7 @@ namespace MikuMikuWorld
 
 				// Shift undo and close to the right end of the window
 				ImGui::SetCursorPosX(ImGui::GetWindowWidth() - (UI::btnSmall.x * 2) - itemSpacingX - ImGui::GetStyle().WindowPadding.x);
-				if (UI::transparentButton(ICON_FA_UNDO, UI::btnSmall, false))
+				if (UI::iconButton(ICON_FA_UNDO, UI::btnSmall, false))
 				{
 					presetManager.undoDeletePreset();
 					memoizeFilterMatches(presetManager.presets);
@@ -407,7 +407,7 @@ namespace MikuMikuWorld
 
 				// Conflict with preset filter clear button
 				ImGui::PushID("undo_preset_delete");
-				if (UI::transparentButton(ICON_FA_TIMES, UI::btnSmall, false))
+				if (UI::iconButton(ICON_FA_TIMES, UI::btnSmall, false))
 					presetManager.deletedPreset = {};
 
 				UI::tooltip(getString("close"));
@@ -441,14 +441,14 @@ namespace MikuMikuWorld
 
 							ImGui::PushID(preset.getID());
 
-							if (ImGui::Button(preset.getName().c_str(), ImVec2(ImGui::GetContentRegionAvail().x - UI::btnSmall.x - 2.0f, presetButtonHeight)))
+							if (UI::button(preset.getName().c_str(), ImVec2(ImGui::GetContentRegionAvail().x - UI::btnSmall.x - 2.0f, presetButtonHeight)))
 								presetManager.applyPreset(filterMatchPresets.at(i), context);
 
 							if (!preset.description.empty())
 								UI::tooltip(preset.description.c_str());
 
 							ImGui::SameLine();
-							if (UI::transparentButton(ICON_FA_TRASH, ImVec2(UI::btnSmall.x, presetButtonHeight)))
+							if (UI::iconButton(ICON_FA_TRASH, ImVec2(UI::btnSmall.x, presetButtonHeight)))
 								removePattern = filterMatchPresets.at(i);
 
 							ImGui::PopID();
@@ -461,7 +461,7 @@ namespace MikuMikuWorld
 			ImGui::Separator();
 
 			ImGui::BeginDisabled(context.selectedNotes.empty() || loadingPresets);
-			if (ImGui::Button(getString("create_preset"), ImVec2(-1, presetButtonHeight)))
+			if (UI::button(getString("create_preset"), ImVec2(-1, presetButtonHeight)))
 				dialogOpen = true;
 
 			ImGui::EndDisabled();
@@ -515,7 +515,7 @@ namespace MikuMikuWorld
 
 			ImVec2 btnSz{ (ImGui::GetContentRegionAvail().x - spacing.x - (padding.x * 0.5f)) / 2.0f, ImGui::GetFrameHeight() };
 			ImGui::SetCursorPos(ImVec2(xPos, yPos));
-			if (ImGui::Button(getString("cancel"), btnSz))
+			if (UI::button(getString("cancel"), btnSz))
 			{
 				result = DialogResult::Cancel;
 				ImGui::CloseCurrentPopup();
@@ -523,7 +523,7 @@ namespace MikuMikuWorld
 
 			ImGui::SameLine();
 			ImGui::BeginDisabled(presetName.empty());
-			if (ImGui::Button(getString("confirm"), btnSz))
+			if (UI::button(getString("confirm"), btnSz))
 			{
 				result = DialogResult::Ok;
 				ImGui::CloseCurrentPopup();
@@ -594,14 +594,14 @@ namespace MikuMikuWorld
 			// Right align buttons
 			ImGui::SetCursorPos(ImVec2(ImGui::GetWindowSize().x - (btnSz.x * 2) - spacing.x - padding.x, ImGui::GetCursorPosY()));
 
-			if (ImGui::Button(getString("yes"), btnSz))
+			if (UI::button(getString("yes"), btnSz))
 			{
 				close();
 				result = DialogResult::Yes;
 			}
 
 			ImGui::SameLine();
-			if (ImGui::Button(getString("no"), btnSz))
+			if (UI::button(getString("no"), btnSz))
 			{
 				close();
 				result = DialogResult::No;
@@ -634,21 +634,21 @@ namespace MikuMikuWorld
 
 			ImVec2 btnSz{ (ImGui::GetContentRegionAvail().x - spacing.x - (padding.x * 0.5f)) / 3.0f, btnsHeight };
 
-			if (ImGui::Button(getString("save_changes"), btnSz))
+			if (UI::button(getString("save_changes"), btnSz))
 			{
 				close();
 				result = DialogResult::Yes;
 			}
 
 			ImGui::SameLine();
-			if (ImGui::Button(getString("discard_changes"), btnSz))
+			if (UI::button(getString("discard_changes"), btnSz))
 			{
 				close();
 				result = DialogResult::No;
 			}
 
 			ImGui::SameLine();
-			if (ImGui::Button(getString("cancel"), btnSz))
+			if (UI::button(getString("cancel"), btnSz))
 			{
 				close();
 				result = DialogResult::Cancel;
@@ -723,7 +723,7 @@ namespace MikuMikuWorld
 
 			ImGui::SetCursorPos({ style.WindowPadding.x, okButtonY });
 
-			if (ImGui::Button("OK", { ImGui::GetContentRegionAvail().x, okButtonHeight }))
+			if (UI::button("OK", { ImGui::GetContentRegionAvail().x, okButtonHeight }))
 			{
 				ImGui::CloseCurrentPopup();
 				ImGui::EndPopup();
@@ -783,7 +783,7 @@ namespace MikuMikuWorld
 					UI::addReadOnlyProperty("Waveform R Samples", context.waveformL.mips->absoluteSamples.size());
 					UI::endPropertyColumns();
 
-					if (ImGui::Button("Re-Generate Waveform", { -1, UI::btnSmall.y }))
+					if (UI::button("Re-Generate Waveform", { -1, UI::btnSmall.y }))
 					{
 						context.waveformL.generateMipChainsFromSampleBuffer(context.audio.musicBuffer, 0);
 						context.waveformR.generateMipChainsFromSampleBuffer(context.audio.musicBuffer, 1);
@@ -834,7 +834,7 @@ namespace MikuMikuWorld
 							);
 
 							ImGui::TableSetColumnIndex(2);
-							if (UI::transparentButton(ICON_FA_PLAY, UI::btnSmall))
+							if (UI::iconButton(ICON_FA_PLAY, UI::btnSmall))
 							{
 								sound.seek(0);
 								sound.play();
@@ -843,7 +843,7 @@ namespace MikuMikuWorld
 							ImGui::SameLine();
 							ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 							ImGui::SameLine();
-							if (UI::transparentButton(ICON_FA_STOP, UI::btnSmall))
+							if (UI::iconButton(ICON_FA_STOP, UI::btnSmall))
 								sound.stop();
 
 							ImGui::PopID();
@@ -926,7 +926,7 @@ namespace MikuMikuWorld
 			ImGui::NextColumn();
 
 			ImGui::BeginDisabled(!bindings[selectedBindingIndex]->canAdd());
-			if (ImGui::Button(getString("add"), {-1, btnHeight}))
+			if (UI::button(getString("add"), {-1, btnHeight}))
 				bindings[selectedBindingIndex]->addBinding(InputBinding{});
 			ImGui::EndDisabled();
 
@@ -950,7 +950,7 @@ namespace MikuMikuWorld
 				if (listeningForInput && editBindingIndex == b)
 					buttonText = getString("cmd_key_listen");
 
-				if (ImGui::Button(buttonText.c_str(), ImVec2(ImGui::GetContentRegionAvail().x - btnWidth, btnHeight)))
+				if (UI::button(buttonText.c_str(), ImVec2(ImGui::GetContentRegionAvail().x - btnWidth, btnHeight)))
 				{
 					listeningForInput = true;
 					inputTimer.reset();
@@ -959,7 +959,7 @@ namespace MikuMikuWorld
 
 				ImGui::SameLine();
 				ImGui::BeginDisabled(!canMoveUp);
-				if (ImGui::Button(ICON_FA_CARET_UP, { btnHeight, btnHeight }))
+				if (UI::button(ICON_FA_CARET_UP, { btnHeight, btnHeight }))
 				{
 					listeningForInput = false;
 					moveIndex = b;
@@ -969,7 +969,7 @@ namespace MikuMikuWorld
 
 				ImGui::SameLine();
 				ImGui::BeginDisabled(!canMoveDown);
-				if (ImGui::Button(ICON_FA_CARET_DOWN, { btnHeight, btnHeight }))
+				if (UI::button(ICON_FA_CARET_DOWN, { btnHeight, btnHeight }))
 				{
 					listeningForInput = false;
 					moveIndex = b;
@@ -978,7 +978,7 @@ namespace MikuMikuWorld
 				ImGui::EndDisabled();
 
 				ImGui::SameLine();
-				if (ImGui::Button(getString("remove"), { -1, btnHeight }))
+				if (UI::button(getString("remove"), { -1, btnHeight }))
 					deleteBinding = b;
 
 				ImGui::PopID();
@@ -1243,7 +1243,7 @@ namespace MikuMikuWorld
 				const float buttonWidth = 72.0f;
 				const float buttonX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth;
 				ImGui::SetCursorPos(ImVec2(buttonX, rowY + (previewSize - ImGui::GetFrameHeight()) * 0.5f));
-				if (ImGui::Button(getString("remove"), ImVec2(buttonWidth, 0.0f)))
+				if (UI::button(getString("remove"), ImVec2(buttonWidth, 0.0f)))
 					removeIndex = i;
 				ImGui::PopID();
 			}
@@ -1253,10 +1253,10 @@ namespace MikuMikuWorld
 		if (removeIndex >= 0 && removeIndex < static_cast<int>(config.pvSkillThumbnails.size()))
 			config.pvSkillThumbnails.erase(config.pvSkillThumbnails.begin() + removeIndex);
 
-		if (ImGui::Button(getString("skill_browse_cards")))
+		if (UI::button(getString("skill_browse_cards")))
 			openSkillCardBrowser();
 		ImGui::SameLine();
-		if (ImGui::Button(getString("skill_reset_cards")))
+		if (UI::button(getString("skill_reset_cards"), ImVec2(0, 0)))
 			config.pvSkillThumbnails = getDefaultSkillThumbnails();
 		ImGui::SameLine();
 		ImGui::TextDisabled("%s: %d", getString("skill_cards_selected"), static_cast<int>(config.pvSkillThumbnails.size()));
@@ -1321,11 +1321,11 @@ namespace MikuMikuWorld
 			const float selectX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - selectWidth;
 			const float buttonY = rowY + (previewSize - ImGui::GetFrameHeight()) * 0.5f;
 			ImGui::SetCursorPos(ImVec2(selectX, buttonY));
-			if (ImGui::Button(getString("player_card_select"), ImVec2(selectWidth, 0.0f)))
+			if (UI::button(getString("player_card_select"), ImVec2(selectWidth, 0.0f)))
 				pickIndex = i;
 			ImGui::SetCursorPos(ImVec2(selectX - defaultWidth - spacing, buttonY));
 			ImGui::BeginDisabled(name.empty());
-			if (ImGui::Button(getString("default"), ImVec2(defaultWidth, 0.0f)))
+			if (UI::button(getString("default"), ImVec2(defaultWidth, 0.0f)))
 				resetIndex = i;
 			ImGui::EndDisabled();
 			ImGui::PopID();
@@ -1336,7 +1336,7 @@ namespace MikuMikuWorld
 			config.pvPlayerThumbnails[static_cast<size_t>(resetIndex)].clear();
 		if (pickIndex >= 0)
 			openSkillCardBrowser(pickIndex);
-		if (ImGui::Button(getString("skill_reset_cards")))
+		if (UI::button(getString("skill_reset_cards"), ImVec2(0, 0)))
 			config.pvPlayerThumbnails = getDefaultPlayerThumbnails();
 	}
 
@@ -1367,7 +1367,7 @@ namespace MikuMikuWorld
 		ImGui::TextUnformatted(getString("pjsk_moe_server"));
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(110.0f);
-		if (ImGui::BeginCombo("##skill_cards_server", PjskMoe::SERVER_LABELS[server]))
+		if (UI::beginCombo("##skill_cards_server", PjskMoe::SERVER_LABELS[server]))
 		{
 			for (int i = 0; i < PjskMoe::SERVER_COUNT; ++i)
 			{
@@ -1390,7 +1390,7 @@ namespace MikuMikuWorld
 		ImGui::InputTextWithHint("##skill_cards_search", getString("skill_cards_search"), &skillBrowserSearch);
 		ImGui::SameLine();
 		ImGui::BeginDisabled(skillBrowserLoading);
-		if (ImGui::Button(getString("skill_cards_refresh"), ImVec2(refreshWidth, 0.0f)))
+		if (UI::button(getString("skill_cards_refresh"), ImVec2(refreshWidth, 0.0f)))
 		{
 			skillBrowserCache.erase(server);
 			skillBrowserErrors.erase(server);
@@ -1466,7 +1466,7 @@ namespace MikuMikuWorld
 							else
 							{
 								queueSkillThumbnailDownload(server, name);
-								clicked = ImGui::Button(ICON_FA_IMAGE, ImVec2(thumbSize, thumbSize));
+								clicked = UI::button(ICON_FA_IMAGE, ImVec2(thumbSize, thumbSize));
 							}
 							if (ImGui::IsItemHovered())
 								ImGui::SetTooltip("%s", name.c_str());
@@ -1528,7 +1528,7 @@ namespace MikuMikuWorld
 		const float closeX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - closeWidth;
 		ImGui::SameLine();
 		ImGui::SetCursorPosX(closeX);
-		if (ImGui::Button(getString("close"), ImVec2(closeWidth, 0.0f)))
+		if (UI::button(getString("close"), ImVec2(closeWidth, 0.0f)))
 			ImGui::CloseCurrentPopup();
 		if (closeAfterSelect)
 			ImGui::CloseCurrentPopup();
@@ -1644,7 +1644,7 @@ namespace MikuMikuWorld
 						if (langIt != Localization::languages.end())
 							curr = langIt->second->getDisplayName();
 
-						if (ImGui::BeginCombo("##language", curr.c_str()))
+						if (UI::beginCombo("##language", curr.c_str()))
 						{
 							if (ImGui::Selectable(getString("auto"), config.language == "auto"))
 								config.language = "auto";
@@ -1702,7 +1702,7 @@ namespace MikuMikuWorld
 						ImGui::Text(getString("select_accent_color"));
 						UI::beginPropertyColumns();
 						UI::propertyLabel(getString("display_mode"));
-						if (ImGui::BeginCombo("##color_display_mode", colorDisplayStr[(int)displayMode]))
+						if (UI::beginCombo("##color_display_mode", colorDisplayStr[(int)displayMode]))
 						{
 							for (int i = 0; i < 3; ++i)
 							{
@@ -1963,7 +1963,7 @@ namespace MikuMikuWorld
 
 			ImGui::EndTabBar();
 			ImGui::SetCursorPos(confirmBtnPos);
-			if (ImGui::Button("OK", ImVec2(100, UI::btnNormal.y - 5)))
+			if (UI::button("OK", ImVec2(100, UI::btnNormal.y - 5)))
 				ImGui::CloseCurrentPopup();
 
 			drawSkillCardBrowser();

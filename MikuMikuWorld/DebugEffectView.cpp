@@ -92,13 +92,13 @@ namespace MikuMikuWorld::Effect
 			init();
 
 		ImGui::Begin(IMGUI_TITLE("", "DBG_EFF"), NULL);
-		//if (ImGui::Button("Load"))
+		//if (UI::button("Load"))
 		//	load();
 
 		int selectedIndex = static_cast<int>(selectedEffect);
 		int count = static_cast<int>(Effect::EffectType::fx_count);
 		ImGui::SetNextItemWidth(300);
-		if (ImGui::BeginCombo("Effect", effectNames[selectedIndex]))
+		if (UI::beginCombo("Effect", effectNames[selectedIndex]))
 		{
 			for (int i = 0; i < count; ++i)
 			{
@@ -110,19 +110,19 @@ namespace MikuMikuWorld::Effect
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button("Play/Pause"))
+		if (UI::button("Play/Pause"))
 			play();
 
 		ImGui::SameLine();
-		if (ImGui::Button("Stop"))
+		if (UI::button("Stop"))
 			stop();
 
 		ImGui::SameLine();
-		if (ImGui::Button("CAM_RST"))
+		if (UI::button("CAM_RST"))
 			resetCamera();
 
 		ImGui::SameLine();
-		if (ImGui::Button("TRS"))
+		if (UI::button("TRS"))
 			ImGui::OpenPopup("DBG_EFF_TRS");
 
 		if (ImGui::BeginPopup("DBG_EFF_TRS"))
@@ -149,19 +149,19 @@ namespace MikuMikuWorld::Effect
 		}
 
 		ImGui::SameLine();
-		if (ImGui::Button("x0.1"))
+		if (UI::button("x0.1"))
 			timeFactor = 0.1f;
 
 		ImGui::SameLine();
-		if (ImGui::Button("x0.25"))
+		if (UI::button("x0.25"))
 			timeFactor = 0.25f;
 
 		ImGui::SameLine();
-		if (ImGui::Button("x0.5"))
+		if (UI::button("x0.5"))
 			timeFactor = 0.5f;
 
 		ImGui::SameLine();
-		if (ImGui::Button("x1"))
+		if (UI::button("x1"))
 			timeFactor = 1.f;
 
 		ImGui::SameLine();

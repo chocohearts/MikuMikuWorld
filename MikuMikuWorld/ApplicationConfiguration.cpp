@@ -384,6 +384,7 @@ namespace MikuMikuWorld
 		vsync = true;
 		showFPS = false;
 		accentColor = 1;
+		baseTheme = BaseTheme::DARK;
 		userColor = Color(0.2f, 0.2f, 0.2f, 1.0f);
 		language = "en-us";
 

@@ -71,6 +71,9 @@ namespace MikuMikuWorld
 		static ImVec2 toolbarBtnImgSize;
 		static std::vector<ImVec4> accentColors;
 
+		static bool button(const char* label, ImVec2 size = ImVec2(0, 0));
+		static bool beginCombo(const char* label, const char* preview);
+		static bool iconButton(const char* icon, ImVec2 size = btnNormal, bool repeat = false, bool enabled = true);
 		static bool transparentButton(const char* txt, ImVec2 size = btnNormal, bool repeat = false, bool enabled = true);
 		static bool transparentButton2(const char* txt, ImVec2 pos, ImVec2 size);
 		static bool coloredButton(const char* txt, ImVec2 pos, ImVec2 size, ImU32 col, bool enabled = true);

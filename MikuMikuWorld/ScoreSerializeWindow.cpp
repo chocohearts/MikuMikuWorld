@@ -9,6 +9,7 @@
 
 #include "Localization.h"
 #include "ApplicationConfiguration.h"
+#include "UI.h"
 #include "Colors.h"
 #include "ScoreEditor.h"
 
@@ -155,7 +156,7 @@ namespace MikuMikuWorld
 				}
 
 				ImGui::BeginDisabled(!isValidFormat(selectedFormat));
-				if (ImGui::Button(getString("select"), { btnWidth, btnHeight }))
+				if (UI::button(getString("select"), { btnWidth, btnHeight }))
 				{
 					if (openFileDialog(selectedFormat, this->filename))
 					{
@@ -165,7 +166,7 @@ namespace MikuMikuWorld
 				}
 				ImGui::EndDisabled();
 				ImGui::SameLine(0, ImGui::GetStyle().ItemSpacing.x * 2);
-				if (ImGui::Button(getString("cancel"), { btnWidth, btnHeight }))
+				if (UI::button(getString("cancel"), { btnWidth, btnHeight }))
 				{
 					ImGui::CloseCurrentPopup();
 					result = SerializeResult::Cancel;
@@ -294,14 +295,14 @@ namespace MikuMikuWorld
 				}
 
 				ImGui::BeginDisabled(!isValidFormat(selectedFormat));
-				if (ImGui::Button(getString("select"), { btnWidth, btnHeight }))
+				if (UI::button(getString("select"), { btnWidth, btnHeight }))
 				{
 					createDeserializer();
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndDisabled();
 				ImGui::SameLine(0, ImGui::GetStyle().ItemSpacing.x * 2);
-				if (ImGui::Button(getString("cancel"), { btnWidth, btnHeight }))
+				if (UI::button(getString("cancel"), { btnWidth, btnHeight }))
 				{
 					result = SerializeResult::Cancel;
 					ImGui::CloseCurrentPopup();

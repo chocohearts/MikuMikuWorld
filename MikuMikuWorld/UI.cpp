@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cfloat>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -48,11 +49,74 @@ namespace MikuMikuWorld
 		ImVec4{ 0.50f, 0.25f, 0.55f, 1.00f }, // School Refusal
 	};
 
+	namespace
+	{
+		// Draws a glyph so that its visible ink sits in the center of [a, b], not its advance box.
+		void drawCenteredGlyph(ImDrawList* drawList, ImVec2 a, ImVec2 b, const char* glyph, ImU32 color)
+		{
+			if (!drawList || !glyph || !*glyph)
+				return;
+
+			const int vtxStart = drawList->VtxBuffer.Size;
+			drawList->AddText(a, color, glyph);
+			if (drawList->VtxBuffer.Size <= vtxStart)
+				return;
+
+			ImVec2 low(FLT_MAX, FLT_MAX);
+			ImVec2 high(-FLT_MAX, -FLT_MAX);
+			for (int i = vtxStart; i < drawList->VtxBuffer.Size; ++i)
+			{
+				const ImVec2 p = drawList->VtxBuffer[i].pos;
+				low.x = std::min(low.x, p.x);
+				low.y = std::min(low.y, p.y);
+				high.x = std::max(high.x, p.x);
+				high.y = std::max(high.y, p.y);
+			}
+
+			const float shiftX = std::floor((a.x + b.x) * 0.5f - (low.x + high.x) * 0.5f);
+			const float shiftY = std::floor((a.y + b.y) * 0.5f - (low.y + high.y) * 0.5f);
+			for (int i = vtxStart; i < drawList->VtxBuffer.Size; ++i)
+			{
+				drawList->VtxBuffer[i].pos.x += shiftX;
+				drawList->VtxBuffer[i].pos.y += shiftY;
+			}
+		}
+
+	}
+
 	const char* UI::labelID(const char* label)
 	{
 		strcpy(idStr, "##");
 		strcpy(idStr + 2, label);
 		return idStr;
+	}
+
+	bool UI::button(const char* label, ImVec2 size)
+	{
+		return ImGui::Button(label, size); // default SEKAI card button from the theme
+	}
+
+	bool UI::beginCombo(const char* label, const char* preview)
+	{
+		return ImGui::BeginCombo(label, preview);
+	}
+
+	bool UI::iconButton(const char* icon, ImVec2 size, bool repeat, bool enabled)
+	{
+		ImGui::BeginDisabled(!enabled);
+		const ImU32 iconColor = ImGui::GetColorU32(ImGuiCol_Text);
+		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+
+		ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, repeat);
+		const bool pressed = ImGui::ButtonEx(icon, size);
+		ImGui::PopItemFlag();
+
+		ImGui::PopStyleColor(2);
+		drawCenteredGlyph(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), icon, iconColor);
+		ImGui::EndDisabled();
+
+		return pressed;
 	}
 
 	bool UI::transparentButton(const char* txt, ImVec2 size, bool repeat, bool enabled)
@@ -75,7 +139,7 @@ namespace MikuMikuWorld
 		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.6f, 0.6f, 0.6f, 0.4f));
 		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.3f, 0.3f, 0.3f, 0.4f));
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 10.0f);
 
 		ImGui::SetCursorScreenPos(pos);
 		bool pressed = ImGui::Button(labelID(txt), size);
@@ -92,8 +156,7 @@ namespace MikuMikuWorld
 		ImGui::PushStyleColor(ImGuiCol_Button, col4);
 		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colh);
 		ImGui::PushStyleColor(ImGuiCol_ButtonActive, colh);
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.15f, 0.15f, 0.15f, 1.0));
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 2.0f);
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.267f, 0.267f, 0.400f, 1.0));
 		ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 1.0f);
 		ImGui::BeginDisabled(!enabled);
 
@@ -111,7 +174,7 @@ namespace MikuMikuWorld
 
 		ImGui::EndDisabled();
 		ImGui::PopStyleColor(4);
-		ImGui::PopStyleVar(2);
+		ImGui::PopStyleVar();
 		return pressed;
 	}
 
@@ -153,7 +216,7 @@ namespace MikuMikuWorld
 		id.append(label);
 
 		const char* curr = val.empty() ? getString("none") : val.c_str();
-		if (ImGui::BeginCombo(id.c_str(), curr))
+		if (UI::beginCombo(id.c_str(), curr))
 		{
 			for (int i = 0; i < count; ++i)
 			{
@@ -206,7 +269,7 @@ namespace MikuMikuWorld
 
 		bool stepperButton(const char* icon, float buttonSize)
 		{
-			const bool pressed = UI::transparentButton(icon, ImVec2{ buttonSize, buttonSize }, true);
+			const bool pressed = UI::iconButton(icon, ImVec2{ buttonSize, buttonSize }, true);
 			if (pressed)
 				ImGui::MarkItemEdited(ImGui::GetItemID());
 
@@ -462,7 +525,7 @@ namespace MikuMikuWorld
 		ImGui::SameLine();
 
 		ImGui::PushID(label);
-		if (ImGui::Button("...", UI::btnSmall))
+		if (UI::button("...", UI::btnSmall))
 			result = 2;
 
 		ImGui::PopID();
@@ -583,7 +646,7 @@ namespace MikuMikuWorld
 		ImGui::PushButtonRepeat(true);
 
 		bool act = false;
-		if (UI::transparentButton(ICON_FA_SEARCH_MINUS, UI::btnSmall, true, value > min))
+		if (UI::iconButton(ICON_FA_SEARCH_MINUS, UI::btnSmall, true, value > min))
 		{
 			value -= 0.25f;
 			act = true;
@@ -595,7 +658,7 @@ namespace MikuMikuWorld
 		act |= ImGui::SliderFloat(labelID(label), &value, min, max, "%.2fx");
 		ImGui::SameLine();
 
-		if (UI::transparentButton(ICON_FA_SEARCH_PLUS, UI::btnSmall, true, value < max))
+		if (UI::iconButton(ICON_FA_SEARCH_PLUS, UI::btnSmall, true, value < max))
 		{
 			value += 0.25f;
 			act = true;
@@ -613,7 +676,7 @@ namespace MikuMikuWorld
 		bool edit = false;
 
 		ImGui::SetNextItemWidth(controlWidth);
-		if (ImGui::BeginCombo("##ts_num", std::to_string(numerator).c_str()))
+		if (UI::beginCombo("##ts_num", std::to_string(numerator).c_str()))
 		{
 			for (int i = 1; i <= 32; ++i)
 			{
@@ -632,7 +695,7 @@ namespace MikuMikuWorld
 		ImGui::SameLine(0, 0);
 		ImGui::SetNextItemWidth(controlWidth);
 
-		if (ImGui::BeginCombo("##ts_denom", std::to_string(denominator).c_str()))
+		if (UI::beginCombo("##ts_denom", std::to_string(denominator).c_str()))
 		{
 			for (int i = 0; i < sizeof(timeSignatureDenominators) / sizeof(int); ++i)
 			{
@@ -711,11 +774,21 @@ namespace MikuMikuWorld
 		ImGui::BeginDisabled(!enabled);
 		if (selected)
 		{
-			ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_TabActive]);
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetStyle().Colors[ImGuiCol_TabActive]);
+			// Selected tools use the mint accent button, with text that reads on it.
+			const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_TabSelected];
+			const float lum = 0.2126f * accent.x + 0.7152f * accent.y + 0.0722f * accent.z;
+			const ImVec4 text = lum > 0.55f ? ImVec4(0.267f, 0.267f, 0.400f, 1.0f) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+			ImGui::PushStyleColor(ImGuiCol_Button, accent);
+			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
+			ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
+			ImGui::PushStyleColor(ImGuiCol_Text, text);
 		}
 
+		const ImU32 iconColor = ImGui::GetColorU32(ImGuiCol_Text);
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 		bool activated = ImGui::Button(icon, UI::toolbarBtnSize);
+		ImGui::PopStyleColor();
+		drawCenteredGlyph(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), icon, iconColor);
 
 		std::string tooltipLabel = label;
 		if (shortcut && strlen(shortcut))
@@ -725,7 +798,7 @@ namespace MikuMikuWorld
 			tooltip(tooltipLabel.c_str());
 
 		if (selected)
-			ImGui::PopStyleColor(2);
+			ImGui::PopStyleColor(4);
 
 		ImGui::EndDisabled();
 		ImGui::SameLine();
@@ -750,8 +823,10 @@ namespace MikuMikuWorld
 
 		if (selected)
 		{
-			ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_TabActive]);
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetStyle().Colors[ImGuiCol_TabActive]);
+			const ImVec4 accent = ImGui::GetStyle().Colors[ImGuiCol_TabSelected];
+			ImGui::PushStyleColor(ImGuiCol_Button, accent);
+			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
+			ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
 		}
 
 		const Texture& tex = ResourceManager::textures[texIndex];
@@ -769,7 +844,7 @@ namespace MikuMikuWorld
 			tooltip(tooltipLabel.c_str());
 
 		if (selected)
-			ImGui::PopStyleColor(2);
+			ImGui::PopStyleColor(3);
 
 		ImGui::EndDisabled();
 		ImGui::PopStyleVar();

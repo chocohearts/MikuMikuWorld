@@ -2113,14 +2113,14 @@ namespace MikuMikuWorld
 			ImGui::Text("%s: %02d:%02d (%d %s)", getString("mp4_summary_duration"), totalSeconds / 60, totalSeconds % 60, totalFrames, getString("mp4_frames"));
 
 			ImGui::Spacing();
-			if (ImGui::Button(getString("export"), ImVec2(120.0f, 0.0f)))
+			if (UI::button(getString("export"), ImVec2(120.0f, 0.0f)))
 			{
 				std::string filename;
 				if (chooseMp4ExportFilename(context, filename))
 					startMp4Export(context, filename);
 			}
 			ImGui::SameLine();
-			if (ImGui::Button(getString("cancel"), ImVec2(120.0f, 0.0f)))
+			if (UI::button(getString("cancel"), ImVec2(120.0f, 0.0f)))
 			{
 				mp4ExportState = Mp4ExportState::None;
 				ImGui::CloseCurrentPopup();
@@ -2138,7 +2138,7 @@ namespace MikuMikuWorld
 			ImGui::ProgressBar(progress, ImVec2(-FLT_MIN, 0.0f), overlay.c_str());
 			ImGui::TextDisabled("%s", getString("mp4_export_hint"));
 			ImGui::Spacing();
-			if (ImGui::Button(getString("cancel"), ImVec2(120.0f, 0.0f)))
+			if (UI::button(getString("cancel"), ImVec2(120.0f, 0.0f)))
 			{
 				closeMp4Export(context);
 				mp4ExportState = Mp4ExportState::None;
@@ -2151,7 +2151,7 @@ namespace MikuMikuWorld
 			ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.55f, 1.0f), "%s", getString("mp4_export_complete"));
 			ImGui::TextWrapped("%s", mp4ExportFilename.c_str());
 			ImGui::Spacing();
-			if (ImGui::Button(getString("close"), ImVec2(120.0f, 0.0f)))
+			if (UI::button(getString("close"), ImVec2(120.0f, 0.0f)))
 			{
 				mp4ExportState = Mp4ExportState::None;
 				ImGui::CloseCurrentPopup();
@@ -2164,7 +2164,7 @@ namespace MikuMikuWorld
 			if (!mp4ExportError.empty())
 				ImGui::TextWrapped("%s", mp4ExportError.c_str());
 			ImGui::Spacing();
-			if (ImGui::Button(getString("close"), ImVec2(120.0f, 0.0f)))
+			if (UI::button(getString("close"), ImVec2(120.0f, 0.0f)))
 			{
 				mp4ExportState = Mp4ExportState::None;
 				ImGui::CloseCurrentPopup();
@@ -3277,47 +3277,47 @@ namespace MikuMikuWorld
 			lastHoveredTime = std::min(io.DeltaTime + lastHoveredTime, MAX_NO_HOVER_TIME);
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_ANGLE_DOUBLE_UP, UI::btnNormal, true, context.currentTick < context.scorePreviewDrawData.maxTicks + TICKS_PER_BEAT))
+		if (UI::iconButton(ICON_FA_ANGLE_DOUBLE_UP, UI::btnNormal, true, context.currentTick < context.scorePreviewDrawData.maxTicks + TICKS_PER_BEAT))
 		{
 			if (timeline.isPlaying()) timeline.setPlaying(context, false);
 			context.currentTick = timeline.roundTickDown(context.currentTick, timeline.getDivision()) + (TICKS_PER_BEAT / (timeline.getDivision() / 4));
 		}
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_ANGLE_UP, UI::btnNormal, true, context.currentTick < context.scorePreviewDrawData.maxTicks + TICKS_PER_BEAT))
+		if (UI::iconButton(ICON_FA_ANGLE_UP, UI::btnNormal, true, context.currentTick < context.scorePreviewDrawData.maxTicks + TICKS_PER_BEAT))
 		{
 			if (timeline.isPlaying()) timeline.setPlaying(context, false);
 			context.currentTick++;
 		}
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_STOP, UI::btnNormal, false))
+		if (UI::iconButton(ICON_FA_STOP, UI::btnNormal, false))
 			timeline.stop(context);
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(timeline.isPlaying() ? ICON_FA_PAUSE : ICON_FA_PLAY, UI::btnNormal))
+		if (UI::iconButton(timeline.isPlaying() ? ICON_FA_PAUSE : ICON_FA_PLAY, UI::btnNormal))
 			timeline.setPlaying(context, !timeline.isPlaying());
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_ANGLE_DOWN, UI::btnNormal, true, context.currentTick > 0))
+		if (UI::iconButton(ICON_FA_ANGLE_DOWN, UI::btnNormal, true, context.currentTick > 0))
 		{
 			if (timeline.isPlaying()) timeline.setPlaying(context, false);
 			context.currentTick--;
 		}
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_ANGLE_DOUBLE_DOWN, UI::btnNormal, true, context.currentTick > 0))
+		if (UI::iconButton(ICON_FA_ANGLE_DOUBLE_DOWN, UI::btnNormal, true, context.currentTick > 0))
 		{
 			if (timeline.isPlaying()) timeline.setPlaying(context, false);
 			context.currentTick = std::max(timeline.roundTickDown(context.currentTick, timeline.getDivision()) - (TICKS_PER_BEAT / (timeline.getDivision() / 4)), 0);
 		}
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(isFullWindow() ? ICON_FA_COMPRESS : ICON_FA_EXPAND))
+		if (UI::iconButton(isFullWindow() ? ICON_FA_COMPRESS : ICON_FA_EXPAND))
 			fullWindow = !isFullWindow();
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_FILE_VIDEO, UI::btnNormal, false, isMp4ExportAvailable() && !isMp4Exporting()))
+		if (UI::iconButton(ICON_FA_FILE_VIDEO, UI::btnNormal, false, isMp4ExportAvailable() && !isMp4Exporting()))
 			openMp4ExportDialog(context, timeline);
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 			ImGui::SetTooltip("%s", getString("export_mp4"));
@@ -3325,7 +3325,7 @@ namespace MikuMikuWorld
 		ImGui::SeparatorEx(ImGuiSeparatorFlags_Horizontal);
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_MINUS, UI::btnNormal, false, timeline.getPlaybackSpeed() > 0.25f))
+		if (UI::iconButton(ICON_FA_MINUS, UI::btnNormal, false, timeline.getPlaybackSpeed() > 0.25f))
 			timeline.setPlaybackSpeed(context, timeline.getPlaybackSpeed() - 0.25f);
 
 		const float playbackStrWidth = ImGui::CalcTextSize("0000%").x;
@@ -3333,7 +3333,7 @@ namespace MikuMikuWorld
 		UI::transparentButton(IO::formatString("%.0f%%", timeline.getPlaybackSpeed() * 100).c_str(), ImVec2{playbackStrWidth, UI::btnNormal.y }, false, false);
 
 		ImGui::SetCursorPosX(centeredXBtn);
-		if (UI::transparentButton(ICON_FA_PLUS, UI::btnNormal, false, timeline.getPlaybackSpeed() < 1.0f))
+		if (UI::iconButton(ICON_FA_PLUS, UI::btnNormal, false, timeline.getPlaybackSpeed() < 1.0f))
 			timeline.setPlaybackSpeed(context, timeline.getPlaybackSpeed() + 0.25f);
 
 		ImGui::SeparatorEx(ImGuiSeparatorFlags_Horizontal);

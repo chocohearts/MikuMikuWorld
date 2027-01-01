@@ -546,7 +546,7 @@ namespace MikuMikuWorld
 				const ImGuiInputTextFlags flags = ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_EnterReturnsTrue;
 				ImGui::SetNextItemWidth(140.0f);
 				const bool submitted = ImGui::InputText("##note_speed_ratio", noteSpeedRatioInput.data(), noteSpeedRatioInput.size(), flags);
-				if ((submitted || ImGui::Button(getString("confirm"), ImVec2(-1, 0))) && applyNoteSpeedRatioInput(context))
+				if ((submitted || UI::button(getString("confirm"), ImVec2(-1, 0))) && applyNoteSpeedRatioInput(context))
 				{
 					syncNoteSpeedRatioInput(context);
 					ImGui::CloseCurrentPopup();
@@ -1081,19 +1081,19 @@ namespace MikuMikuWorld
 			ImGui::SetCursorPos(ImVec2{ ImGui::GetStyle().WindowPadding.x, size.y + UI::toolbarBtnSize.y + 4 + ImGui::GetStyle().WindowPadding.y });
 			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f });
 
-			if (UI::transparentButton(ICON_FA_BACKWARD, UI::btnSmall, true, context.currentTick > 0 && !playing))
+			if (UI::iconButton(ICON_FA_BACKWARD, UI::btnSmall, true, context.currentTick > 0 && !playing))
 				previousTick(context);
 
 			ImGui::SameLine();
-			if (UI::transparentButton(ICON_FA_STOP, UI::btnSmall, false))
+			if (UI::iconButton(ICON_FA_STOP, UI::btnSmall, false))
 				stop(context);
 
 			ImGui::SameLine();
-			if (UI::transparentButton(playing ? ICON_FA_PAUSE : ICON_FA_PLAY, UI::btnSmall))
+			if (UI::iconButton(playing ? ICON_FA_PAUSE : ICON_FA_PLAY, UI::btnSmall))
 				setPlaying(context, !playing);
 
 			ImGui::SameLine();
-			if (UI::transparentButton(ICON_FA_FORWARD, UI::btnSmall, true, !playing))
+			if (UI::iconButton(ICON_FA_FORWARD, UI::btnSmall, true, !playing))
 				nextTick(context);
 
 			ImGui::PopStyleColor();
@@ -1112,7 +1112,7 @@ namespace MikuMikuWorld
 			UI::tooltip(getString("goto_measure"));
 
 			ImGui::SameLine();
-			activated |= UI::transparentButton(ICON_FA_ARROW_RIGHT, UI::btnSmall);
+			activated |= UI::iconButton(ICON_FA_ARROW_RIGHT, UI::btnSmall);
 
 			if (activated)
 			{
@@ -1124,14 +1124,14 @@ namespace MikuMikuWorld
 			ImGui::SameLine();
 			ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 			ImGui::SameLine();
-			if (UI::transparentButton(ICON_FA_MINUS, UI::btnSmall, false, playbackSpeed > minPlaybackSpeed))
+			if (UI::iconButton(ICON_FA_MINUS, UI::btnSmall, false, playbackSpeed > minPlaybackSpeed))
 				setPlaybackSpeed(context, playbackSpeed - 0.25f);
 
 			ImGui::SameLine();
 			UI::transparentButton(IO::formatString("%.0f%%", playbackSpeed * 100).c_str(), ImVec2{ ImGui::CalcTextSize("0000%").x, UI::btnSmall.y }, false, false);
 
 			ImGui::SameLine();
-			if (UI::transparentButton(ICON_FA_PLUS, UI::btnSmall, false, playbackSpeed < maxPlaybackSpeed))
+			if (UI::iconButton(ICON_FA_PLUS, UI::btnSmall, false, playbackSpeed < maxPlaybackSpeed))
 				setPlaybackSpeed(context, playbackSpeed + 0.25f);
 
 			ImGui::SameLine();
@@ -2674,7 +2674,7 @@ namespace MikuMikuWorld
 				if (tempo.tick != 0)
 				{
 					ImGui::Separator();
-					if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+					if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 					{
 						ImGui::CloseCurrentPopup();
 						Score prev = context.score;
@@ -2713,7 +2713,7 @@ namespace MikuMikuWorld
 				if (eventEdit.editIndex != 0)
 				{
 					ImGui::Separator();
-					if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+					if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 					{
 						ImGui::CloseCurrentPopup();
 						Score prev = context.score;
@@ -2763,7 +2763,7 @@ namespace MikuMikuWorld
 				UI::endPropertyColumns();
 
 				ImGui::Separator();
-				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 				{
 					ImGui::CloseCurrentPopup();
 					Score prev = context.score;
@@ -2813,7 +2813,7 @@ namespace MikuMikuWorld
 				UI::endPropertyColumns();
 
 				ImGui::Separator();
-				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 				{
 					ImGui::CloseCurrentPopup();
 					Score prev = context.score;
@@ -2855,7 +2855,7 @@ namespace MikuMikuWorld
 				UI::endPropertyColumns();
 
 				ImGui::Separator();
-				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 				{
 					ImGui::CloseCurrentPopup();
 					Score prev = context.score;
@@ -2866,7 +2866,7 @@ namespace MikuMikuWorld
 			}
 			else if (eventEdit.type == EventType::Skill)
 			{
-				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 				{
 					ImGui::CloseCurrentPopup();
 					Score prev = context.score;
@@ -2876,7 +2876,7 @@ namespace MikuMikuWorld
 			}
 			else if (eventEdit.type == EventType::Fever)
 			{
-				if (ImGui::Button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
+				if (UI::button(getString("remove"), ImVec2(-1, UI::btnSmall.y + 2)))
 				{
 					ImGui::CloseCurrentPopup();
 					Score prev = context.score;

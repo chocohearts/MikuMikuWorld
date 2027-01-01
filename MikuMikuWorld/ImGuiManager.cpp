@@ -10,10 +10,50 @@
 #include "IconsFontAwesome5.h"
 #include "Colors.h"
 #include "ExportOverlay.h"
+#include <algorithm>
 
 namespace MikuMikuWorld
 {
 	constexpr const char* IMGUI_CONFIG_FILENAME = "imgui_config.ini";
+
+	namespace
+	{
+		ImVec4 rgb(int r, int g, int b, float a = 1.0f)
+		{
+			return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a);
+		}
+
+		ImVec4 withAlpha(const ImVec4& color, float alpha)
+		{
+			return ImVec4(color.x, color.y, color.z, alpha);
+		}
+
+		ImVec4 mixColor(const ImVec4& a, const ImVec4& b, float t)
+		{
+			return ImVec4(
+				a.x + (b.x - a.x) * t,
+				a.y + (b.y - a.y) * t,
+				a.z + (b.z - a.z) * t,
+				a.w + (b.w - a.w) * t);
+		}
+
+		float luminance(const ImVec4& c)
+		{
+			return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z;
+		}
+
+		// Palette from Canvas Editor's SEKAI interface style.
+		struct ThemePalette
+		{
+			ImVec4 accent{ 0.467f, 0.933f, 0.867f, 1.0f };
+			ImVec4 accentDark{ 0.35f, 0.70f, 0.65f, 1.0f };
+			ImVec4 accentLight{ 0.71f, 0.97f, 0.93f, 1.0f };
+			ImVec4 onAccent{ 0.267f, 0.267f, 0.400f, 1.0f };
+			ImVec4 base, panel, card, frame, border, line, text, textDim, pink;
+		};
+
+		ThemePalette palette;
+	}
 
 	ImGuiManager::ImGuiManager()
 	{
@@ -49,98 +89,100 @@ namespace MikuMikuWorld
 	void ImGuiManager::setBaseTheme(BaseTheme theme)
 	{
 		ImGuiStyle* style = &ImGui::GetStyle();
-		style->FramePadding.x		= 4;
-		style->FramePadding.y		= 2;
-		style->ItemSpacing.x		= 2;
-		style->ItemSpacing.y		= 4;
-		style->WindowPadding.x		= 6;
-		style->WindowRounding		= 4;
-		style->WindowBorderSize		= 1;
-		style->FrameBorderSize		= 0;
-		style->FrameRounding		= 1;
-		style->ScrollbarRounding	= 6;
-		style->ChildRounding		= 2;
-		style->PopupRounding		= 2;
-		style->GrabRounding			= 1;
-		style->TabRounding			= 1;
-		style->ScrollbarSize		= 12;
-		style->GrabMinSize			= 8;
+		ThemePalette& p = palette;
 
-		ImVec4* colors = style->Colors;
+		// Sizes and corners from Canvas Editor's SEKAI style. UI font size is 16px (MikuMikuWorld's size).
+		style->FontSizeBase = 16.0f;
+		style->WindowPadding = ImVec2(12, 10);
+		style->FramePadding = ImVec2(10, 5);
+		style->CellPadding = ImVec2(6, 4);
+		style->ItemSpacing = ImVec2(8, 6);
+		style->ItemInnerSpacing = ImVec2(6, 5);
+		style->IndentSpacing = 18;
+		style->ScrollbarSize = 12;
+		style->GrabMinSize = 12;
+		style->WindowRounding = 16;
+		style->ChildRounding = 12;
+		style->FrameRounding = 10;
+		style->PopupRounding = 12;
+		style->ScrollbarRounding = 8;
+		style->GrabRounding = 10;
+		style->TabRounding = 10;
+		style->WindowBorderSize = 1;
+		style->ChildBorderSize = 1;
+		style->PopupBorderSize = 1;
+		style->FrameBorderSize = 1;
+		style->TabBorderSize = 0;
+		style->TabBarBorderSize = 1;
+		style->TabBarOverlineSize = 0;
+		style->WindowTitleAlign = ImVec2(0.5f, 0.5f);
+		style->WindowMenuButtonPosition = ImGuiDir_None;
+		style->SeparatorTextBorderSize = 2;
+		style->SeparatorTextPadding = ImVec2(14, 4);
+		style->DockingSeparatorSize = 3;
+		style->SelectableTextAlign = ImVec2(0.0f, 0.5f);
 
-		if (theme == BaseTheme::LIGHT)
+		p.pink = rgb(0xff, 0x66, 0x99);
+
+		if (theme == BaseTheme::DARK)
 		{
-			ImGui::StyleColorsLight();
-			colors[ImGuiCol_Text] = ImVec4(0.05f, 0.05f, 0.05f, 1.00f);
-			colors[ImGuiCol_WindowBg] = ImVec4(1.0f, 1.0f, 1.0f, 1.00f);
-			colors[ImGuiCol_Border] = ImVec4(0.80f, 0.80f, 0.80f, 0.85f);
-			colors[ImGuiCol_BorderShadow] = ImVec4(0.80f, 0.80f, 0.80f, 0.35f);
-			colors[ImGuiCol_FrameBg] = ImVec4(0.85f, 0.85f, 0.85f, 1.00f);
-			colors[ImGuiCol_FrameBgHovered] = ImVec4(0.85f, 0.85f, 0.85f, 0.78f);
-			colors[ImGuiCol_FrameBgActive] = ImVec4(0.85f, 0.85f, 0.85f, 0.67f);
-			colors[ImGuiCol_TitleBgActive] = ImVec4(0.9f, 0.9f, 0.9f, 1.00f);
-			colors[ImGuiCol_MenuBarBg] = ImVec4(0.85f, 0.85f, 0.85f, 1.00f);
-			colors[ImGuiCol_CheckMark] = ImVec4(0.69f, 0.69f, 0.69f, 1.00f);
-			colors[ImGuiCol_Button] = ImVec4(0.75f, 0.75f, 0.75f, 1.00f);
-			colors[ImGuiCol_ButtonHovered] = ImVec4(0.7f, 0.7f, 0.7f, 1.00f);
-			colors[ImGuiCol_ButtonActive] = ImVec4(0.66f, 0.84f, 0.95f, 1.00f);
-			colors[ImGuiCol_PlotHistogram] = ImVec4(0.66f, 0.84f, 0.95f, 1.00f);
-			colors[ImGuiCol_Header] = ImVec4(0.97f, 0.97f, 0.97f, 1.00f);
-			colors[ImGuiCol_HeaderHovered] = ImVec4(0.97f, 0.97f, 0.97f, 1.00f);
-			colors[ImGuiCol_HeaderActive] = ImVec4(0.97f, 0.97f, 0.97f, 1.00f);
-			colors[ImGuiCol_Separator] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
-			colors[ImGuiCol_SeparatorActive] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
-			colors[ImGuiCol_Tab] = ImVec4(0.96f, 0.96f, 0.96f, 1.00f);
-			colors[ImGuiCol_TabHovered] = ImVec4(0.99f, 0.48f, 0.88f, 0.80f);
-			colors[ImGuiCol_TabActive] = ImVec4(0.467f, 0.933f, 0.867f, 1.00f);
-			colors[ImGuiCol_TabUnfocused] = ImVec4(0.80f, 0.80f, 0.80f, 1.00f);
-			colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.80f, 0.80f, 0.80f, 1.00f);
-			colors[ImGuiCol_ChildBg] = ImVec4(0.9f, 0.9f, 0.9f, 1.00f);
-			colors[ImGuiCol_PopupBg] = ImVec4(0.9f, 0.9f, 0.9f, 1.00f);
-			colors[ImGuiCol_TitleBg] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
-			colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
-			colors[ImGuiCol_ScrollbarBg] = ImVec4(0.9f, 0.9f, 0.9f, 1.00f);
-			colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.60f);
-			colors[ImGuiCol_TableHeaderBg] = ImVec4(0.9f, 0.9f, 0.9f, 1.00f);
-			colors[ImGuiCol_TableRowBg] = ImVec4(0.90f, 0.90f, 0.90f, 1.00f);
-			colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.91f, 0.91f, 0.91f, 1.00f);
+			p.base = rgb(0x26, 0x26, 0x3a);
+			p.panel = rgb(0x2e, 0x2e, 0x46);
+			p.card = rgb(0x3a, 0x3a, 0x56);
+			p.frame = rgb(0x22, 0x22, 0x36);
+			p.border = rgb(0x55, 0x55, 0x75);
+			p.line = rgb(0x4a, 0x4a, 0x68);
+			p.text = rgb(0xeb, 0xeb, 0xf2);
+			p.textDim = rgb(0xa7, 0xa7, 0xbc);
+			ImGui::StyleColorsDark(style);
 		}
 		else
 		{
-			ImGui::StyleColorsDark();
-			colors[ImGuiCol_WindowBg] = ImVec4(0.196f, 0.196f, 0.196f, 1.00f);
-			colors[ImGuiCol_Border] = ImVec4(0.10f, 0.10f, 0.10f, 0.85f);
-			colors[ImGuiCol_BorderShadow] = ImVec4(0.10f, 0.10f, 0.10f, 0.35f);
-			colors[ImGuiCol_FrameBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-			colors[ImGuiCol_FrameBgHovered] = ImVec4(0.15f, 0.15f, 0.15f, 0.78f);
-			colors[ImGuiCol_FrameBgActive] = ImVec4(0.15f, 0.15f, 0.15f, 0.67f);
-			colors[ImGuiCol_TitleBgActive] = ImVec4(0.13f, 0.13f, 0.13f, 1.00f);
-			colors[ImGuiCol_MenuBarBg] = ImVec4(0.14f, 0.14f, 0.14f, 1.00f);
-			colors[ImGuiCol_CheckMark] = ImVec4(0.69f, 0.69f, 0.69f, 1.00f);
-			colors[ImGuiCol_Button] = ImVec4(0.25f, 0.25f, 0.25f, 1.00f);
-			colors[ImGuiCol_ButtonHovered] = ImVec4(0.35f, 0.35f, 0.35f, 1.00f);
-			colors[ImGuiCol_ButtonActive] = ImVec4(0.467f, 0.933f, 0.867f, 1.00f);
-			colors[ImGuiCol_PlotHistogram] = ImVec4(0.467f, 0.933f, 0.867f, 1.00f);
-			colors[ImGuiCol_Header] = ImVec4(0.17f, 0.17f, 0.17f, 1.00f);
-			colors[ImGuiCol_HeaderHovered] = ImVec4(0.17f, 0.17f, 0.17f, 1.00f);
-			colors[ImGuiCol_HeaderActive] = ImVec4(0.17f, 0.17f, 0.17f, 1.00f);
-			colors[ImGuiCol_Separator] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-			colors[ImGuiCol_SeparatorActive] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-			colors[ImGuiCol_Tab] = ImVec4(0.16f, 0.16f, 0.16f, 1.00f);
-			colors[ImGuiCol_TabHovered] = ImVec4(0.19f, 0.48f, 0.88f, 0.80f);
-			colors[ImGuiCol_TabActive] = ImVec4(0.467f, 0.933f, 0.867f, 1.00f);
-			colors[ImGuiCol_TabUnfocused] = ImVec4(0.20f, 0.20f, 0.20f, 1.00f);
-			colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.20f, 0.20f, 0.20f, 1.00f);
-			colors[ImGuiCol_ChildBg] = ImVec4(0.196f, 0.196f, 0.196f, 1.00f);
-			colors[ImGuiCol_PopupBg] = ImVec4(0.196f, 0.196f, 0.196f, 1.00f);
-			colors[ImGuiCol_TitleBg] = ImVec4(0.13f, 0.13f, 0.13f, 1.00f);
-			colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-			colors[ImGuiCol_ScrollbarBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-			colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.60f);
-			colors[ImGuiCol_TableHeaderBg] = ImVec4(0.14f, 0.14f, 0.14f, 1.00f);
-			colors[ImGuiCol_TableRowBg] = ImVec4(0.2f, 0.2f, 0.2f, 1.00f);
-			colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.21f, 0.21f, 0.21f, 1.00f);
+			// The light colours from the same style: #EBEBF2 bases, #BCBCD0 lines, #444466 text.
+			p.base = rgb(0xeb, 0xeb, 0xf2);
+			p.panel = rgb(0xf4, 0xf4, 0xf8);
+			p.card = rgb(0xff, 0xff, 0xff);
+			p.frame = rgb(0xff, 0xff, 0xff);
+			p.border = rgb(0xbc, 0xbc, 0xd0);
+			p.line = rgb(0xd8, 0xd8, 0xe4);
+			p.text = rgb(0x44, 0x44, 0x66);
+			p.textDim = rgb(0xa7, 0xa7, 0xbc);
+			ImGui::StyleColorsLight(style);
 		}
+
+		ImVec4* c = style->Colors;
+		const ImVec4 none(0, 0, 0, 0);
+		c[ImGuiCol_Text] = p.text;
+		c[ImGuiCol_TextDisabled] = p.textDim;
+		c[ImGuiCol_WindowBg] = p.panel;
+		c[ImGuiCol_ChildBg] = none;
+		c[ImGuiCol_PopupBg] = p.card;
+		c[ImGuiCol_Border] = p.border;
+		c[ImGuiCol_BorderShadow] = none;
+		c[ImGuiCol_FrameBg] = p.frame;
+		c[ImGuiCol_TitleBg] = p.card;
+		c[ImGuiCol_TitleBgActive] = p.card;
+		c[ImGuiCol_TitleBgCollapsed] = p.base;
+		c[ImGuiCol_MenuBarBg] = p.base;
+		c[ImGuiCol_ScrollbarBg] = none;
+		c[ImGuiCol_ScrollbarGrab] = withAlpha(p.border, 0.9f);
+		c[ImGuiCol_Button] = p.card;
+		c[ImGuiCol_Header] = mixColor(p.card, p.base, 0.35f);
+		c[ImGuiCol_Separator] = p.line;
+		c[ImGuiCol_Tab] = p.base;
+		c[ImGuiCol_TabDimmed] = p.base;
+		c[ImGuiCol_TabDimmedSelected] = p.card;
+		c[ImGuiCol_TabDimmedSelectedOverline] = none;
+		c[ImGuiCol_DockingEmptyBg] = p.base;
+		c[ImGuiCol_TableHeaderBg] = mixColor(p.base, p.card, 0.4f);
+		c[ImGuiCol_TableBorderStrong] = p.border;
+		c[ImGuiCol_TableBorderLight] = p.line;
+		c[ImGuiCol_TableRowBg] = none;
+		c[ImGuiCol_TableRowBgAlt] = theme == BaseTheme::DARK ? ImVec4(1, 1, 1, 0.03f) : ImVec4(0.27f, 0.27f, 0.4f, 0.035f);
+		c[ImGuiCol_TreeLines] = p.border;
+		c[ImGuiCol_DragDropTarget] = p.pink;
+		c[ImGuiCol_NavWindowingDimBg] = ImVec4(0, 0, 0.133f, 0.35f);
+		c[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0.133f, 0.5f);
 
 		this->theme = theme;
 		applyAccentColor(config.accentColor);
@@ -211,7 +253,30 @@ namespace MikuMikuWorld
 
 		io.FontDefault = nullptr;
 
-		loadFont(Application::getAppDir() + "res/fonts/NotoSansCJK-Regular.ttc", 16 * dpiScale);
+		// UI font size: 16px (scales with DPI). Fonts keep their relative icon size.
+		ImGui::GetStyle().FontSizeBase = 16.0f * dpiScale;
+
+		// FOT-RodinNTLGPro-DB as body font, with Noto Sans CJK as glyph fallback.
+		const float fontSize = 16.0f * dpiScale;
+		const std::string rodinFont = Application::getAppDir() + "res/fonts/FOT-RodinNTLGPro-DB.ttf";
+		const std::string notoFont = Application::getAppDir() + "res/fonts/NotoSansCJK-Regular.ttc";
+
+		if (IO::File::exists(rodinFont))
+		{
+			io.Fonts->AddFontFromFileTTF(rodinFont.c_str(), fontSize, nullptr);
+
+			if (IO::File::exists(notoFont))
+			{
+				static ImFontConfig fallbackConfig{};
+				fallbackConfig.MergeMode = true;
+				io.Fonts->AddFontFromFileTTF(notoFont.c_str(), fontSize, &fallbackConfig);
+			}
+		}
+		else
+		{
+			loadFont(notoFont, fontSize);
+		}
+
 		loadIconFont(Application::getAppDir() + "res/fonts/fa-solid-900.ttf", ICON_MIN_FA, ICON_MAX_FA, 12 * dpiScale);
 		ExportOverlay::loadFonts(io.Fonts);
 	}
@@ -264,20 +329,44 @@ namespace MikuMikuWorld
 
 	void ImGuiManager::applyAccentColor(int colIndex)
 	{
-		ImVec4* colors = ImGui::GetStyle().Colors;
-		const ImVec4 color = UI::accentColors[colIndex];
-		const ImVec4 darkColor = generateDarkColor(color);
-		const ImVec4 lightColor = generateHighlightColor(color);
+		colIndex = std::clamp(colIndex, 0, static_cast<int>(UI::accentColors.size()) - 1);
 
-		colors[ImGuiCol_SliderGrab] = color;
-		colors[ImGuiCol_SliderGrabActive] = darkColor;
-		colors[ImGuiCol_ButtonActive] = darkColor;
-		colors[ImGuiCol_SeparatorHovered] = lightColor;
-		colors[ImGuiCol_TabHovered] = lightColor;
-		colors[ImGuiCol_TabActive] = color;
-		colors[ImGuiCol_CheckMark] = color;
-		colors[ImGuiCol_PlotHistogram] = color;
-		colors[ImGuiCol_PlotHistogramHovered] = darkColor;
+		ThemePalette& p = palette;
+		p.accent = withAlpha(UI::accentColors[colIndex], 1.0f);
+		p.accentDark = mixColor(p.accent, ImVec4(0, 0, 0, 1), 0.25f);
+		p.accentLight = mixColor(p.accent, ImVec4(1, 1, 1, 1), 0.45f);
+		p.onAccent = luminance(p.accent) > 0.55f ? rgb(0x44, 0x44, 0x66) : ImVec4(1, 1, 1, 1);
+
+		ImVec4* c = ImGui::GetStyle().Colors;
+		c[ImGuiCol_FrameBgHovered] = mixColor(p.frame, p.accent, 0.06f);
+		c[ImGuiCol_FrameBgActive] = mixColor(p.frame, p.accent, 0.12f);
+		c[ImGuiCol_ScrollbarGrabHovered] = withAlpha(p.accent, 0.75f);
+		c[ImGuiCol_ScrollbarGrabActive] = p.accent;
+		c[ImGuiCol_CheckMark] = p.accent;
+		c[ImGuiCol_SliderGrab] = p.accent;
+		c[ImGuiCol_SliderGrabActive] = p.accentDark;
+		c[ImGuiCol_ButtonHovered] = mixColor(p.card, p.accent, 0.10f);
+		c[ImGuiCol_ButtonActive] = mixColor(p.card, p.accent, 0.28f);
+		c[ImGuiCol_HeaderHovered] = mixColor(p.card, p.accent, 0.14f);
+		c[ImGuiCol_HeaderActive] = mixColor(p.card, p.accent, 0.26f);
+		c[ImGuiCol_SeparatorHovered] = withAlpha(p.accent, 0.7f);
+		c[ImGuiCol_SeparatorActive] = p.accent;
+		c[ImGuiCol_ResizeGrip] = withAlpha(p.accent, 0.15f);
+		c[ImGuiCol_ResizeGripHovered] = withAlpha(p.accent, 0.5f);
+		c[ImGuiCol_ResizeGripActive] = withAlpha(p.accent, 0.85f);
+		c[ImGuiCol_InputTextCursor] = p.accentDark;
+		c[ImGuiCol_TabHovered] = mixColor(p.card, p.accent, 0.12f);
+		c[ImGuiCol_TabSelected] = p.accent;
+		c[ImGuiCol_TabSelectedOverline] = p.accent;
+		c[ImGuiCol_DockingPreview] = withAlpha(p.accent, 0.45f);
+		c[ImGuiCol_PlotLines] = p.accent;
+		c[ImGuiCol_PlotLinesHovered] = p.pink;
+		c[ImGuiCol_PlotHistogram] = p.accent;
+		c[ImGuiCol_PlotHistogramHovered] = p.pink;
+		c[ImGuiCol_TextLink] = p.accentDark;
+		c[ImGuiCol_TextSelectedBg] = withAlpha(p.accent, 0.35f);
+		c[ImGuiCol_NavCursor] = p.accent;
+		c[ImGuiCol_NavWindowingHighlight] = withAlpha(p.accent, 0.7f);
 
 		accentColor = colIndex;
 	}
