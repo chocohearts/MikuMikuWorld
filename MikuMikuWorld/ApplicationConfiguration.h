@@ -143,7 +143,6 @@ namespace MikuMikuWorld
 		bool pvDrawLifeHud;
 		bool pvDrawCombo;
 		bool pvDrawPerfect;
-		bool pvV1Hud;
 		int pvJudgeType;
 		int pvLiveMode;
 		int pvFeverType;
@@ -163,6 +162,8 @@ namespace MikuMikuWorld
 		float mp4CustomRatioHeight;
 		int mp4Fps;
 		bool mp4IncludeIntro;
+		bool mp4ShowDesigner;
+		std::string mp4DesignerTag;
 		bool mp4IncludeAllPerfect;
 		bool mp4IncludeWatermark;
 		int mp4Encoder;

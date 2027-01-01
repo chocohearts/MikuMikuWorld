@@ -429,16 +429,6 @@ namespace MikuMikuWorld
 			ResourceManager::loadTexture(comboAssetsDir + std::string("b") + digit + ".png");
 			ResourceManager::loadTexture(comboAssetsDir + std::string("n") + digit + ".png");
 		}
-		const std::string comboV1AssetsDir = comboAssetsDir + "v1/";
-		for (char digit = '0'; digit <= '9'; ++digit)
-		{
-			ResourceManager::loadTexture(comboV1AssetsDir + std::string("p_") + digit + ".png");
-			ResourceManager::loadTexture(comboV1AssetsDir + std::string("b_") + digit + ".png");
-			ResourceManager::loadTexture(comboV1AssetsDir + std::string("n_") + digit + ".png");
-		}
-		ResourceManager::loadTexture(comboV1AssetsDir + "b_c.png");
-		ResourceManager::loadTexture(comboV1AssetsDir + "p_c.png");
-		ResourceManager::loadTexture(comboV1AssetsDir + "n_c.png");
 		const std::string hudAssetsDir = editorAssetsDir + "hud/";
 		ResourceManager::loadTexture(hudAssetsDir + "score/bg.png");
 		ResourceManager::loadTexture(hudAssetsDir + "score/bar.png");
@@ -468,29 +458,6 @@ namespace MikuMikuWorld
 			ResourceManager::loadTexture(hudAssetsDir + "players/player" + index + ".png");
 		}
 		ResourceManager::loadTexture(hudAssetsDir + "players/you.png");
-
-		const std::string hudV1AssetsDir = hudAssetsDir + "v1/";
-		ResourceManager::loadTexture(hudV1AssetsDir + "score/score.png");
-		ResourceManager::loadTexture(hudV1AssetsDir + "score/inner.png");
-		ResourceManager::loadTexture(hudV1AssetsDir + "score/bars.png");
-		for (char rank : std::string("abcs"))
-			ResourceManager::loadTexture(hudV1AssetsDir + std::string("score/") + rank + ".png");
-		for (char digit : std::string("0123456789n+-."))
-		{
-			ResourceManager::loadTexture(hudV1AssetsDir + std::string("score/b_") + digit + ".png");
-			ResourceManager::loadTexture(hudV1AssetsDir + std::string("score/f_") + digit + ".png");
-		}
-		ResourceManager::loadTexture(hudV1AssetsDir + "life/placeholder.png");
-		ResourceManager::loadTexture(hudV1AssetsDir + "life/bg.png");
-		ResourceManager::loadTexture(hudV1AssetsDir + "life/normal.png");
-		ResourceManager::loadTexture(hudV1AssetsDir + "life/border.png");
-		for (char digit : std::string("0123456789n"))
-		{
-			ResourceManager::loadTexture(hudV1AssetsDir + std::string("life/digit/b_") + digit + ".png");
-			ResourceManager::loadTexture(hudV1AssetsDir + std::string("life/digit/f_") + digit + ".png");
-		}
-		for (int i = 1; i <= 6; ++i)
-			ResourceManager::loadTexture(hudV1AssetsDir + "judge/" + std::to_string(i) + ".png");
 
 		const std::string overlayAssetsDir = editorAssetsDir + "overlay/";
 		ResourceManager::loadTexture(overlayAssetsDir + "start_grad.png");

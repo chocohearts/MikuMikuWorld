@@ -103,7 +103,6 @@ preview_draw_score_hud, スコアバーを描く
 preview_draw_life_hud, Lifeを描く
 preview_draw_combo, Comboを描く
 preview_draw_perfect, Perfect判定を描く
-preview_v1_hud, v1 UIのHUDを使う
 preview_judge, プレビュー判定
 live_mode, ライブモード
 live_mode_solo, ひとりでライブ
@@ -338,6 +337,8 @@ mp4_custom_ratio, カスタム比率
 mp4_resolution, 解像度
 mp4_frame_rate, フレームレート
 mp4_include_intro, イントロカードを含める
+mp4_show_designer, デザイナータグを表示
+mp4_designer_tag, デザイナータグ
 mp4_include_all_perfect, ALL PERFECT アウトロを含める
 mp4_include_watermark, ウォーターマークを含める
 mp4_encoder, エンコーダー
@@ -409,8 +410,6 @@ issue_time_signature_missing_initial, 0 小節目に拍子がありません
 issue_time_signature_missing_initial_detail, 0 小節目に拍子を追加して、譜面の開始拍子を決めてください。
 issue_title_empty, 曲名が空です
 issue_title_empty_detail, 譜面プロパティで曲名を設定してください。
-issue_designer_empty, 譜面作者が空です
-issue_designer_empty_detail, 譜面プロパティで譜面作者を設定してください。
 issue_music_file_empty, 音楽ファイルが設定されていません
 issue_music_file_empty_detail, プレビューで音声を再生するには、譜面プロパティで音楽ファイルを設定してください。
 issue_difficulty_empty, 難易度が設定されていません

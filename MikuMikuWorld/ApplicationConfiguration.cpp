@@ -110,7 +110,6 @@ namespace MikuMikuWorld
 			pvDrawLifeHud = jsonIO::tryGetValue<bool>(previewObj, "draw_life_hud", drawHud);
 			pvDrawCombo = jsonIO::tryGetValue<bool>(previewObj, "draw_combo", true);
 			pvDrawPerfect = jsonIO::tryGetValue<bool>(previewObj, "draw_perfect", true);
-			pvV1Hud = jsonIO::tryGetValue<bool>(previewObj, "v1_hud", false);
 			pvJudgeType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "judge_type", 0), 0, 5);
 			pvLiveMode = std::clamp(jsonIO::tryGetValue<int>(previewObj, "live_mode", 0), 0, 1);
 			pvFeverType = std::clamp(jsonIO::tryGetValue<int>(previewObj, "fever_type", 0), 0, 1);
@@ -152,6 +151,10 @@ namespace MikuMikuWorld
 			if (mp4Fps != 30 && mp4Fps != 60 && mp4Fps != 120)
 				mp4Fps = 60;
 			mp4IncludeIntro = jsonIO::tryGetValue<bool>(mp4, "include_intro", true);
+			mp4ShowDesigner = jsonIO::tryGetValue<bool>(mp4, "show_designer", true);
+			mp4DesignerTag = jsonIO::tryGetValue<std::string>(mp4, "designer_tag", "\xE8\xAD\x9C");
+			if (mp4DesignerTag.empty())
+				mp4DesignerTag = "\xE8\xAD\x9C";
 			mp4IncludeAllPerfect = jsonIO::tryGetValue<bool>(mp4, "include_all_perfect", true);
 			mp4IncludeWatermark = jsonIO::tryGetValue<bool>(mp4, "include_watermark", true);
 			mp4Encoder = std::clamp(jsonIO::tryGetValue<int>(mp4, "encoder", 0), 0, 5);
@@ -269,7 +272,6 @@ namespace MikuMikuWorld
 			{"draw_life_hud", pvDrawLifeHud},
 			{"draw_combo", pvDrawCombo},
 			{"draw_perfect", pvDrawPerfect},
-			{"v1_hud", pvV1Hud},
 			{"judge_type", pvJudgeType},
 			{"live_mode", pvLiveMode},
 			{"fever_type", pvFeverType},
@@ -290,6 +292,8 @@ namespace MikuMikuWorld
 			{"custom_ratio_height", mp4CustomRatioHeight},
 			{"fps", mp4Fps},
 			{"include_intro", mp4IncludeIntro},
+			{"show_designer", mp4ShowDesigner},
+			{"designer_tag", mp4DesignerTag},
 			{"include_all_perfect", mp4IncludeAllPerfect},
 			{"include_watermark", mp4IncludeWatermark},
 			{"encoder", mp4Encoder},
@@ -400,7 +404,6 @@ namespace MikuMikuWorld
 		pvDrawLifeHud = true;
 		pvDrawCombo = true;
 		pvDrawPerfect = true;
-		pvV1Hud = false;
 		pvJudgeType = 0;
 		pvLiveMode = 0;
 		pvFeverType = 0;
@@ -419,6 +422,8 @@ namespace MikuMikuWorld
 		mp4CustomRatioHeight = 10.f;
 		mp4Fps = 60;
 		mp4IncludeIntro = true;
+		mp4ShowDesigner = true;
+		mp4DesignerTag = "\xE8\xAD\x9C";
 		mp4IncludeAllPerfect = true;
 		mp4IncludeWatermark = true;
 		mp4Encoder = 0;

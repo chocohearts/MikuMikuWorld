@@ -22,7 +22,7 @@ This is the `chocohearts` fork of MikuMikuWorld. It is based on [crash5band/Miku
 - **Undo and redo** for every edit.
 - **Timeline options:** divisions from 4 to 1920 (presets and custom), zoom, Go To Measure, waveform, background image, and smooth scrolling.
 - **Note presets:** save, import, and apply groups of notes.
-- **Chart Properties:** Title, Designer, Artist, Composer, Arranger, Lyricist, Difficulty, Music ID, Jacket, 2DMV and 2DMV Offset, Music File, Music Offset, volume controls, and note statistics (Taps, Flicks, Holds, Hold Mids, Traces, Total, Combo).
+- **Chart Properties:** Title, Designer, Composer, Arranger, Lyricist, Difficulty, Music ID, Jacket, 2DMV and 2DMV Offset, Music File, Music Offset, volume controls, and note statistics (Taps, Flicks, Holds, Hold Mids, Traces, Total, Combo).
 
 ### In-game-style preview
 

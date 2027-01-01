@@ -103,10 +103,6 @@ namespace MikuMikuWorld
 				out.add(IssueSeverity::Warning, IssueCategory::Metadata, ISSUE_NO_TICK,
 					getString("issue_title_empty"), getString("issue_title_empty_detail"));
 
-			if (metadata.author.empty())
-				out.add(IssueSeverity::Warning, IssueCategory::Metadata, ISSUE_NO_TICK,
-					getString("issue_designer_empty"), getString("issue_designer_empty_detail"));
-
 			if (metadata.musicFile.empty())
 				out.add(IssueSeverity::Note, IssueCategory::Metadata, ISSUE_NO_TICK,
 					getString("issue_music_file_empty"), getString("issue_music_file_empty_detail"));
@@ -515,7 +511,32 @@ namespace MikuMikuWorld
 			checkChannels(slides);
 			checkChannels(guides);
 
-			// SUS does not support overlapping notes. A note can overlap only the start or end of a guide.
+			// SUS identifies each unique BPM value with a two digit base 36 identifier.
+			std::map<float, int> uniqueBpms;
+			for (const Tempo& tempo : score.tempoChanges)
+				uniqueBpms[tempo.bpm]++;
+
+			if (uniqueBpms.size() >= MAX_BPM_IDENTIFIERS)
+			{
+				out.add(IssueSeverity::Error, IssueCategory::Format, ISSUE_NO_TICK,
+					getString("issue_sus_too_many_bpms"),
+					tr("issue_sus_too_many_bpms_detail", static_cast<int>(MAX_BPM_IDENTIFIERS - 1), static_cast<int>(uniqueBpms.size())));
+			}
+
+			if (!score.judgeTypeChanges.empty())
+			{
+				out.add(IssueSeverity::Warning, IssueCategory::Format, ISSUE_NO_TICK,
+					getString("issue_sus_judge_not_exported"), getString("issue_sus_judge_not_exported_detail"));
+			}
+		}
+
+		// LevelData and .json support overlaps with any kind of note, so they have no overlap check.
+		// SUS does not support overlapping notes. In SUS, a note can overlap only the start or end of a guide.
+		void checkNoteOverlaps(const Score& score, IssueTargetFormat format, IssueList& out)
+		{
+			if (format != IssueTargetFormat::Sus)
+				return;
+
 			std::unordered_set<int> guideEndpoints;
 			for (const auto& [holdId, hold] : score.holdNotes)
 			{
@@ -566,24 +587,6 @@ namespace MikuMikuWorld
 						break;
 					}
 				}
-			}
-
-			// SUS identifies each unique BPM value with a two digit base 36 identifier.
-			std::map<float, int> uniqueBpms;
-			for (const Tempo& tempo : score.tempoChanges)
-				uniqueBpms[tempo.bpm]++;
-
-			if (uniqueBpms.size() >= MAX_BPM_IDENTIFIERS)
-			{
-				out.add(IssueSeverity::Error, IssueCategory::Format, ISSUE_NO_TICK,
-					getString("issue_sus_too_many_bpms"),
-					tr("issue_sus_too_many_bpms_detail", static_cast<int>(MAX_BPM_IDENTIFIERS - 1), static_cast<int>(uniqueBpms.size())));
-			}
-
-			if (!score.judgeTypeChanges.empty())
-			{
-				out.add(IssueSeverity::Warning, IssueCategory::Format, ISSUE_NO_TICK,
-					getString("issue_sus_judge_not_exported"), getString("issue_sus_judge_not_exported_detail"));
 			}
 		}
 
@@ -695,6 +698,7 @@ namespace MikuMikuWorld
 		checkNotes(score, out, hasNonDefaultSpeedRatio);
 		checkHolds(score, format, out);
 		checkEvents(score, out);
+		checkNoteOverlaps(score, format, out);
 
 		switch (format)
 		{
@@ -736,7 +740,6 @@ namespace MikuMikuWorld
 
 		hashString(hash, metadata.title);
 		hashString(hash, metadata.author);
-		hashString(hash, metadata.artist);
 		hashString(hash, metadata.difficulty);
 		hashString(hash, metadata.musicFile);
 		hashValue(hash, metadata.musicId);

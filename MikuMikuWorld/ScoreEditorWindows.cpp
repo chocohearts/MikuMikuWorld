@@ -152,7 +152,6 @@ namespace MikuMikuWorld
 			UI::beginPropertyColumns();
 			UI::addStringProperty(getString("title"), context.workingData.title);
 			UI::addStringProperty(getString("designer"), context.workingData.designer);
-			UI::addStringProperty(getString("artist"), context.workingData.artist);
 			UI::addStringProperty(getString("composer"), context.workingData.composer);
 			UI::addStringProperty(getString("arranger"), context.workingData.arranger);
 			UI::addStringProperty(getString("lyricist"), context.workingData.lyricist);
@@ -1832,7 +1831,6 @@ namespace MikuMikuWorld
 						UI::addCheckboxProperty(getString("preview_draw_life_hud"), config.pvDrawLifeHud);
 						UI::addCheckboxProperty(getString("preview_draw_combo"), config.pvDrawCombo);
 						UI::addCheckboxProperty(getString("preview_draw_perfect"), config.pvDrawPerfect);
-						UI::addCheckboxProperty(getString("preview_v1_hud"), config.pvV1Hud);
 						static const char* const previewJudgeTypes[] = {
 							"judge_perfect", "judge_great", "judge_good", "judge_bad", "judge_miss", "judge_auto"
 						};

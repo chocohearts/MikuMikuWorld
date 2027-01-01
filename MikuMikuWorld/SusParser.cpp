@@ -308,8 +308,6 @@ namespace MikuMikuWorld
 
 		if (key == "TITLE")
 			title = value;
-		else if (key == "ARTIST")
-			artist = value;
 		else if (key == "DESIGNER")
 			designer = value;
 		else if (key == "COMPOSER")
@@ -451,7 +449,6 @@ namespace MikuMikuWorld
 		}
 
 		sus.metadata.data["title"] = title;
-		sus.metadata.data["artist"] = artist;
 		sus.metadata.data["designer"] = designer;
 		sus.metadata.data["composer"] = composer;
 		sus.metadata.data["arranger"] = arranger;

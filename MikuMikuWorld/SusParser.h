@@ -26,7 +26,6 @@ namespace MikuMikuWorld
 		int measureOffset;
 		float waveOffset;
 		std::string title;
-		std::string artist;
 		std::string designer;
 		std::string composer;
 		std::string arranger;

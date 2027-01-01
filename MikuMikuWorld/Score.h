@@ -42,7 +42,6 @@ namespace MikuMikuWorld
 	struct ScoreMetadata
 	{
 		std::string title;
-		std::string artist;
 		std::string author;
 		std::string composer;
 		std::string arranger;

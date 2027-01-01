@@ -48,8 +48,7 @@ namespace MikuMikuWorld
 	{
 		ScoreMetadata metadata;
 		metadata.title = sus.metadata.data.at("title");
-		metadata.artist = sus.metadata.data.at("artist");
-		metadata.author = sus.metadata.data.at("designer");
+		metadata.author = sus.metadata.data.count("designer") ? sus.metadata.data.at("designer") : std::string();
 		auto susValue = [&sus](const char* key)
 		{
 			const auto it = sus.metadata.data.find(key);
@@ -531,7 +530,6 @@ namespace MikuMikuWorld
 
 		SUSMetadata metadata;
 		metadata.data["title"] = score.metadata.title;
-		metadata.data["artist"] = score.metadata.artist;
 		metadata.data["designer"] = score.metadata.author;
 		if (!score.metadata.composer.empty())
 			metadata.data["composer"] = score.metadata.composer;

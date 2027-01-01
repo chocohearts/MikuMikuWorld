@@ -510,12 +510,12 @@ namespace MikuMikuWorld
 					if (!reader.readString(credit))
 						return false;
 				}
-				metadata.artist = joinCredits(credits);
 			}
 			else
 			{
+				std::string ignoredArtist;
 				if (!reader.readString(metadata.title) || !reader.readString(metadata.author) ||
-					!reader.readString(metadata.artist))
+					!reader.readString(ignoredArtist))
 					return false;
 			}
 
@@ -616,14 +616,11 @@ namespace MikuMikuWorld
 			if (layout.hasOffsets)
 			{
 				metadataTrailing = header.eventsAddress - reader.pos;
-				if (!layout.withMV && layout.hasMusicId && metadataTrailing > 0 && metadata.artist.empty())
+				if (!layout.withMV && layout.hasMusicId && metadataTrailing > 0)
 				{
-					std::string extraArtist;
-					if (tryReadCreditsExtra(reader, header.eventsAddress, extraArtist))
-					{
-						metadata.artist = extraArtist;
+					std::string ignoredArtist;
+					if (tryReadCreditsExtra(reader, header.eventsAddress, ignoredArtist))
 						creditsExtra = true;
-					}
 				}
 			}
 
@@ -981,7 +978,8 @@ namespace MikuMikuWorld
 	{
 		writer->writeString(metadata.title);
 		writer->writeString(metadata.author);
-		writer->writeString(metadata.artist);
+		// The artist field was removed from the metadata. Keep the empty slot so the file layout stays the same.
+		writer->writeString(std::string());
 		writer->writeString(metadata.musicFile);
 		writer->writeSingle(metadata.musicOffset);
 		writer->writeString(metadata.jacketFile);

@@ -102,7 +102,6 @@ preview_draw_score_hud, 繪製分數條
 preview_draw_life_hud, 繪製 Life
 preview_draw_combo, 繪製 Combo
 preview_draw_perfect, 繪製 Perfect 判定
-preview_v1_hud, 使用 v1 UI HUD
 preview_judge, 預覽判定
 live_mode, Live 模式
 live_mode_solo, 單人 Live
@@ -341,6 +340,8 @@ mp4_custom_ratio, 自訂比例
 mp4_resolution, 解析度
 mp4_frame_rate, 影格率
 mp4_include_intro, 包含開場卡片
+mp4_show_designer, 顯示譜師標籤
+mp4_designer_tag, 譜師標籤
 mp4_include_all_perfect, 包含 ALL PERFECT 結尾
 mp4_include_watermark, 包含浮水印
 mp4_encoder, 編碼器
@@ -412,8 +413,6 @@ issue_time_signature_missing_initial, 第 0 小節沒有拍號
 issue_time_signature_missing_initial_detail, 請在第 0 小節新增拍號，讓譜面有明確的起始小節長度。
 issue_title_empty, 曲名為空
 issue_title_empty_detail, 請在譜面屬性中設定曲名。
-issue_designer_empty, 譜面作者為空
-issue_designer_empty_detail, 請在譜面屬性中設定譜面作者。
 issue_music_file_empty, 未設定音樂檔案
 issue_music_file_empty_detail, 請在譜面屬性中設定音樂檔案，以便預覽時播放音訊。
 issue_difficulty_empty, 未設定難度

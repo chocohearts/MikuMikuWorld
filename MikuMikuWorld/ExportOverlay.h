@@ -40,7 +40,7 @@ namespace MikuMikuWorld
 		// Output time in seconds at which chart time 0 starts.
 		double getLeadInSeconds(const ScoreContext& context);
 
-		IntroCardData buildIntroCard(const ScoreContext& context);
+		IntroCardData buildIntroCard(const ScoreContext& context, bool showDesigner = false, const std::string& designerTag = std::string());
 
 		// 0 while the info card shows, then ramps to 1 for the lane and HUD fade-in.
 		float getPlayfieldVisibility(double outputTimeSeconds);

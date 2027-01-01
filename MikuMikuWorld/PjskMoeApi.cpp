@@ -1001,7 +1001,6 @@ namespace MikuMikuWorld::PjskMoe
 		const bool hasVideo = !videoPath.empty();
 
 		score.metadata.title = music.title;
-		score.metadata.artist = music.getArtist();
 		score.metadata.author = "Project SEKAI";
 		score.metadata.composer = music.composer;
 		score.metadata.arranger = music.arranger;

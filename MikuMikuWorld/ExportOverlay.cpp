@@ -429,7 +429,7 @@ namespace MikuMikuWorld
 		return std::max(-musicOffsetSec, static_cast<double>(MIN_LEAD_IN_SEC));
 	}
 
-	ExportOverlay::IntroCardData ExportOverlay::buildIntroCard(const ScoreContext& context)
+	ExportOverlay::IntroCardData ExportOverlay::buildIntroCard(const ScoreContext& context, bool showDesigner, const std::string& designerTag)
 	{
 		const EditorScoreData& data = context.workingData;
 
@@ -441,8 +441,6 @@ namespace MikuMikuWorld
 		const std::string lyricist = trimText(data.lyricist).empty() ? std::string("-") : trimText(data.lyricist);
 		std::string composer = trimText(data.composer);
 		if (composer.empty())
-			composer = trimText(data.artist);
-		if (composer.empty())
 			composer = "-";
 		const std::string arranger = trimText(data.arranger).empty() ? std::string("-") : trimText(data.arranger);
 		const std::string vocal = trimText(data.vocal).empty() ? std::string("-") : trimText(data.vocal);
@@ -451,6 +449,16 @@ namespace MikuMikuWorld
 			std::string("\xE3\x80\x80\xE4\xBD\x9C\xE6\x9B\xB2\xEF\xBC\x9A") + composer +
 			std::string("\xE3\x80\x80\xE7\xB7\xA8\xE6\x9B\xB2\xEF\xBC\x9A") + arranger;
 		intro.description2 = "Vo. " + vocal;
+		if (showDesigner)
+		{
+			std::string tag = trimText(designerTag);
+			if (tag.empty())
+				tag = "\xE8\xAD\x9C"; // "譜"
+			std::string designer = trimText(data.designer);
+			if (designer.empty())
+				designer = "-";
+			intro.description2 += std::string("\xE3\x80\x80") + tag + " " + designer;
+		}
 		intro.collaborationLabel = trimText(data.collaborationLabel);
 		intro.difficulty = normalizeDifficultyName(data.difficulty);
 
