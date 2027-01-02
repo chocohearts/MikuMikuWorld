@@ -726,6 +726,7 @@ namespace MikuMikuWorld
 					selectedJudgeTypeTicks.clear();
 				}
 
+				bool selectedNewNote = false;
 				for (const auto& [id, note] : context.score.notes)
 				{
 					float x1 = laneToPosition(note.lane);
@@ -735,10 +736,13 @@ namespace MikuMikuWorld
 					{
 						if (io.KeyAlt)
 							context.selectedNotes.erase(id);
-						else
-							context.selectedNotes.insert(id);
+						else if (context.selectedNotes.insert(id).second)
+							selectedNewNote = true;
 					}
 				}
+
+				if (selectedNewNote)
+					Audio::requestUISound(Audio::UISound::NoteChoice);
 
 				if (context.selectedNotes.empty())
 				{
@@ -1843,6 +1847,7 @@ namespace MikuMikuWorld
 
 					if (context.isNoteSelected(note))
 					{
+						Audio::requestUISound(Audio::UISound::NoteChoice);
 						holdingNote = note.ID;
 						noteTransformOrigin = NoteTransform::fromNote(note);
 					}
@@ -1877,6 +1882,7 @@ namespace MikuMikuWorld
 						n.width = std::clamp(n.width - diff, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH);
 						n.lane = std::clamp(n.lane + diff, MIN_LANE, MAX_LANE - n.width + 1);
 					}
+					Audio::requestUISound(diff < 0 ? Audio::UISound::NoteExtend : Audio::UISound::NoteShrink);
 				}
 			}
 		}
@@ -1887,6 +1893,7 @@ namespace MikuMikuWorld
 		// Move
 		if (noteControl(context, pos, sz, "M", ImGuiMouseCursor_ResizeAll))
 		{
+			bool moved = false;
 			int curLane = std::clamp(positionToLane(mousePos.x), MIN_LANE, MAX_LANE);
 			int grabLane = std::clamp(positionToLane(ctrlMousePos.x), MIN_LANE, MAX_LANE);
 			int grabTick = snapTickFromPos(-ctrlMousePos.y);
@@ -1910,6 +1917,7 @@ namespace MikuMikuWorld
 						Note& n = context.score.notes.at(id);
 						n.lane = std::clamp(n.lane + diff, MIN_LANE, MAX_LANE - n.width + 1);
 					}
+					moved = true;
 				}
 			}
 
@@ -1929,8 +1937,12 @@ namespace MikuMikuWorld
 						Note& n = context.score.notes.at(id);
 						n.tick = std::max(n.tick + diff, 0);
 					}
+					moved = true;
 				}
 			}
+
+			if (moved)
+				Audio::requestUISound(Audio::UISound::NoteMove);
 		}
 
 		// Per note options here
@@ -1995,6 +2007,7 @@ namespace MikuMikuWorld
 						Note& n = context.score.notes.at(id);
 						n.width = std::clamp(n.width + diff, MIN_NOTE_WIDTH, MAX_NOTE_WIDTH - n.lane);
 					}
+					Audio::requestUISound(diff > 0 ? Audio::UISound::NoteExtend : Audio::UISound::NoteShrink);
 				}
 			}
 		}
@@ -2945,6 +2958,7 @@ namespace MikuMikuWorld
 
 		context.score.notes[newNote.ID] = newNote;
 		context.pushHistory("Insert note", prev, context.score);
+		Audio::requestUISound(Audio::UISound::NoteSet);
 	}
 
 	void ScoreEditorTimeline::insertHold(ScoreContext& context, EditArgs& edit)
@@ -2974,6 +2988,7 @@ namespace MikuMikuWorld
 		context.score.notes[holdEnd.ID] = holdEnd;
 		context.score.holdNotes[holdStart.ID] = { {holdStart.ID, HoldStepType::Normal, edit.easeType}, {}, holdEnd.ID, holdType, holdType };
 		context.pushHistory("Insert hold", prev, context.score);
+		Audio::requestUISound(Audio::UISound::NoteSet);
 	}
 
 	void ScoreEditorTimeline::insertHoldStep(ScoreContext& context, EditArgs& edit, int holdId)
@@ -3003,6 +3018,7 @@ namespace MikuMikuWorld
 		// sort steps in-case the step is inserted before/after existing steps
 		sortHoldSteps(context.score, hold);
 		context.pushHistory("Insert hold step", prev, context.score);
+		Audio::requestUISound(Audio::UISound::NoteSet);
 	}
 
 	void ScoreEditorTimeline::debug(ScoreContext& context)

@@ -155,6 +155,8 @@ The macOS build creates `build/MikuMikuWorld.app`. CMake uses the system OpenGL 
 - [TootieJin/pjsekai-overlay-APPEND](https://github.com/TootieJin/pjsekai-overlay-APPEND) — preview code (AGPL-3.0).
 - [Moesekai (pjsk.moe)](https://pjsk.moe) — public chart data and assets for the Browse feature. Data & assets: Moesekai (pjsk.moe).
 - Bundled libraries: Dear ImGui, DirectXMath, FFmpeg, GLFW, JSON for Modern C++, miniaudio, stb_image, stb_vorbis, and zlib. License texts are in `Licenses/`.
+- [Stellarain/Canvas-Editor](https://github.com/Stellarain1/Canvas-Editor) - the UI
+- [lezzthanthree/SEKAI-Stories](https://github.com/Stellarain1/SEKAI-Stories) - Another credit for their UI and sound effects
 
 ## License
 

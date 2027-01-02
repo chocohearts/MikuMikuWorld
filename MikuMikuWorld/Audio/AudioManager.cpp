@@ -164,7 +164,13 @@ namespace Audio
 			{ UISound::Select, "select" },
 			{ UISound::Open, "open" },
 			{ UISound::Close, "close" },
-			{ UISound::Slide, "slide" }
+			{ UISound::Slide, "slide" },
+			{ UISound::NoteChoice, "SE_SCORE_NOTES_CHOICE" },
+			{ UISound::NoteSet, "SE_SCORE_NOTES_SET" },
+			{ UISound::NoteMove, "SE_SCORE_NOTES_MOVE" },
+			{ UISound::NoteExtend, "SE_SCORE_NOTES_EXTEND_1" },
+			{ UISound::NoteShrink, "SE_SCORE_NOTES_SHRINK_1" },
+			{ UISound::NoteDelete, "SE_UI_LAYER_DELETE" }
 		};
 
 		const std::string directory = std::string(mmw::Application::getAppDir()) + "res/sound/ui/";

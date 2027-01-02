@@ -283,6 +283,7 @@ namespace MikuMikuWorld
 
 		selectedNotes.clear();
 		pushHistory("Delete notes", prev, score);
+		Audio::requestUISound(Audio::UISound::NoteDelete);
 	}
 
 	void ScoreContext::flipSelection()

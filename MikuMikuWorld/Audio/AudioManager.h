@@ -14,6 +14,12 @@ namespace Audio
 		Open,
 		Close,
 		Slide,
+		NoteChoice,
+		NoteSet,
+		NoteMove,
+		NoteExtend,
+		NoteShrink,
+		NoteDelete,
 		Count
 	};
 

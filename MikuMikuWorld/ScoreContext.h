@@ -128,7 +128,13 @@ namespace MikuMikuWorld
 		bool selectionCanConnect() const;
 		bool selectionCanChangeHoldType() const;
 		inline bool isNoteSelected(const Note& note) { return selectedNotes.find(note.ID) != selectedNotes.end(); }
-		inline void selectAll() { selectedNotes.clear(); for (auto& it : score.notes) selectedNotes.insert(it.first); }
+		inline void selectAll()
+		{
+			selectedNotes.clear();
+			for (auto& it : score.notes) selectedNotes.insert(it.first);
+			if (!selectedNotes.empty())
+				Audio::requestUISound(Audio::UISound::NoteChoice);
+		}
 		inline void clearSelection() { selectedNotes.clear(); }
 
 		void setStep(HoldStepType step);
