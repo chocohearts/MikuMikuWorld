@@ -491,6 +491,7 @@ namespace MikuMikuWorld
 		nextID += pasteData.notes.size();
 		pasteData.pasting = false;
 		pushHistory("Paste notes", prev, score);
+		Audio::requestUISound(Audio::UISound::NoteSet);
 	}
 
 	void ScoreContext::paste(bool flip)
