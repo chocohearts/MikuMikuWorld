@@ -192,6 +192,8 @@ namespace MikuMikuWorld
 			masterVolume	= std::clamp(jsonIO::tryGetValue<float>(config["audio"], "master_volume", 1.0f), 0.0f, 1.0f);
 			bgmVolume		= std::clamp(jsonIO::tryGetValue<float>(config["audio"], "bgm_volume", 1.0f), 0.0f, 1.0f);
 			seVolume		= std::clamp(jsonIO::tryGetValue<float>(config["audio"], "se_volume", 1.0f), 0.0f, 1.0f);
+			uiSounds		= jsonIO::tryGetValue<bool>(config["audio"], "ui_sounds", true);
+			timelineSounds = jsonIO::tryGetValue<bool>(config["audio"], "timeline_sounds", true);
 		}
 
 		if (jsonIO::keyExists(config, "input") && jsonIO::keyExists(config["input"], "bindings"))
@@ -344,7 +346,9 @@ namespace MikuMikuWorld
 			{"se_custom_folder", seCustomFolder},
 			{"master_volume", masterVolume},
 			{"bgm_volume", bgmVolume},
-			{"se_volume", seVolume}
+			{"se_volume", seVolume},
+			{"ui_sounds", uiSounds},
+			{"timeline_sounds", timelineSounds}
 		};
 
 		json keyBindings;
@@ -470,6 +474,8 @@ namespace MikuMikuWorld
 		masterVolume = 1.0f;
 		bgmVolume = 1.0f;
 		seVolume = 1.0f;
+		uiSounds = true;
+		timelineSounds = true;
 
 		debugEnabled = false;
 	}

@@ -51,6 +51,8 @@ namespace Audio
 
 		float playbackSpeed{ 1.0f };
 		size_t soundEffectsProfileIndex{ 0 };
+		bool uiSoundsEnabled{ true };
+		bool timelineSoundsEnabled{ true };
 
 		float lastPlaybackTime{};
 
@@ -94,6 +96,11 @@ namespace Audio
 		float getSoundEffectsVolume() const;
 		void setScoreSoundEffectsVolume(float volume);
 		float getScoreSoundEffectsVolume() const;
+
+		void setUISoundsEnabled(bool enabled);
+		bool isUISoundsEnabled() const;
+		void setTimelineSoundsEnabled(bool enabled);
+		bool isTimelineSoundsEnabled() const;
 
 		void setPlaybackSpeed(float speed, float currentTime);
 		float getPlaybackSpeed() const;

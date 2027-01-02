@@ -1744,6 +1744,16 @@ namespace MikuMikuWorld
 							glfwSwapInterval(Application::windowState.vsync ? 1 : 0);
 					}
 
+					if (UI::collapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
+					{
+						UI::beginPropertyColumns();
+						UI::addCheckboxProperty(getString("ui_sounds"), config.uiSounds);
+						UI::endPropertyColumns();
+
+						if (config.uiSounds != context.audio.isUISoundsEnabled())
+							context.audio.setUISoundsEnabled(config.uiSounds);
+					}
+
 					ImGui::EndChild();
 					ImGui::EndTabItem();
 				}
@@ -1785,8 +1795,12 @@ namespace MikuMikuWorld
 					if (UI::collapsingHeader(getString("audio"), ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						UI::beginPropertyColumns();
+						UI::addCheckboxProperty(getString("timeline_sounds"), config.timelineSounds);
 						drawNotesSESelector();
 						UI::endPropertyColumns();
+
+						if (config.timelineSounds != context.audio.isTimelineSoundsEnabled())
+							context.audio.setTimelineSoundsEnabled(config.timelineSounds);
 					}
 
 					if (UI::collapsingHeader(getString("background"), ImGuiTreeNodeFlags_DefaultOpen))

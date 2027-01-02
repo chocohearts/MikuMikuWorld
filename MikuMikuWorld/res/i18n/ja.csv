@@ -97,6 +97,8 @@ lanes_opacity, レーンの不透明度
 video, 画面
 vsync_enable, VSync（垂直同期）
 notes_se, ノーツのSE
+ui_sounds, UI SE
+timeline_sounds, タイムラインSE
 se_custom, カスタム
 se_custom_folder, カスタムフォルダ
 visuals, ビジュアル

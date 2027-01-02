@@ -131,6 +131,8 @@ namespace MikuMikuWorld
 		float masterVolume;
 		float bgmVolume;
 		float seVolume;
+		bool uiSounds;
+		bool timelineSounds;
 		int seProfileIndex;
 		std::string seCustomFolder;
 		bool debugEnabled;

@@ -49,6 +49,8 @@ namespace MikuMikuWorld
 		context.audio.setMasterVolume(config.masterVolume);
 		context.audio.setMusicVolume(config.bgmVolume);
 		context.audio.setSoundEffectsVolume(config.seVolume);
+		context.audio.setUISoundsEnabled(config.uiSounds);
+		context.audio.setTimelineSoundsEnabled(config.timelineSounds);
 		context.audio.loadSoundEffects();
 		if (config.seProfileIndex < 0 || config.seProfileIndex >= static_cast<int>(context.audio.getSoundEffectsProfileCount()))
 			config.seProfileIndex = 0;

@@ -96,6 +96,8 @@ lanes_opacity, 背景不透明度
 video, 畫面
 vsync_enable, 啟用垂直同步
 notes_se, 音符音效
+ui_sounds, UI 音效
+timeline_sounds, 時間軸音效
 se_custom, 自訂
 se_custom_folder, 自訂資料夾
 visuals, 視覺效果

@@ -102,6 +102,8 @@ namespace MikuMikuWorld
 		{"lanes_opacity", "Lanes Opacity"},
 		{"video", "Video"},
 		{"notes_se", "Notes SE"},
+		{"ui_sounds", "UI Sounds"},
+		{"timeline_sounds", "Timeline Sounds"},
 		{"se_custom", "Custom"},
 		{"se_custom_folder", "Custom Folder"},
 		{"visuals", "Visuals"},

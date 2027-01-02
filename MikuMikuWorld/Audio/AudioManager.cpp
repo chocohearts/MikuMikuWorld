@@ -23,6 +23,22 @@ namespace Audio
 	{
 		AudioManager* activeAudioManager = nullptr;
 
+		bool isTimelineSound(UISound sound)
+		{
+			switch (sound)
+			{
+			case UISound::NoteChoice:
+			case UISound::NoteSet:
+			case UISound::NoteMove:
+			case UISound::NoteExtend:
+			case UISound::NoteShrink:
+			case UISound::NoteDelete:
+				return true;
+			default:
+				return false;
+			}
+		}
+
 		int getUISoundPriority(UISound sound)
 		{
 			switch (sound)
@@ -195,6 +211,9 @@ namespace Audio
 
 	void AudioManager::playUISound(UISound sound)
 	{
+		if (isTimelineSound(sound) ? !timelineSoundsEnabled : !uiSoundsEnabled)
+			return;
+
 		const size_t index = static_cast<size_t>(sound);
 		if (index >= uiSounds.size() || !uiSounds[index] || !uiSounds[index]->isValid())
 			return;
@@ -215,6 +234,9 @@ namespace Audio
 	void AudioManager::queueUISound(UISound sound)
 	{
 		if (sound == UISound::Count)
+			return;
+
+		if (isTimelineSound(sound) ? !timelineSoundsEnabled : !uiSoundsEnabled)
 			return;
 
 		if (pendingUISound == UISound::Count || getUISoundPriority(sound) > getUISoundPriority(pendingUISound))
@@ -595,6 +617,50 @@ namespace Audio
 	{
 		scoreSoundEffectsVolume = volume;
 		ma_sound_group_set_volume(&soundEffectsGroup, soundEffectsVolume * scoreSoundEffectsVolume);
+	}
+
+	void AudioManager::setUISoundsEnabled(bool enabled)
+	{
+		uiSoundsEnabled = enabled;
+		if (enabled)
+			return;
+
+		if (pendingUISound != UISound::Count && !isTimelineSound(pendingUISound))
+			pendingUISound = UISound::Count;
+
+		for (size_t i = 0; i < uiSounds.size(); ++i)
+		{
+			const UISound sound = static_cast<UISound>(i);
+			if (uiSounds[i] && !isTimelineSound(sound))
+				uiSounds[i]->stopAll();
+		}
+	}
+
+	bool AudioManager::isUISoundsEnabled() const
+	{
+		return uiSoundsEnabled;
+	}
+
+	void AudioManager::setTimelineSoundsEnabled(bool enabled)
+	{
+		timelineSoundsEnabled = enabled;
+		if (enabled)
+			return;
+
+		if (pendingUISound != UISound::Count && isTimelineSound(pendingUISound))
+			pendingUISound = UISound::Count;
+
+		for (size_t i = 0; i < uiSounds.size(); ++i)
+		{
+			const UISound sound = static_cast<UISound>(i);
+			if (uiSounds[i] && isTimelineSound(sound))
+				uiSounds[i]->stopAll();
+		}
+	}
+
+	bool AudioManager::isTimelineSoundsEnabled() const
+	{
+		return timelineSoundsEnabled;
 	}
 
 	float AudioManager::getPlaybackSpeed() const
